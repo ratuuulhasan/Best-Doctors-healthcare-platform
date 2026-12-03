@@ -20,6 +20,20 @@ class CheckoutTests(TestCase):
         self.order = CommerceOrder.objects.create(customer=owner, doctor=doctor, description="Monthly listing",
             purpose="subscription", amount=100, listing_plan=Plan.objects.get(code="standard"))
 
+    @patch.object(SSLCommerzGateway, "is_configured", return_value=True)
+    def test_annual_subscription_snapshots_price_and_reuses_pending_order(self, configured):
+        self.client.force_login(self.order.customer)
+        plan = self.order.listing_plan
+        plan.yearly_bdt = 900
+        plan.save()
+        url = reverse("buy-doctor-plan", args=[plan.code])
+        first = self.client.post(url, {"period":"year"})
+        second = self.client.post(url, {"period":"year"})
+        self.assertEqual(first.url, second.url)
+        annual = CommerceOrder.objects.get(months=12)
+        self.assertEqual(annual.amount, 900)
+        self.assertEqual(annual.status, "pending")
+
     @patch.object(SSLCommerzGateway, "verify_callback")
     def test_mismatch_then_duplicate_callback(self, verify):
         url = reverse("commercial-callback")

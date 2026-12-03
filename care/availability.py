@@ -30,10 +30,10 @@ def slots(request, pk):
     return JsonResponse({"slots": [s["time"] for s in result["slots"] if s["available"]]})
 
 
-def next_openings(doctor, chambers):
+def next_openings(doctor, chambers, reservations=None):
     found = {}
     for chamber in chambers:
-        for day in calendar_days(chamber, timezone.localdate(), 14):
+        for day in calendar_days(chamber, timezone.localdate(), 14, reservations):
             available = next((s["time"] for s in day["slots"] if s["available"]), None)
             if available:
                 found[chamber.pk] = timezone.make_aware(datetime.fromisoformat(day["date"] + "T" + available))

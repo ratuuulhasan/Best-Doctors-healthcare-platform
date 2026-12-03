@@ -8,7 +8,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from accounts import views as accounts
 from care import views as care
-from care.feedback import helpful, visit_feedback
+from care.feedback import helpful, visit_feedback, doctor_response
 from directory import views as directory
 from directory.chambers import chambers, leave
 from directory.private import document
@@ -135,6 +135,7 @@ urlpatterns = [
     path("doctor/<str:slug>/review/", care.review),
     path("doctor/<str:slug>/favorite/", care.favorite),
     path("reviews/<int:pk>/report/", care.report),
+    path("reviews/<int:pk>/response/", doctor_response, name="doctor-review-response"),
     path("reviews/<int:pk>/helpful/", helpful, name="review-helpful"),
     path("booking/status/<uuid:reference>/feedback/", visit_feedback, name="guest-visit-feedback"),
     path("visits/<int:pk>/feedback/", visit_feedback, name="visit-feedback"),

@@ -90,19 +90,21 @@ def search(params):
     )
     if params.get("availability"):
         now = timezone.localtime()
-        day, clock = now.weekday(), now.time()
-        today = Q(weekday=day, opens__lte=clock)
-        normal = Q(opens__lt=F("closes"), closes__gt=clock) & today
-        overnight = Q(opens__gt=F("closes")) & (
-            today | Q(weekday=(day - 1) % 7, closes__gt=clock)
+        current = now.date()
+        previous = current - timedelta(days=1)
+        overrides = Schedule.objects.filter(chamber_id=OuterRef("chamber_id"))
+        rows = Schedule.objects.filter(chamber__active=True, chamber__doctor_id=OuterRef("pk")).annotate(
+            today_exception=Exists(overrides.filter(special_date=current)),
+            previous_exception=Exists(overrides.filter(special_date=previous)),
         )
-        qs = qs.filter(
-            Exists(
-                Schedule.objects.filter(
-                    normal | overnight, chamber__active=True, chamber__doctor_id=OuterRef("pk")
-                ).exclude(chamber__closures__date=now.date()).exclude(chamber__doctor__leave_dates__date=now.date())
-            )
-        )
+        today = Q(special_date=current) | Q(special_date__isnull=True, weekday=current.weekday(), today_exception=False)
+        yesterday = Q(special_date=previous) | Q(special_date__isnull=True, weekday=previous.weekday(),
+                                                     today_exception=False, previous_exception=False)
+        clock = now.time()
+        normal = today & Q(opens__lte=clock, closes__gt=clock)
+        overnight = Q(opens__gt=F("closes")) & ((today & Q(opens__lte=clock)) | (yesterday & Q(closes__gt=clock)))
+        qs = qs.filter(Exists(rows.filter(normal | overnight).exclude(chamber__closures__date=current)
+                              .exclude(chamber__doctor__leave_dates__date=current)))
     if params.get("consultation"):
         kind = params["consultation"]
         if connection.features.supports_json_field_contains:
@@ -122,8 +124,8 @@ def search(params):
 
 def order_by_openings(qs, params):
     from django.db.models import Case, IntegerField, Value, When
-    from billing.permissions import doctor_rights
-    from care.calendar import calendar_days
+    from billing.permissions import rights_for_doctors
+    from care.calendar import calendar_days, reservations_for_doctors
     today = timezone.localdate()
     try:
         first = date.fromisoformat(params.get("date") or today.isoformat())
@@ -133,14 +135,18 @@ def order_by_openings(qs, params):
         return qs.none()
     days = 1 if params.get("date") else 14
     openings = []
-    for doctor in qs.prefetch_related("chambers__closures", "leave_dates"):
-        if "availability" not in doctor_rights(doctor):
+    doctors = list(qs)
+    ids = [doctor.pk for doctor in doctors]
+    rights = rights_for_doctors(ids)
+    reservations = reservations_for_doctors(ids, first, days)
+    for doctor in doctors:
+        if "availability" not in rights[doctor.pk] or not doctor.consultation_types:
             continue
         earliest = None
         for chamber in doctor.chambers.all():
             if not chamber.active:
                 continue
-            for day in calendar_days(chamber, first, days):
+            for day in calendar_days(chamber, first, days, reservations[doctor.pk]):
                 slot = next((s for s in day["slots"] if s["available"]), None)
                 if slot:
                     stamp = day["date"] + "T" + slot["time"]

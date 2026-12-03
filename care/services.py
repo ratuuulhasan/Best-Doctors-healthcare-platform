@@ -49,8 +49,8 @@ def validate_slot(chamber, start, exclude=None):
         raise ValidationError("The chamber has reached its booking limit for this date.")
 
 
-def record(booking, actor):
-    AppointmentStatusHistory.objects.create(appointment=booking, actor=actor, status=booking.status, start=booking.start)
+def record(booking, actor, event=None):
+    AppointmentStatusHistory.objects.create(appointment=booking, actor=actor, status=event or booking.status, start=booking.start)
     recipients = {booking.patient_id: booking.patient} if booking.patient_id else {}
     owner = booking.chamber.doctor.owner
     if owner:
@@ -97,6 +97,7 @@ def update_booking(booking_id, actor, status, start=None):
         raise PermissionDenied
     if booking.status not in ("pending","confirmed"):
         raise ValidationError("This appointment is closed.")
+    event = status
     if status == "cancelled":
         if not manager and booking.start <= timezone.now() + timedelta(hours=settings.CANCELLATION_HOURS):
             raise ValidationError("The patient cancellation window has closed.")
@@ -112,7 +113,7 @@ def update_booking(booking_id, actor, status, start=None):
         raise ValidationError("The appointment has not started yet.")
     booking.status = status
     booking.save(update_fields=["start","status","reminder_sent","duration_minutes"])
-    record(booking, actor)
+    record(booking, actor, event)
     return booking
 
 

@@ -101,6 +101,7 @@ class Hospital(Named):
 
 
 class FacilityDetail(models.Model):
+    support_service = models.CharField(max_length=12, blank=True, choices=[(s,s.title()) for s in ("surgery","emergency","cardiac")])
     hospital = models.ForeignKey(Hospital, related_name="details", on_delete=models.CASCADE)
     kind = models.CharField(max_length=12, choices=[(k, k.title()) for k in ("hours", "service", "gallery")])
     title = models.CharField(max_length=180)

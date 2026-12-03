@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% firstof resource|title "Admin Panel" %} · BEST DOCTORS{% endblock %}
 {% block body %}
-<div class="ops-nav">
+<details class="ops-nav" open><summary class="wrap">Operations navigation</summary>
   <div class="wrap">
     <a href="/dashboard/">Dashboard</a>
     <a href="/operations/">Admin Overview</a>
@@ -19,9 +19,9 @@
     <a href="/operations/activity/">Audit Logs</a>
     <a href="/operations/reports/">Reports</a>
   </div>
-</div>
+</details>
 
-<section class="wrap section">
+<section class="wrap section">{% if page %}<form method="get" class="searchline"><input type="search" name="q" aria-label="Search records" value="{{ request.GET.q }}"><button>{{ ui.search }}</button></form>{% endif %}
   <div class="line" style="margin-bottom:1.2rem">
     <h1>{% firstof resource|title "BEST DOCTORS Admin Panel" %}</h1>
     <div>

@@ -40,5 +40,7 @@ def service(request, code):
         Contact.objects.create(subject=titles[code][1], **form.cleaned_data)
         messages.success(request, "Request received." if english else "আপনার সহায়তার অনুরোধ পাওয়া গেছে।")
         return redirect("support-service", code)
+    from directory.models import FacilityDetail
+    facilities = FacilityDetail.objects.filter(kind="service", support_service=code).select_related("hospital")
     return render(request, "publishing/support.html", {"title": titles[code][english],
-                  "description": DESCRIPTIONS[code][english], "form": form, "code": code})
+                  "description": DESCRIPTIONS[code][english], "form": form, "code": code, "facilities":facilities})

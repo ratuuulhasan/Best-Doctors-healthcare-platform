@@ -57,3 +57,21 @@ class PublicBookingTests(TestCase):
         for minute in (0,15):
             self.client.post(self.url, {**self.data, "start":self.start.replace(hour=12,minute=minute).strftime("%Y-%m-%dT%H:%M")})
         self.assertEqual(Appointment.objects.count(), 1)
+
+    def test_open_filter_observes_dated_override(self):
+        from unittest.mock import patch
+        from directory.search import search
+        Schedule.objects.create(chamber=self.chamber, special_date=self.start.date(), weekday=self.start.weekday(),
+                                opens="14:00", closes="15:00")
+        with patch("directory.search.timezone.localtime", return_value=self.start):
+            self.assertFalse(search({"availability":"open"}).filter(pk=self.doctor.pk).exists())
+        with patch("directory.search.timezone.localtime", return_value=self.start.replace(hour=14)):
+            self.assertTrue(search({"availability":"open"}).filter(pk=self.doctor.pk).exists())
+
+    def test_date_search_does_not_offer_a_full_chamber(self):
+        from directory.search import search
+        date_filter = {"date":self.start.date().isoformat(), "order":"earliest"}
+        self.assertTrue(search(date_filter).filter(pk=self.doctor.pk).exists())
+        self.chamber.daily_limit = 0
+        self.chamber.save()
+        self.assertFalse(search(date_filter).filter(pk=self.doctor.pk).exists())

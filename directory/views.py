@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from publishing.support import SERVICES
-from publishing.models import Article
+from publishing.models import Article, Setting
 from care.public_booking import PublicForm
 from publishing.i18n import get_lang
 from care.models import Appointment
@@ -56,18 +56,44 @@ def home(request):
         for tag in {t.strip() for t in values.split(",") if t.strip()}:
             tags[tag] = tags.get(tag, 0) + 1
     page = Paginator(qs, 9).get_page(request.GET.get("page"))
-    from billing.permissions import doctor_rights
+    from billing.permissions import rights_for_doctors
+    from care.calendar import reservations_for_doctors
     from care.availability import next_openings
+    from django.utils import timezone
+    ids = [doctor.pk for doctor in page]
+    page_rights = rights_for_doctors(ids)
+    reservations = reservations_for_doctors(ids, timezone.localdate(), 14)
     for listing in page:
-        listing.card_rights = doctor_rights(listing)
+        listing.card_rights = page_rights[listing.pk]
         chambers = [c for c in listing.chambers.all() if c.active]
         if "booking" in listing.card_rights and listing.consultation_types:
-            listing.next_slot = min(next_openings(listing, chambers).values(), default=None)
+            listing.next_slot = min(next_openings(listing, chambers, reservations[listing.pk]).values(), default=None)
+    chips = []
+    lookups = {"specialty":specialties, "hospital":hospitals, "division":Division.objects,
+               "district":District.objects, "upazila":Upazila.objects, "area":Area.objects}
+    for key in ("q", *lookups, "designation", "gender", "consultation", "min_fee", "max_fee", "experience", "date", "availability", "rating", "verified"):
+        value = request.GET.get(key)
+        if not value:
+            continue
+        label = value[:150]
+        if key in lookups and value.isascii() and value.isdigit() and len(value) <= 9:
+            selected = lookups[key].filter(pk=int(value)).first()
+            if selected:
+                label = str(selected)
+        if key == "verified":
+            label = "যাচাইকৃত" if get_lang(request) == "bn" else "Verified"
+        if key in ("min_fee","max_fee"):
+            label = ("≥ ৳" if key == "min_fee" else "≤ ৳") + label
+        remaining = request.GET.copy()
+        remaining.pop(key)
+        remaining.pop("page", None)
+        chips.append((label, request.path + "?" + remaining.urlencode()))
     return render(
         request,
         "directory/home.html",
         {
             "hero_doctor": Doctor.public().exclude(photo="", reference_photo="").order_by("name","pk").first(),
+            "active_filters":chips,
             "support_services": SERVICES,
             "urgent": symptoms.filter(urgent=True).exists() or diseases.filter(urgent=True).exists(),
             "page": page,
@@ -132,6 +158,7 @@ def detail(request, slug):
             "chambers": chambers,
             "legacy_chat": whatsapp_link(doctor, {"direct_contact"}) if legacy_contact else "",
             "doctor_chat": whatsapp_link(doctor, rights) if "direct_contact" in rights else "",
+            "responses_enabled": Setting.objects.filter(key="doctor_review_responses", value="1").exists(),
             "can_review": request.user.is_authenticated and eligible_visits(request.user, doctor).exists(),
             "distribution": reviews.order_by().values("rating").annotate(total=Count("id")).order_by("-rating"),
             "booking_form": PublicForm(doctor=doctor, lang=get_lang(request), initial={"chamber":chambers[0].pk if chambers else None}),

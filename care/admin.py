@@ -29,7 +29,7 @@ class AppointmentAdmin(admin.ModelAdmin):
 @admin.register(Review)
 class ReviewAdmin(admin.ModelAdmin):
     list_display = ("id", "doctor", "patient", "rating", "approved", "reported", "created")
-    readonly_fields = tuple(field.name for field in Review._meta.fields if field.name not in ("approved","reported"))
+    readonly_fields = tuple(field.name for field in Review._meta.fields if field.name not in ("approved","reported","response_approved"))
     list_filter = ("reported", "approved", "rating")
     search_fields = ("doctor__name", "patient__username", "body")
 

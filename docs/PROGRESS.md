@@ -57,3 +57,11 @@ Bengali discovery, profile entries, comparison, guest booking, capacity and date
 Ran 61 tests in a separate PostgreSQL 19 cluster, including concurrent reservations, with all 61 passing. The subsequent SQLite suite passed 60 tests and skipped the PostgreSQL row-lock test. Django system checks passed and migration drift checks found no changes. Rehearsed migrations on temporary copies of the pre-upgrade SQLite database.
 
 Captured original and updated layouts using matching local reference fixtures. Desktop at 1440 × 900 and mobile at 390 × 844 rendered the homepage, profile and calendar without horizontal overflow after fixing the mobile profile grid. See docs/qa for PNGs. Live merchant and WhatsApp Business delivery still require client credentials and end-to-end acceptance.
+
+## 3 December 2026 · Reporting, pricing and directory checkpoint
+
+Added a real mobile filter dialog with query-preserving filter chips, a desktop filter sidebar, date and earliest-opening search, server-side contact entitlements, optional annual pricing, reusable pending subscription invoices, consent-based review replies and service-specific facility listings. Added searchable operations records, dated aggregate CSV export, booking confirmation cohorts, popular search entities, approved feedback averages, advertising totals and doctor activity summaries.
+
+The PostgreSQL 19 suite passed all 63 tests, including a mixed guest and signed-in booking race. Browser QA passed all ten combinations of page and viewport and the mobile filter interaction. The production merchant account, provider-approved WhatsApp template, commercial terms, live medical content, full legacy UI translation and production-scale accessibility/performance review remain pending.
+
+The final SQLite regression run discovered 65 tests. It passed 63 and skipped the two PostgreSQL-specific concurrency tests. This included new coverage for dated schedule overrides in the open-now filter and capacity in date-filtered discovery. Both concurrency cases passed in the preceding PostgreSQL run.

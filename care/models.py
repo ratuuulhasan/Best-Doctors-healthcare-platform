@@ -56,6 +56,8 @@ class AppointmentStatusHistory(models.Model):
 
 
 class Review(models.Model):
+    doctor_response = models.TextField(max_length=1200, blank=True)
+    response_approved = models.BooleanField(default=False)
     appointment = models.OneToOneField(Appointment, null=True, blank=True, on_delete=models.PROTECT)
     created = models.DateTimeField(null=True, auto_now_add=True)
     communication = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])

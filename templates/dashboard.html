@@ -217,7 +217,7 @@
     {% for sess in consultation_sessions %}
     <div style="display:flex;align-items:center;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--border)">
       <div>
-        <strong>{{ sess.appointment.patient.get_full_name|default:sess.appointment.patient.username }}</strong>
+        <strong>{{ sess.appointment.name }}</strong>
         · <span class="pill">{{ sess.get_method_display }}</span>
         · {{ sess.appointment.start }}
       </div>

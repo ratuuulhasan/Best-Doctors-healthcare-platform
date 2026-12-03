@@ -7,6 +7,8 @@ from directory.models import Doctor
 class Plan(models.Model):
     code = models.SlugField(unique=True)
     label = models.CharField(max_length=100)
+    yearly_bdt = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    recommended = models.BooleanField(default=False)
     public_booking = models.BooleanField(default=False)
     enhanced_profile = models.BooleanField(default=False)
     direct_contact = models.BooleanField(default=False)
@@ -146,6 +148,7 @@ def order_reference():
 class CommerceOrder(models.Model):
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     doctor = models.ForeignKey(Doctor, null=True, blank=True, on_delete=models.PROTECT)
+    months = models.PositiveSmallIntegerField(default=1, choices=[(1,"Monthly"),(12,"Yearly")])
     listing_plan = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.PROTECT)
     appointment = models.ForeignKey("care.Appointment", null=True, blank=True, on_delete=models.PROTECT)
     purpose = models.CharField(max_length=20, choices=[(s,s.title()) for s in ("subscription","advertisement","featured","consultation")])

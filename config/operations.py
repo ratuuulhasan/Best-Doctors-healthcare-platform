@@ -91,7 +91,7 @@ RESOURCES = {
     "categories": ("publishing.Category", ["name", "name_bn", "slug"]),
     "contacts": ("publishing.Contact", []),
     "subscribers": ("publishing.Subscriber", ["active"]),
-    "plans": ("billing.Plan", ["code", "label", "monthly_bdt", "chamber_limit", "public_booking", "direct_contact", "enhanced_profile"]),
+    "plans": ("billing.Plan", ["code", "label", "monthly_bdt", "yearly_bdt", "recommended", "chamber_limit", "public_booking", "direct_contact", "enhanced_profile"]),
     "billing-requests": ("billing.PlanRequest", []),
     "payments": ("billing.Payment", []),
     "subscriptions": ("billing.Subscription", []),
@@ -129,7 +129,17 @@ def operations(request, resource=None, pk=None, new=False):
         and allowed(request.user, model, "add")
     )
     if pk is None and not new:
-        page = Paginator(model.objects.order_by("-pk"), 30).get_page(
+        rows = model.objects.order_by("-pk")
+        term = request.GET.get("q","").strip()[:120]
+        if term:
+            from django.db.models import Q
+            fields_to_search = {"name", "name_bn", "label", "title", "subject", "username", "status", "code"}
+            predicate = Q(pk=int(term)) if term.isascii() and term.isdigit() and len(term) <= 9 else Q(pk__isnull=True)
+            for field in model._meta.fields:
+                if field.name in fields_to_search:
+                    predicate |= Q(**{field.name+"__icontains":term})
+            rows = rows.filter(predicate)
+        page = Paginator(rows, 30).get_page(
             request.GET.get("page")
         )
         return render(

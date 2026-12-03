@@ -18,6 +18,8 @@
   <article class="profile-review">
     <div><strong>{{ r.rating|digits:lang }} / {{ 5|digits:lang }} ★</strong> {% if r.verified_visit %}<span class="profile-status">{% label "যাচাইকৃত ভিজিট" "Verified appointment" %}</span>{% endif %} <time>{{ r.created|date }}</time></div>
     {{ r.body|linebreaks }}
+    {% if responses_enabled and r.response_approved and r.doctor_response %}<blockquote><strong>{% label "চিকিৎসকের উত্তর" "Doctor response" %}</strong>{{ r.doctor_response|linebreaks }}</blockquote>{% endif %}
+    {% if responses_enabled and user.is_authenticated and doctor.owner_id == user.pk %}<details><summary>{% label "উত্তর দিন" "Respond" %}</summary><form method="post" action="{% url 'doctor-review-response' r.pk %}">{% csrf_token %}<textarea name="body" maxlength="1200" required aria-label="Response">{{ r.doctor_response }}</textarea><button>{{ ui.send_message }}</button></form></details>{% endif %}
     {% if r.topics %}<ul class="profile-tags">{% for title,answer in r.topics %}<li>{{ title }} · {{ answer }}</li>{% endfor %}</ul>{% endif %}
     <div class="profile-byline">
       {% if r.communication %}<span>{% label "যোগাযোগ" "Communication" %} {{ r.communication|digits:lang }}/{{ 5|digits:lang }}</span>{% endif %}

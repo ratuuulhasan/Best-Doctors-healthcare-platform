@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% load static promotions %}
 {% block title %}BEST DOCTORS · Bangladesh's Premier Doctor Directory{% endblock %}
+{% block head %}<script defer src="{% static 'directory-filters.js' %}"></script>{% endblock %}
 {% block body %}
 
-{% include "directory/discovery.html" %}
+{% if request.path == '/' %}{% include "directory/discovery.html" %}{% else %}<div class="wrap section"><h1>{{ ui.doctors }}</h1></div>{% endif %}
 {% if request.path == '/' %}{% advertisement 'hero' %}{% endif %}
 {% if request.path == "/" %}{% include "directory/specialty_grid.html" %}{% endif %}
 <!-- ===== SEARCH FILTERS ===== -->
-<div class="wrap">
+<div class="wrap {% if request.path == '/doctors/' %}listing-layout{% endif %}">
   <div class="search-panel" id="results">
     <form method="get" action="#results">
       <div class="searchline">
@@ -19,6 +20,7 @@
 
       {% if request.GET.q %}<p style="font-size:.82rem;color:var(--ink-soft);margin:.5rem 0 0"><em>{% if lang == 'bn' %}আপনার অনুসন্ধানের সঙ্গে মেলে এমন চিকিৎসকদের দেখানো হচ্ছে।{% else %}Showing doctors matching your search.{% endif %}</em></p>{% endif %}
 
+      <button type="button" class="btn btn-outline" data-open-filters hidden>{% if lang == 'bn' %}ফিল্টার দেখুন{% else %}Show filters{% endif %}</button>
       <details class="filter-box" {% if request.path == '/doctors/' %}open{% endif %}><summary>{% if lang == 'bn' %}বিস্তারিত ফিল্টার{% else %}Advanced filters{% endif %}</summary><div class="filters">
         {% include "directory/select.html" with name="specialty" label="Specialty" rows=specialties %}
         {% include "directory/select.html" with name="division" label="Division" rows=divisions %}
@@ -68,11 +70,13 @@
 
       </details><div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap">
         <button type="submit" class="btn btn-primary btn-sm">{{ ui.apply_filters }}</button>
-        <a href="/#results" class="btn btn-outline btn-sm">{{ ui.reset }}</a>
+        <a href="{{ request.path }}#results" class="btn btn-outline btn-sm">{{ ui.reset }}</a>
       </div>
     </form>
   </div>
 
+  <dialog id="filter-dialog" aria-labelledby="drawer-heading"><div class="line"><h2 id="drawer-heading">{% if lang == 'bn' %}ফিল্টার{% else %}Filters{% endif %}</h2><button type="button" data-close-filters>{% if lang == 'bn' %}বন্ধ করুন{% else %}Close{% endif %}</button></div><div data-filter-body></div><button type="button" class="btn btn-primary" data-apply-filters>{{ ui.apply_filters }}</button></dialog>
+  <div class="listing-results"><div class="active-chips">{% for label,url in active_filters %}<a class="pill" href="{{ url }}#results">{{ label }} ×</a>{% endfor %}</div>
   <!-- Results -->
   {% if request.path == '/doctors/' %}{% advertisement 'filters' %}{% endif %}
   <div class="line" style="margin-bottom:1rem">
@@ -96,15 +100,15 @@
       {% if request.path == '/doctors/' and forloop.counter == 3 and not forloop.last %}{% advertisement 'results' %}{% endif %}
     {% empty %}
     <div style="grid-column:1/-1;text-align:center;padding:2rem">
-      <p>{% if lang == 'bn' %}কোনো চিকিৎসক পাওয়া যায়নি।{% else %}No matching doctors found.{% endif %} <a href="/#results">{{ ui.reset }}</a> or <a href="/diseases/">{{ ui.symptom_search }}</a>.</p>
+      <p>{% if lang == 'bn' %}কোনো চিকিৎসক পাওয়া যায়নি।{% else %}No matching doctors found.{% endif %} <a href="{{ request.path }}#results">{{ ui.reset }}</a> or <a href="/diseases/">{{ ui.symptom_search }}</a>.</p>
     </div>
     {% endfor %}
   </div>
-  {% include "pagination.html" %}
+  {% include "pagination.html" %}</div>
   {% if request.path == '/' %}{% advertisement 'home' %}{% endif %}
 </div>
 
-{% include "directory/how.html" %}
+{% if request.path == '/' %}{% include "directory/how.html" %}
 <!-- ===== BROWSE BY HOSPITAL ===== -->
 <section class="wrap section" style="padding-top:0">
   <h2 style="margin-bottom:1.2rem">{% if lang == 'bn' %}হাসপাতাল ও ডায়াগনস্টিক সেন্টার{% else %}Browse by Hospital / Diagnostic Center{% endif %}</h2>
@@ -136,4 +140,5 @@
 </section>
 {% endif %}
 
+{% endif %}
 {% endblock %}

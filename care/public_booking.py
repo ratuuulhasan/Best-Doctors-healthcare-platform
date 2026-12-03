@@ -118,7 +118,8 @@ def status(request, reference):
         message = (f"Best Doctors অ্যাপয়েন্টমেন্টের অনুরোধ · {doctor} · {booking.chamber} · "
                    f"{timezone.localtime(booking.start):%d/%m/%Y %H:%M} · {reference.hex[:12].upper()}")
         link = "https://wa.me/" + digits + "?" + urlencode({"text": message})
-    response = render(request, "care/status.html", {"booking": booking, "wa": link, "short_ref": reference.hex[:12].upper()})
+    response = render(request, "care/status.html", {"booking": booking, "wa": link, "short_ref": reference.hex[:12].upper(),
+                      "rescheduled": booking.history.filter(status="rescheduled").exists()})
     response["Referrer-Policy"] = "no-referrer"
     response["X-Robots-Tag"] = "noindex, nofollow"
     return response

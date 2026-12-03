@@ -47,8 +47,19 @@ try {
     await visit('http://127.0.0.1:8783/');
     await picture('before-'+mode);
     await visit(origin+'/');
-    for(const route of ['home','profile','calendar']) {
-      if(route==='profile'){
+    for(const route of ['home','profile','calendar','listing','pricing']) {
+      if(route==='listing'){
+        await visit(origin+'/doctors/');
+        if(mode==='mobile'){
+          await inspect("document.querySelector('[data-open-filters]').click()");
+          if(!await inspect("document.querySelector('#filter-dialog').open")) throw Error('Filter drawer did not open');
+          await inspect("document.querySelector('#filter-dialog select[name=rating]').value='4';document.querySelector('[data-apply-filters]').click()");
+          for(let i=0;i<25 && !await inspect("location.search.includes('rating=4')");i++) await new Promise(r=>setTimeout(r,100));
+          if(!await inspect("location.search.includes('rating=4')")) throw Error('Filter selection was lost');
+        }
+      } else if(route==='pricing'){
+        await visit(origin+'/shop/');
+      } else if(route==='profile'){
         const url=await inspect("document.querySelector('a[href*=hasna-hosen-akhi]')?.href");
         if(!url) throw Error('Missing doctor card');
         await visit(url);

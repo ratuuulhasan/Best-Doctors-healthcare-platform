@@ -100,3 +100,18 @@ def helpful(request, pk):
         raise PermissionDenied
     HelpfulVote.objects.get_or_create(review=review, user=request.user)
     return redirect(review.doctor.get_absolute_url() + "#reviews")
+
+
+@login_required
+@require_POST
+def doctor_response(request, pk):
+    from publishing.models import Setting
+    if not Setting.objects.filter(key="doctor_review_responses", value="1").exists():
+        raise PermissionDenied
+    review = get_object_or_404(Review, pk=pk, doctor__owner=request.user, approved=True)
+    body = request.POST.get("body","").strip()
+    if not body or len(body) > 1200:
+        from django.http import HttpResponseBadRequest
+        return HttpResponseBadRequest("Enter a response of up to 1200 characters.")
+    Review.objects.filter(pk=review.pk).update(doctor_response=body, response_approved=False)
+    return redirect(review.doctor.get_absolute_url()+"#reviews")
