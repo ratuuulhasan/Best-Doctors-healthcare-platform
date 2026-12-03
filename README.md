@@ -4,7 +4,7 @@ A server-rendered Django and PostgreSQL rebuild of bestdoctor.com.bd. The direct
 
 ## Local setup on Windows
 
-In this workspace run `.\start.ps1 -LocalSQLite` in PowerShell to launch the independently migrated development database at http://127.0.0.1:8000/. The script selects .venv-local when available. The copied .pgdata was initialized with PostgreSQL 19. The PostgreSQL 18 executable on this machine cannot open it. Use a matching PostgreSQL 19 server and a verified backup for that cluster. Running without the switch uses the configured PostgreSQL connection.
+Run `.\start.ps1 -LocalSQLite` in PowerShell to start the local SQLite site at http://127.0.0.1:8000/. The script uses .venv on a fresh setup and falls back to the working .venv-old environment in this checkout. Running without the switch uses the configured PostgreSQL connection.
 
 Install Python 3.13 and PostgreSQL. Create an application database and a database login that owns it. Copy .env.example to .env and configure its PG variables and secret. The current checkout has an isolated development database on 127.0.0.1 port 55439, with credentials in its local .env. Keep .env and .pgdata private.
 

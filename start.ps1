@@ -4,8 +4,9 @@ if ($LocalSQLite) { $env:LOCAL_SQLITE = '1' }
 Push-Location $PSScriptRoot
 try {
     $python = Join-Path $PSScriptRoot '.venv/Scripts/python.exe'
-    $localPython = Join-Path $PSScriptRoot '.venv-local/Scripts/python.exe'
-    if (Test-Path -LiteralPath $localPython) { $python = $localPython }
+    if (-not (Test-Path -LiteralPath $python)) {
+        $python = Join-Path $PSScriptRoot '.venv-old/Scripts/python.exe'
+    }
     if (-not (Test-Path -LiteralPath $python)) {
         throw 'Create the virtual environment and install requirements.txt as described in README.md.'
     }
