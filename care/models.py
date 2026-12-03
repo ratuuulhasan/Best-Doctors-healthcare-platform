@@ -55,6 +55,15 @@ class AppointmentStatusHistory(models.Model):
     created = models.DateTimeField(auto_now_add=True)
 
 
+class FacilityReview(models.Model):
+    appointment = models.OneToOneField(Appointment, on_delete=models.PROTECT)
+    hospital = models.ForeignKey("directory.Hospital", related_name="visit_reviews", on_delete=models.PROTECT)
+    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    body = models.TextField(max_length=1200)
+    approved = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+
 class Review(models.Model):
     doctor_response = models.TextField(max_length=1200, blank=True)
     response_approved = models.BooleanField(default=False)

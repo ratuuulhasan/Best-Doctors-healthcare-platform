@@ -40,6 +40,8 @@
       {% if kind == 'hospitals' %}{% for row in item.details.all %}<article class="panel"><h3>{{ row.title }}</h3>
         {% if row.image %}<img src="{{ row.image.url }}" alt="{{ row.title }}" loading="lazy">{% endif %}
         {{ row.description|linebreaks }}{% if row.fee != None %}<strong>৳{{ row.fee }}</strong>{% endif %}</article>{% endfor %}{% endif %}
+      {% if facility_rating.total %}<section class="panel"><h2>{% if lang == 'bn' %}প্রতিষ্ঠানের রিভিউ{% else %}Facility reviews{% endif %}</h2><strong>{{ facility_rating.score|floatformat:1 }} / 5 · {{ facility_rating.total }}</strong>
+      {% for review in facility_reviews %}<article><p>{{ review.rating }} ★ · {{ review.created|date }}</p>{{ review.body|linebreaks }}</article>{% endfor %}</section>{% endif %}
       {% if item.facilities %}
       <div class="panel">
         <h2>Facilities &amp; Services</h2>

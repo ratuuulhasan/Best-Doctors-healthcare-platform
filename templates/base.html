@@ -21,7 +21,7 @@
 {% block head %}{% endblock %}
 </head>
 <body{% if patient_tier == "premium" %} class="theme-premium"{% endif %}>
-<a href="#main" class="skip">Skip to content</a>
+<a href="#main" class="skip">{% if lang == 'bn' %}মূল অংশে যান{% else %}Skip to content{% endif %}</a>
 
 {% if site_settings.contact_phone or site_settings.contact_email %}<div class="wrap"><a href="/contact/">{{ ui.contact }}</a> · {{ site_settings.contact_phone }} {{ site_settings.contact_email }}</div>{% endif %}
 <header>
@@ -108,6 +108,9 @@
       <a href="/services/">{{ ui.services }}</a>
       <a href="/plans/">{% if lang == 'bn' %}রোগীর সদস্যপদ{% else %}Patient membership{% endif %}</a>
       <a href="/contact/">{{ ui.contact }}</a>
+      <a href="{% url 'platform-policy' 'privacy' %}">{% if lang == 'bn' %}গোপনীয়তা{% else %}Privacy{% endif %}</a>
+      <a href="{% url 'platform-policy' 'terms' %}">{% if lang == 'bn' %}ব্যবহারের শর্ত{% else %}Terms of use{% endif %}</a>
+      <a href="{% url 'platform-policy' 'disclaimer' %}">{% if lang == 'bn' %}চিকিৎসাবিষয়ক ঘোষণা{% else %}Medical disclaimer{% endif %}</a>
       {% for link in menus.footer %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
     </section>
     <section>

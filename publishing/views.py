@@ -71,6 +71,18 @@ class NewsletterForm(forms.Form):
     email = forms.EmailField()
 
 
+def platform_policy(request, kind):
+    from django.http import Http404
+    from .i18n import get_lang
+    titles = {"privacy":("গোপনীয়তা", "Privacy"), "terms":("ব্যবহারের শর্ত", "Terms of use"),
+              "disclaimer":("চিকিৎসাবিষয়ক ঘোষণা", "Medical disclaimer")}
+    if kind not in titles:
+        raise Http404
+    content = Article.objects.filter(kind="pages", slug=kind, published=True).first()
+    return render(request, "publishing/platform_policy.html", {"kind":kind, "content":content,
+                  "title":titles[kind][get_lang(request) == "en"]})
+
+
 def newsletter(request):
     form = NewsletterForm(request.POST or None)
     if form.is_valid():

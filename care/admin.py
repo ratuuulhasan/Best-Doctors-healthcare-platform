@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import BookingDelivery, Appointment, Favorite, Review, Notification, ConsultationSession, ConsultationMessage
+from .models import FacilityReview, BookingDelivery, Appointment, Favorite, Review, Notification, ConsultationSession, ConsultationMessage
 
 admin.site.register([Favorite, Notification])
 
@@ -23,6 +23,16 @@ class AppointmentAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(FacilityReview)
+class FacilityReviewAdmin(admin.ModelAdmin):
+    list_display = ("hospital", "rating", "approved", "created")
+    list_filter = ("approved", "rating")
+    readonly_fields = ("hospital", "appointment", "rating", "body", "created")
+
+    def has_add_permission(self, request):
         return False
 
 

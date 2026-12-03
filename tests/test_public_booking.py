@@ -75,3 +75,25 @@ class PublicBookingTests(TestCase):
         self.chamber.daily_limit = 0
         self.chamber.save()
         self.assertFalse(search(date_filter).filter(pk=self.doctor.pk).exists())
+
+    def test_facility_review_requires_completed_visit_and_moderation(self):
+        from directory.models import Hospital
+        from care.models import FacilityReview
+        hospital = Hospital.objects.create(name="City Clinic", slug="city-clinic")
+        self.chamber.hospital = hospital
+        self.chamber.save()
+        self.client.post(self.url, self.data)
+        booking = Appointment.objects.get()
+        url = reverse("guest-visit-feedback", args=[booking.reference])
+        payload = {"action":"facility", "rating":"4", "body":"The reception team explained check-in."}
+        self.assertEqual(self.client.post(url, payload).status_code, 404)
+        Appointment.objects.filter(pk=booking.pk).update(status="completed")
+        self.assertEqual(self.client.post(url, payload).status_code, 302)
+        self.client.post(url, payload)
+        self.assertEqual(FacilityReview.objects.count(), 1)
+        self.assertNotContains(self.client.get("/hospitals/city-clinic/"), payload["body"])
+        FacilityReview.objects.update(approved=True)
+        response = self.client.get("/hospitals/city-clinic/")
+        self.assertContains(response, payload["body"])
+        self.assertNotContains(response, str(booking.reference))
+        self.assertNotContains(response, booking.phone)

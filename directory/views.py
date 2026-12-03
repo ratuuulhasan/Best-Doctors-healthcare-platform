@@ -245,7 +245,9 @@ def browse(request, kind, slug=None):
         return render(
             request,
             "directory/browse.html",
-            {"item": item, "doctors": doctors, "kind": kind},
+            {"item": item, "doctors": doctors, "kind": kind,
+             "facility_reviews": item.visit_reviews.filter(approved=True).order_by("-created")[:10] if kind == "hospitals" else [],
+             "facility_rating": item.visit_reviews.filter(approved=True).aggregate(score=Avg("rating"), total=Count("pk")) if kind == "hospitals" else {}},
         )
     rows = model.objects.all()
     if request.GET.get("q"):

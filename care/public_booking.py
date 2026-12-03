@@ -39,6 +39,9 @@ class PublicForm(BookingForm):
         }
         for key, values in labels.items():
             self.fields[key].label = values[lang == "en"]
+        if lang == "bn":
+            names = {"In-Clinic Visit":"চেম্বারে", "Telehealth":"টেলিহেলথ", "Online Video":"ভিডিও কল"}
+            self.fields["consultation"].choices = [(value, names.get(value,label)) for value,label in self.fields["consultation"].choices]
         self.fields["start"].widget.attrs["data-calendar-start"] = "1"
 
     def clean_phone(self):

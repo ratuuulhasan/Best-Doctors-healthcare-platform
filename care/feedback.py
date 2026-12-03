@@ -10,7 +10,13 @@ from django.views.decorators.http import require_http_methods, require_POST
 from publishing.i18n import get_lang
 from .feedback_questions import SURVEY_QUESTIONS
 from .forms import ReviewForm
-from .models import Appointment, HelpfulVote, Review, VisitSurvey
+from .models import Appointment, FacilityReview, HelpfulVote, Review, VisitSurvey
+
+
+class FacilityReviewForm(forms.ModelForm):
+    class Meta:
+        model = FacilityReview
+        fields = ["rating", "body"]
 
 
 class SurveyForm(forms.Form):
@@ -85,7 +91,19 @@ def visit_feedback(request, reference=None, pk=None):
                 "wait_minutes": values.get("wait_minutes"),
             })
             return redirect(request.path)
-    response = render(request, "care/feedback.html", {"doctor": doctor, "survey_form": survey_form, "review_form": review_form})
+    facility_form = None
+    if visit.chamber.hospital_id and not FacilityReview.objects.filter(appointment=visit).exists():
+        facility_form = FacilityReviewForm(request.POST if action == "facility" else None)
+        if lang == "bn":
+            facility_form.fields["rating"].label = "প্রতিষ্ঠানের রেটিং (১–৫)"
+            facility_form.fields["body"].label = "প্রতিষ্ঠানে সেবার অভিজ্ঞতা"
+        if facility_form.is_valid():
+            FacilityReview.objects.get_or_create(appointment=visit, defaults={
+                **facility_form.cleaned_data, "hospital_id":visit.chamber.hospital_id,
+            })
+            return redirect(request.path)
+    response = render(request, "care/feedback.html", {"doctor": doctor, "survey_form": survey_form,
+                      "review_form": review_form, "facility_form":facility_form, "hospital":visit.chamber.hospital})
     response["Referrer-Policy"] = "no-referrer"
     response["X-Robots-Tag"] = "noindex, nofollow"
     return response

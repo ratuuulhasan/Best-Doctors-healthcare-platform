@@ -65,3 +65,7 @@ Added a real mobile filter dialog with query-preserving filter chips, a desktop 
 The PostgreSQL 19 suite passed all 63 tests, including a mixed guest and signed-in booking race. Browser QA passed all ten combinations of page and viewport and the mobile filter interaction. The production merchant account, provider-approved WhatsApp template, commercial terms, live medical content, full legacy UI translation and production-scale accessibility/performance review remain pending.
 
 The final SQLite regression run discovered 65 tests. It passed 63 and skipped the two PostgreSQL-specific concurrency tests. This included new coverage for dated schedule overrides in the open-now filter and capacity in date-filtered discovery. Both concurrency cases passed in the preceding PostgreSQL run.
+
+## 3 December 2026 · Facility feedback and public policy pages
+
+Implemented a separate organization review tied to a completed visit, with duplicate protection, admin moderation and public aggregate display. Added bilingual policy pages, a privacy link in the booking consent flow and Bengali consultation choices. The full PostgreSQL 19 suite passed all 66 tests. SQLite passed 64 and skipped the two PostgreSQL concurrency tests. System checks passed and all model changes have migrations.

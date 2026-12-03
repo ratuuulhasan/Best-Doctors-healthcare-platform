@@ -76,6 +76,7 @@ urlpatterns = [
     path("promotions/<int:pk>/visit/", follow_ad, name="ad-visit"),
     path("diseases/", conditions, name="disease-search"),
     path("support/<slug:code>/", support.service, name="support-service"),
+    path("policies/<slug:kind>/", publishing.platform_policy, name="platform-policy"),
     path("language/<str:code>/", publishing.set_language, name="set-language"),
     path("api/v1/search/suggest/", suggest, name="search-suggest"),
     path("accounts/login/admin/", accounts.AdminLoginView.as_view(), name="admin-login"),

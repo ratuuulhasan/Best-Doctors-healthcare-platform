@@ -35,3 +35,7 @@ Run tests against a dedicated PostgreSQL database to exercise the row-lock concu
 ## Authorized production rollout
 
 Back up the database and media, rehearse a restore, apply migrations on staging and review the acceptance checklist. After deployment approval run the repository build script and the existing Gunicorn start command in Render. Preserve the prior release and backup through the rollback window.
+
+Facility reviews are available through the private feedback page for a completed visit when the selected chamber has a linked facility. Staff approve these separately under Care → Facility reviews. The public facility page shows approved aggregate ratings and comments.
+
+The footer policy pages provide bilingual platform information. To replace a page with client-approved policy content, publish a Pages article using the slug privacy, terms or disclaimer.
