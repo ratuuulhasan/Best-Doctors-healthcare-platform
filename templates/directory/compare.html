@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load profile_ui static %}
+{% block title %}{% label "চিকিৎসক তুলনা" "Compare doctors" %} · BEST DOCTORS{% endblock %}
+{% block body %}
+<section class="wrap section compare-page">
+  <h1>{% label "চিকিৎসক তুলনা" "Compare doctors" %}</h1>
+  {% if doctors %}
+  <div class="compare-table" tabindex="0" role="region" aria-label="{% label 'চিকিৎসকদের তথ্য' 'Doctor information' %}">
+    <table><caption class="visually-hidden">{% label "নির্বাচিত চিকিৎসকদের তথ্য" "Selected doctor profiles" %}</caption>
+    <thead><tr><th scope="col">{% label "প্রোফাইল" "Profile" %}</th>{% for d in doctors %}<th scope="col">
+      {% if d.photo %}<img src="{{ d.photo.url }}" alt="">{% elif d.reference_photo %}<img src="{% static d.reference_photo %}" alt="">{% endif %}
+      <a href="{{ d.get_absolute_url }}">{{ d|localized_name:lang }}</a>
+    </th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th scope="row">{% label "বিশেষজ্ঞতা" "Specialty" %}</th>{% for d in doctors %}<td>{{ d.specialty|localized_name:lang }}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "শিক্ষাগত যোগ্যতা" "Qualifications" %}</th>{% for d in doctors %}<td>{{ d.degrees|default:"—" }}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "অভিজ্ঞতা" "Experience" %}</th>{% for d in doctors %}<td>{% if d.experience != None %}{{ d.experience|digits:lang }} {% label "বছর" "years" %}{% else %}—{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "রেটিং ও রিভিউ" "Ratings & reviews" %}</th>{% for d in doctors %}<td>{% if d.rating %}{{ d.rating|floatformat:1|digits:lang }} / {{ 5|digits:lang }} · {{ d.review_count|digits:lang }} {% label "রিভিউ" "reviews" %}{% else %}{% label "এখনও রিভিউ নেই" "No published reviews" %}{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "ফি" "Fee" %}</th>{% for d in doctors %}<td>{% if d.min_fee != None %}৳{{ d.min_fee|digits:lang }}{% if d.max_fee and d.max_fee != d.min_fee %}–{{ d.max_fee|digits:lang }}{% endif %}{% else %}—{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "চেম্বার" "Chambers" %}</th>{% for d in doctors %}<td>{% for c in d.locations %}<p><strong>{{ c.name }}</strong><br>{{ c.address }}</p>{% empty %}—{% endfor %}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "পরামর্শের ধরন" "Consultation types" %}</th>{% for d in doctors %}<td>{{ d.consultation_types|consult_types:lang|default:"—" }}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "পরামর্শের ভাষা" "Languages" %}</th>{% for d in doctors %}<td>{{ d.languages|default:"—" }}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "প্রোফাইল যাচাই" "Profile verification" %}</th>{% for d in doctors %}<td>{% if d.verified %}{{ ui.verified }}{% else %}{% label "যাচাইয়ের তথ্য নেই" "No verification recorded" %}{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "পরবর্তী খালি সময়" "Next appointment" %}</th>{% for d in doctors %}<td>{% if d.first_slot %}{{ d.first_slot|date:"d M, H:i"|digits:lang }}{% else %}—{% endif %}</td>{% endfor %}</tr>
+      <tr><th scope="row">{% label "অ্যাপয়েন্টমেন্ট" "Appointment" %}</th>{% for d in doctors %}<td><a href="{{ d.get_absolute_url }}#booking">{{ ui.book_appointment }}</a></td>{% endfor %}</tr>
+    </tbody></table>
+  </div>
+  {% else %}<p>{% label "ডিরেক্টরি থেকে সর্বোচ্চ তিনজন চিকিৎসক বেছে নিন।" "Select up to three doctors from the directory." %}</p>{% endif %}
+  <a href="/doctors/#results" class="btn btn-outline">{{ ui.doctors }}</a>
+</section>
+{% endblock %}

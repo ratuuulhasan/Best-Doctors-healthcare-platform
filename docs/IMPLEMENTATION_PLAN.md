@@ -1,3 +1,7 @@
+## December client redesign implementation order
+
+Audit the existing Django apps, Render configuration, migration graph and baseline tests first. Preserve patient account workflows alongside the new public request path. Implement Bengali discovery, specialty artwork and profile sections, then doctor-plan entitlements, guest booking and private status. Integrate organization and service discovery, commercial placements and analytics. Validate on an isolated database, record credential dependencies and refresh the client matrix before deployment approval.
+
 # Implementation plan
 
 1. Inventory public pages, distinguish screenshots from observed interactions, and record gaps.

@@ -14,7 +14,7 @@ class Command(BaseCommand):
     def handle(self, **options):
         now = timezone.now()
         reminded = expired = 0
-        for appointment in Appointment.objects.select_for_update().filter(status="confirmed", reminder_sent=False, start__gt=now, start__lte=now+timedelta(days=1)).iterator():
+        for appointment in Appointment.objects.select_for_update().filter(patient__isnull=False, status="confirmed", reminder_sent=False, start__gt=now, start__lte=now+timedelta(days=1)).iterator():
             notify(appointment.patient, f"Appointment reminder · {timezone.localtime(appointment.start):%d %b %Y, %H:%M}.")
             appointment.reminder_sent = True
             appointment.save(update_fields=["reminder_sent"])

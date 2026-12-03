@@ -1,0 +1,16 @@
+{% load static %}<section class="discovery"><div class="wrap discovery-layout"><div>
+<h1>{% if lang == 'bn' %}সঠিক চিকিৎসক, সুস্থ জীবনের পথে{% else %}Find the right doctor for your health{% endif %}</h1>
+<p>{% if lang == 'bn' %}আপনার প্রয়োজন অনুযায়ী বিশেষজ্ঞ চিকিৎসক, হাসপাতাল ও স্বাস্থ্যসেবা খুঁজে নিন সহজেই।{% else %}Explore specialists, chambers and healthcare services across Bangladesh.{% endif %}</p>
+<form class="discovery-search" action="/doctors/#results" method="get"><input type="search" name="q" placeholder="{{ ui.hero_search_placeholder }}" aria-label="{{ ui.search }}" value="{{ request.GET.q }}">
+<select name="specialty" aria-label="{{ ui.specialists }}"><option value="">{{ ui.specialists }}</option>{% for s in specialties %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select>
+<select name="district" aria-label="{% if lang == 'bn' %}জেলা{% else %}District{% endif %}"><option value="">{% if lang == 'bn' %}সব জেলা{% else %}All districts{% endif %}</option>{% for d in districts %}<option value="{{ d.pk }}">{{ d }}</option>{% endfor %}</select>
+<button class="btn btn-primary">{{ ui.search }}</button></form><a href="/doctors/#results">{% if lang == 'bn' %}বিস্তারিত অনুসন্ধান{% else %}Advanced search{% endif %}</a>
+{% if urgent %}<p role="alert">{% if lang == 'bn' %}জীবনঝুঁকির জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।{% else %}For a life-threatening emergency call 999.{% endif %}</p>{% endif %}
+</div>{% if hero_doctor %}<a class="discovery-portrait" href="{{ hero_doctor.get_absolute_url }}">
+{% if hero_doctor.photo %}<img src="{{ hero_doctor.photo.url }}" alt="" fetchpriority="high">{% else %}<img src="{% static hero_doctor.reference_photo %}" alt="" fetchpriority="high">{% endif %}
+<span><strong>{{ hero_doctor }}</strong><small>{{ hero_doctor.specialty }}</small></span></a>{% endif %}</div></section>
+<section class="wrap section access-links" aria-label="{{ ui.services }}"><a href="/doctors/#results"><i class="bi bi-search"></i>{{ ui.doctors }}</a><a href="/hospitals/"><i class="bi bi-hospital"></i>{{ ui.hospitals }}</a>
+<a href="/hospitals/?kind=Clinic"><i class="bi bi-building"></i>{% if lang == 'bn' %}ক্লিনিক{% else %}Clinics{% endif %}</a>
+<a href="/hospitals/?kind=Diagnostic+Center"><i class="bi bi-activity"></i>{% if lang == 'bn' %}ডায়াগনস্টিক সেন্টার{% else %}Diagnostics{% endif %}</a>
+<a href="/hospitals/?kind=Consultation+Center"><i class="bi bi-people"></i>{% if lang == 'bn' %}কনসালটেশন সেন্টার{% else %}Consultation centers{% endif %}</a>
+{% for code,bn,en in support_services %}<a href="{% url 'support-service' code %}"><i class="bi bi-heart-pulse"></i>{% if lang == 'bn' %}{{ bn }}{% else %}{{ en }}{% endif %}</a>{% endfor %}</section>

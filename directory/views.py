@@ -9,13 +9,16 @@ from django.db.models import Avg, Count, Exists, F, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
+from publishing.support import SERVICES
 from publishing.models import Article
-from care.forms import BookingForm
+from care.public_booking import PublicForm
+from publishing.i18n import get_lang
 from care.models import Appointment
 from accounts.views import Signup, _attach_dev_activation_hint, send_activation
 from django.db import IntegrityError, transaction
 from .forms import ApplicationForm, TYPES
 from .models import (
+    Area,
     Department,
     Doctor,
     HOSPITAL_CATEGORIES,
@@ -26,6 +29,7 @@ from .models import (
     Upazila,
     ProfileChange,
 )
+from .analytics import track
 from .search import search
 
 
@@ -33,6 +37,11 @@ def home(request):
     from .conditions import recommendations
     symptoms, diseases, _ = recommendations(request.GET.get('q', '').strip()[:150])
     qs = search(request.GET)
+    if request.method == "GET" and "page" not in request.GET:
+        for key, model in (("specialty", Specialty), ("district", District)):
+            raw = request.GET.get(key, "")
+            if raw.isascii() and raw.isdigit() and len(raw) <= 9 and model.objects.filter(pk=int(raw)).exists():
+                track(key, int(raw))
     public = Q(doctor__status="approved", doctor__active=True)
     extra = Q(
         additional_doctors__status="approved", additional_doctors__active=True
@@ -46,12 +55,22 @@ def home(request):
     for values in Doctor.public().values_list("tags", flat=True):
         for tag in {t.strip() for t in values.split(",") if t.strip()}:
             tags[tag] = tags.get(tag, 0) + 1
+    page = Paginator(qs, 9).get_page(request.GET.get("page"))
+    from billing.permissions import doctor_rights
+    from care.availability import next_openings
+    for listing in page:
+        listing.card_rights = doctor_rights(listing)
+        chambers = [c for c in listing.chambers.all() if c.active]
+        if "booking" in listing.card_rights and listing.consultation_types:
+            listing.next_slot = min(next_openings(listing, chambers).values(), default=None)
     return render(
         request,
         "directory/home.html",
         {
+            "hero_doctor": Doctor.public().exclude(photo="", reference_photo="").order_by("name","pk").first(),
+            "support_services": SERVICES,
             "urgent": symptoms.filter(urgent=True).exists() or diseases.filter(urgent=True).exists(),
-            "page": Paginator(qs, 9).get_page(request.GET.get("page")),
+            "page": page,
             "specialties": specialties,
             "hospitals": hospitals,
             "departments": Department.objects.prefetch_related("specialties").all(),
@@ -64,6 +83,7 @@ def home(request):
             .order_by("designation")
             .values_list("designation", flat=True)
             .distinct(),
+            "areas": Area.objects.all(),
             "genders": Doctor.public()
             .exclude(gender="")
             .order_by("gender")
@@ -83,31 +103,38 @@ def detail(request, slug):
     )
     Doctor.objects.filter(pk=doctor.pk).update(views=F("views") + 1)
     doctor.views += 1
-    from billing.patients import features
+    if request.method == "GET":
+        track("profile", doctor.pk)
+    from billing.permissions import doctor_rights
     from care.services import eligible_visits
     from care.availability import next_openings
     from .contact import whatsapp_link
-    rights = features(request.user)
+    rights = doctor_rights(doctor)
+    from billing.patients import features
+    legacy_contact = "direct_contact" in features(request.user) and "direct_contact" not in rights
     chambers = [c for c in doctor.chambers.all() if c.active]
     openings = next_openings(doctor, chambers) if "availability" in rights else {}
     for chamber in chambers:
         chamber.next_opening = openings.get(chamber.pk)
-        chamber.chat_url = whatsapp_link(chamber, rights)
+        chamber.chat_url = whatsapp_link(chamber, rights) if "direct_contact" in rights else ""
     reviews = doctor.reviews.filter(approved=True).annotate(
         verified_visit=Q(appointment__status="completed")
     )
+    from .profile import profile_sections
     return render(
         request,
         "directory/detail.html",
         {
+            **profile_sections(request, doctor, chambers, reviews, rights),
             "doctor": doctor,
             "reviews": reviews,
             "rights": rights,
             "chambers": chambers,
-            "doctor_chat": whatsapp_link(doctor, rights),
+            "legacy_chat": whatsapp_link(doctor, {"direct_contact"}) if legacy_contact else "",
+            "doctor_chat": whatsapp_link(doctor, rights) if "direct_contact" in rights else "",
             "can_review": request.user.is_authenticated and eligible_visits(request.user, doctor).exists(),
             "distribution": reviews.order_by().values("rating").annotate(total=Count("id")).order_by("-rating"),
-            "booking_form": BookingForm(doctor=doctor),
+            "booking_form": PublicForm(doctor=doctor, lang=get_lang(request), initial={"chamber":chambers[0].pk if chambers else None}),
             "faqs": Article.objects.filter(kind="faq", published=True)[:4],
             "share_url": request.build_absolute_uri(doctor.get_absolute_url()),
             "related": Doctor.public()

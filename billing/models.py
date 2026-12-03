@@ -7,6 +7,9 @@ from directory.models import Doctor
 class Plan(models.Model):
     code = models.SlugField(unique=True)
     label = models.CharField(max_length=100)
+    public_booking = models.BooleanField(default=False)
+    enhanced_profile = models.BooleanField(default=False)
+    direct_contact = models.BooleanField(default=False)
     chamber_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     monthly_bdt = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
@@ -133,3 +136,39 @@ class PaymentTransaction(models.Model):
     status = models.CharField(max_length=12)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
+
+
+def order_reference():
+    from uuid import uuid4
+    return "BD" + uuid4().hex[:26]
+
+
+class CommerceOrder(models.Model):
+    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    doctor = models.ForeignKey(Doctor, null=True, blank=True, on_delete=models.PROTECT)
+    listing_plan = models.ForeignKey(Plan, null=True, blank=True, on_delete=models.PROTECT)
+    appointment = models.ForeignKey("care.Appointment", null=True, blank=True, on_delete=models.PROTECT)
+    purpose = models.CharField(max_length=20, choices=[(s,s.title()) for s in ("subscription","advertisement","featured","consultation")])
+    description = models.CharField(max_length=150)
+    reference = models.CharField(max_length=32, unique=True, default=order_reference, editable=False)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=12, default="pending", choices=[("pending","Pending"),("settled","Settled")])
+    settled_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def patient(self):
+        return self.customer
+
+    @property
+    def plan(self):
+        return self.description
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.amount is not None and self.amount <= 0:
+            raise ValidationError({"amount": "Enter a positive amount."})
+        if self.purpose == "subscription" and not (self.doctor_id and self.listing_plan_id):
+            raise ValidationError("Subscription orders require a doctor and plan.")
+        if self.purpose == "consultation" and not self.appointment_id:
+            raise ValidationError("Select the appointment for this consultation fee.")

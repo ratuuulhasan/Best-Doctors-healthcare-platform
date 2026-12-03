@@ -26,6 +26,10 @@ class FormRateLimit:
 
     def __call__(self, request):
         limit = self.limits.get(request.path)
+        if request.path.startswith("/doctor/") and request.path.endswith("/request/"):
+            limit = (10, 900)
+        if request.path.startswith("/support/"):
+            limit = (10, 900)
         if request.method == "POST" and limit:
             maximum, window = limit
             key = f"public-form:{request.path}:{request.META.get('REMOTE_ADDR', '')}"

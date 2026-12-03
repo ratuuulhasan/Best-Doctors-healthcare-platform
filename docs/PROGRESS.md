@@ -49,3 +49,11 @@ The existing billing tables describe doctor listings. Booking accepts any signed
 - **Disease & Symptom Search Engine**: Upgraded `directory/conditions.py` with multi-symptom tokenization, urgent emergency warning detection, rating/experience/fee sorting, and `/api/v1/search/suggest/` autocomplete wired into `static/site.js`. Added `seed_medical_search` management command.
 - **Free vs Premium Patient & Doctor Profiles**: Upgraded `templates/directory/home.html`, `templates/directory/card.html`, `templates/directory/detail.html`, `templates/directory/conditions.html`, `templates/patient-plans.html`, and `templates/dashboard.html` with distinct Free (`badge-free`) and Premium (`theme-premium`, `premium-badge`, `membership-premium`) themes.
 - **Verification**: Applied `accounts.0004_gender_field`, verified `makemigrations --check --dry-run` (no pending changes), `manage.py check` (0 issues), and `manage.py test tests` (37 tests ran, 36 passed, 1 PostgreSQL-only concurrency test skipped under `LOCAL_SQLITE=1`).
+
+## 3 December 2026 · Public directory and booking checkpoint
+
+Bengali discovery, profile entries, comparison, guest booking, capacity and date exceptions, survey feedback, paid plan controls, support forms, activity counts, advertisements and the integration adapters are implemented locally. The earlier patient-only entitlement notes describe the older authenticated workflow. Review CLIENT_REQUIREMENTS_CHECKLIST.md for the remaining acceptance items.
+
+Ran 61 tests in a separate PostgreSQL 19 cluster, including concurrent reservations, with all 61 passing. The subsequent SQLite suite passed 60 tests and skipped the PostgreSQL row-lock test. Django system checks passed and migration drift checks found no changes. Rehearsed migrations on temporary copies of the pre-upgrade SQLite database.
+
+Captured original and updated layouts using matching local reference fixtures. Desktop at 1440 × 900 and mobile at 390 × 844 rendered the homepage, profile and calendar without horizontal overflow after fixing the mobile profile grid. See docs/qa for PNGs. Live merchant and WhatsApp Business delivery still require client credentials and end-to-end acceptance.

@@ -1,7 +1,9 @@
 {% extends "base.html" %}{% block title %}Doctor listing plans · Best Doctor{% endblock %}{% block body %}
-<section class="wrap section"><h1>Doctor listing plans</h1><div class="cards">
+<section class="wrap section"><h1>{% if lang == 'bn' %}চিকিৎসক সদস্যপদ{% else %}Doctor listing plans{% endif %}</h1><div class="cards">
 {% for plan in plans %}<article class="panel"><h2>{{ plan.label }}</h2>
-<p>{% if plan.chamber_limit %}Up to {{ plan.chamber_limit }} chamber{{ plan.chamber_limit|pluralize }}{% else %}Unlimited chambers{% endif %}</p>
-{% if plan.monthly_bdt != None %}<p>৳{{ plan.monthly_bdt }} per month</p>{% else %}<p>Contact the review team for pricing.</p>{% endif %}
-<form action="/cart/" method="post">{% csrf_token %}<button name="plan" value="{{ plan.code }}">Choose {{ plan.label }}</button></form></article>{% endfor %}</div>
+<ul><li>{% if lang == 'bn' %}ডিরেক্টরিতে প্রোফাইল{% else %}Directory profile{% endif %}</li>{% if plan.public_booking %}<li>{% if lang == 'bn' %}গেস্ট অ্যাপয়েন্টমেন্ট{% else %}Guest appointment scheduling{% endif %}</li>{% endif %}{% if plan.direct_contact %}<li>{% if lang == 'bn' %}সরাসরি যোগাযোগ{% else %}Direct contact{% endif %}</li>{% endif %}{% if plan.enhanced_profile %}<li>{% if lang == 'bn' %}বিস্তারিত প্রোফাইল{% else %}Enhanced profile{% endif %}</li>{% endif %}</ul>
+{% if plan.monthly_bdt != None %}<p>৳{{ plan.monthly_bdt }} {% if lang == 'bn' %}প্রতি মাসে{% else %}per month{% endif %}</p>{% else %}<p>{% if lang == 'bn' %}মূল্য জানতে যোগাযোগ করুন।{% else %}Contact the team for pricing.{% endif %}</p>{% endif %}
+{% if plan.code in current_plans %}<span class="pill">{% if lang == 'bn' %}বর্তমান প্ল্যান{% else %}Current plan{% endif %}</span>{% endif %}
+{% if online_checkout and plan.monthly_bdt %}<form method="post" action="{% url 'buy-doctor-plan' plan.code %}">{% csrf_token %}<button>SSLCommerz · ৳{{ plan.monthly_bdt }}</button></form>{% endif %}
+<form action="/cart/" method="post">{% csrf_token %}<button name="plan" value="{{ plan.code }}">{% if lang == 'bn' %}প্ল্যান নির্বাচন করুন{% else %}Choose {{ plan.label }}{% endif %}</button></form></article>{% endfor %}</div>
 <p>Existing doctors can request a renewal or plan change in their <a href="/dashboard/">dashboard</a>.</p></section>{% endblock %}

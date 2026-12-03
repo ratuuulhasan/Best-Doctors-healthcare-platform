@@ -1,0 +1,43 @@
+{% load profile_ui %}
+<section class="panel" id="reviews">
+  <h2>{% label "রেটিং ও রিভিউ" "Ratings & reviews" %}</h2>
+  {% if review_total %}
+  <div class="review-overview">
+    <div><strong>{{ profile_rating|floatformat:1|digits:lang }}<small> / {{ 5|digits:lang }}</small></strong><div>{{ review_total|digits:lang }} {% label "প্রকাশিত রিভিউ" "published reviews" %}</div></div>
+    <ul>{% for star,count in star_counts %}<li><span>{{ star|digits:lang }} ★</span><progress value="{{ count }}" max="{{ review_total }}"></progress><span>{{ count|digits:lang }}</span></li>{% endfor %}</ul>
+  </div>
+  <form method="get" action="#reviews" class="review-filters">
+    <label>{% label "রিভিউ খুঁজুন" "Search reviews" %}<input type="search" name="review_q" value="{{ request.GET.review_q }}" maxlength="120"></label>
+    <label>{% label "রেটিং" "Rating" %}<select name="stars"><option value="">{% label "সব" "Any" %}</option>{% for star in '54321' %}<option value="{{ star }}" {% if request.GET.stars == star %}selected{% endif %}>{{ star|digits:lang }} ★</option>{% endfor %}</select></label>
+    <label>{% label "সাজান" "Order" %}<select name="review_order"><option value="">{% label "সাম্প্রতিক" "Newest" %}</option><option value="helpful" {% if request.GET.review_order == 'helpful' %}selected{% endif %}>{% label "সহায়ক রিভিউ" "Most helpful" %}</option><option value="oldest" {% if request.GET.review_order == 'oldest' %}selected{% endif %}>{% label "পুরোনো" "Oldest" %}</option><option value="highest" {% if request.GET.review_order == 'highest' %}selected{% endif %}>{% label "বেশি রেটিং" "Highest rating" %}</option><option value="lowest" {% if request.GET.review_order == 'lowest' %}selected{% endif %}>{% label "কম রেটিং" "Lowest rating" %}</option></select></label>
+    <label>{% label "অভিজ্ঞতার বিষয়" "Feedback topic" %}<select name="topic"><option value="">{% label "সব" "Any" %}</option>{% for key,title in review_topics %}<option value="{{ key }}" {% if request.GET.topic == key %}selected{% endif %}>{{ title }}</option>{% endfor %}</select></label>
+    <button class="btn btn-outline" type="submit">{{ ui.apply_filters }}</button>
+  </form>
+  {% endif %}
+  {% for r in review_page %}
+  <article class="profile-review">
+    <div><strong>{{ r.rating|digits:lang }} / {{ 5|digits:lang }} ★</strong> {% if r.verified_visit %}<span class="profile-status">{% label "যাচাইকৃত ভিজিট" "Verified appointment" %}</span>{% endif %} <time>{{ r.created|date }}</time></div>
+    {{ r.body|linebreaks }}
+    {% if r.topics %}<ul class="profile-tags">{% for title,answer in r.topics %}<li>{{ title }} · {{ answer }}</li>{% endfor %}</ul>{% endif %}
+    <div class="profile-byline">
+      {% if r.communication %}<span>{% label "যোগাযোগ" "Communication" %} {{ r.communication|digits:lang }}/{{ 5|digits:lang }}</span>{% endif %}
+      {% if r.professionalism %}<span>{% label "পেশাদারত্ব" "Professionalism" %} {{ r.professionalism|digits:lang }}/{{ 5|digits:lang }}</span>{% endif %}
+      {% if r.waiting_time %}<span>{% label "অপেক্ষার অভিজ্ঞতা" "Waiting experience" %} {{ r.waiting_time|digits:lang }}/{{ 5|digits:lang }}</span>{% endif %}
+      {% if r.visit_cost %}<span>{% label "খরচ" "Visit cost" %} {{ r.visit_cost|digits:lang }}/{{ 5|digits:lang }}</span>{% endif %}
+      {% if r.availability %}<span>{% label "সময়ের প্রাপ্যতা" "Availability" %} {{ r.availability|digits:lang }}/{{ 5|digits:lang }}</span>{% endif %}
+    </div>
+    <div class="profile-byline"><span>{{ r.helpful_count|digits:lang }} {% label "জন সহায়ক বলেছেন" "found this helpful" %}</span>
+    {% if user.is_authenticated and user.pk != r.patient_id and user.pk != doctor.owner_id %}
+      <form method="post" action="{% url 'review-helpful' r.pk %}">{% csrf_token %}<button class="profile-save" {% if r.voted %}disabled{% endif %}>{% label "সহায়ক" "Helpful" %}</button></form>
+    {% endif %}
+    <form method="post" action="/reviews/{{ r.pk }}/report/">{% csrf_token %}<button class="profile-save">{% label "রিপোর্ট করুন" "Report review" %}</button></form></div>
+  </article>
+  {% empty %}<p>{% if review_total %}{% label "এই ফিল্টারে কোনো রিভিউ পাওয়া যায়নি।" "No reviews match these filters." %}{% else %}{% label "এখনও কোনো রিভিউ প্রকাশিত হয়নি।" "No reviews have been published yet." %}{% endif %}</p>{% endfor %}
+  {% if review_page.has_other_pages %}<div class="profile-byline">{% if review_page.has_previous %}<a href="{% querystring review_page=review_page.previous_page_number %}#reviews">{% label "আগের রিভিউ" "Previous reviews" %}</a>{% endif %}{% if review_page.has_next %}<a href="{% querystring review_page=review_page.next_page_number %}#reviews">{% label "আরও রিভিউ" "More reviews" %}</a>{% endif %}</div>{% endif %}
+  {% if can_review %}<a href="review/" class="btn btn-outline">{% label "রিভিউ লিখুন" "Write a review" %}</a>{% endif %}
+  {% if survey_summary.rows or survey_summary.wait != None %}
+  <h3>{% label "রোগী জরিপের ফল" "Patient survey results" %}</h3>
+  {% if survey_summary.wait != None %}<p>{% label "রোগীদের জানানো গড় অপেক্ষার সময়" "Average reported wait" %} · {{ survey_summary.wait|digits:lang }} {% label "মিনিট" "minutes" %} ({{ survey_summary.wait_count|digits:lang }} {% label "জন" "responses" %})</p>{% endif %}
+  <dl class="profile-facts">{% for question,percentage,total in survey_summary.rows %}<div><dt>{{ question }}</dt><dd>{{ percentage|digits:lang }}% {% label "হ্যাঁ" "yes" %} · {{ total|digits:lang }} {% label "জন" "responses" %}</dd></div>{% endfor %}</dl>
+  {% endif %}
+</section>

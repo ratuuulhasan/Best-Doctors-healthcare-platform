@@ -1,0 +1,60 @@
+.specialty-discovery {
+  background: #edf7f4;
+  color: #183b34;
+  padding: clamp(2rem, 5vw, 4rem) 0;
+}
+.specialty-discovery [hidden] { display: none !important; }
+.specialty-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.specialty-toolbar h2 { margin: 0; }
+.specialty-search {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding-inline: .8rem;
+  background: white;
+  border: 1px solid #bfd4ce;
+  border-radius: .65rem;
+  color: #166b58;
+  max-width: 100%;
+}
+.specialty-search input[type=search] { border: 0; min-width: 0; padding: .7rem 0; background: transparent; }
+.specialty-search:focus-within { outline: 2px solid #166b58; outline-offset: 2px; }
+.specialty-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%, 9rem),1fr));
+  gap: .8rem;
+}
+.specialty-grid .specialty-card {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: .45rem;
+  padding: 1.15rem .6rem;
+  text-decoration: none;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #d3e4df;
+  border-radius: 1rem;
+  color: #153d33;
+  line-height: 1.45;
+}
+.specialty-illustration { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; background: #eff8f4; border-radius: 50%; margin-bottom: .35rem; color: #19634f; }
+.specialty-illustration svg, .specialty-illustration img { width: 3.1rem; height: 3.1rem; object-fit: contain; }
+.specialty-illustration svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.specialty-count { color: #48695f; font-size: .875rem; margin-top: auto; }
+.specialty-all { display: inline-block; color: #155b49; margin-top: 1.2rem; font-weight: 600; text-underline-offset: .2em; }
+.specialty-card:is(:hover,:focus-visible) { border-color: #39836e; }
+@media (prefers-reduced-motion: no-preference) {
+  .specialty-card { transition: transform .15s ease, border-color .15s ease; }
+  .specialty-card:hover { transform: translateY(-2px); }
+}
+@media (max-width: 36rem) {
+  .specialty-grid { grid-template-columns: repeat(2,minmax(0, 1fr)); gap: .6rem; }
+}

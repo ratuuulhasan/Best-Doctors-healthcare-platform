@@ -1,4 +1,4 @@
-{% load static %}<!doctype html>
+{% load static promotions %}<!doctype html>
 <html lang="{{ lang|default:'en' }}">
 <head>
 <meta charset="utf-8">
@@ -13,13 +13,17 @@
 <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons.min.css' %}">
 <link rel="stylesheet" href="{% static 'site.css' %}">
+<link rel="stylesheet" href="{% static 'compare.css' %}">
+<script src="{% static 'compare.js' %}" defer></script>
+<link rel="stylesheet" href="{% static 'campaigns.css' %}">
+<link rel="stylesheet" href="{% static 'discovery.css' %}">
 <script src="{% static 'site.js' %}" defer></script>
 {% block head %}{% endblock %}
 </head>
 <body{% if patient_tier == "premium" %} class="theme-premium"{% endif %}>
 <a href="#main" class="skip">Skip to content</a>
 
-<!-- ===== HEADER ===== -->
+{% if site_settings.contact_phone or site_settings.contact_email %}<div class="wrap"><a href="/contact/">{{ ui.contact }}</a> · {{ site_settings.contact_phone }} {{ site_settings.contact_email }}</div>{% endif %}
 <header>
   <div class="wrap top">
     <a href="/" class="logo-wrap" aria-label="BEST DOCTORS Home">
@@ -41,15 +45,15 @@
     <nav id="main-menu">
       <a href="/" {% if request.path == '/' %}class="active"{% endif %}>{{ ui.home }}</a>
       <a href="/doctors/" {% if request.path == '/doctors/' %}class="active"{% endif %}>{{ ui.doctors }}</a>
-      <a href="/hospitals/" {% if '/hospitals/' in request.path %}class="active"{% endif %}>{{ ui.hospitals }}</a>
+      <details class="nav-group"><summary>{{ ui.hospitals }}</summary><div><a href="/hospitals/">{{ ui.hospitals }}</a><a href="/hospitals/?kind=Clinic">{% if lang == 'bn' %}ক্লিনিক{% else %}Clinics{% endif %}</a><a href="/hospitals/?kind=Diagnostic+Center">{% if lang == 'bn' %}ডায়াগনস্টিক সেন্টার{% else %}Diagnostics{% endif %}</a><a href="/hospitals/?kind=Consultation+Center">{% if lang == 'bn' %}কনসালটেশন সেন্টার{% else %}Consultation centers{% endif %}</a></div></details>
       <a href="/specialties/" {% if '/specialties/' in request.path or '/diseases/' in request.path %}class="active"{% endif %}>{{ ui.specialists }}</a>
-      <a href="/services/" {% if '/services/' in request.path %}class="active"{% endif %}>{{ ui.services }}</a>
+      <details class="nav-group"><summary>{{ ui.services }}</summary><div><a href="/services/">{{ ui.services }}</a><a href="/support/surgery/">{% if lang == 'bn' %}সার্জারি সাপোর্ট{% else %}Surgery support{% endif %}</a><a href="/support/emergency/">{% if lang == 'bn' %}ইমার্জেন্সি সাপোর্ট{% else %}Emergency support{% endif %}</a><a href="/support/cardiac/">{% if lang == 'bn' %}কার্ডিয়াক সাপোর্ট{% else %}Cardiac support{% endif %}</a></div></details>
       <a href="/blog/" {% if '/blog/' in request.path %}class="active"{% endif %}>{{ ui.blog }}</a>
       <a href="/contact/" {% if '/contact/' in request.path %}class="active"{% endif %}>{{ ui.contact }}</a>
 
       <!-- Language Switcher -->
       <div class="lang-switch" role="group" aria-label="Language switcher" style="display:inline-flex;border:1px solid var(--border);border-radius:var(--r-pill);overflow:hidden;margin-left:.3rem">
-        <a href="/language/en/?next={{ request.get_full_path|urlencode }}" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang != 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">EN</a>
+        <a href="/language/en/?next={{ request.get_full_path|urlencode }}" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang != 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">English</a>
         <a href="/language/bn/?next={{ request.get_full_path|urlencode }}" style="padding:.25rem .6rem;font-size:.75rem;border-radius:0;{% if lang == 'bn' %}background:var(--teal);color:var(--white)!important{% endif %}">বাংলা</a>
       </div>
 
@@ -64,7 +68,7 @@
             {{ user.first_name|default:user.username }}
           </a>
         {% else %}
-          <a href="/accounts/login/" class="btn btn-primary btn-sm" style="border-radius:var(--r-pill)">{{ ui.login_register }}</a>
+          <a href="/accounts/login/doctor/" class="btn btn-primary btn-sm" style="border-radius:var(--r-pill)">{{ ui.login_doctor }}</a>
         {% endif %}
       </div>
     </nav>
@@ -84,6 +88,7 @@
 </main>
 
 <!-- ===== FOOTER ===== -->
+{% if request.path == '/' or request.path == '/doctors/' or request.resolver_match.url_name == 'doctor' or kind or code and title %}{% advertisement 'footer' %}{% endif %}
 <footer>
   <div class="wrap footer-grid">
     <section class="footer-brand">
@@ -101,7 +106,7 @@
       <a href="/specialties/">{{ ui.specialists }}</a>
       <a href="/hospitals/">{{ ui.hospitals }}</a>
       <a href="/services/">{{ ui.services }}</a>
-      <a href="/plans/">Patient Membership</a>
+      <a href="/plans/">{% if lang == 'bn' %}রোগীর সদস্যপদ{% else %}Patient membership{% endif %}</a>
       <a href="/contact/">{{ ui.contact }}</a>
       {% for link in menus.footer %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
     </section>
@@ -123,6 +128,10 @@
     <span><a href="{% if user.is_authenticated and user.is_staff %}/dashboard/{% else %}/accounts/login/admin/{% endif %}" style="display:inline;font-size:.78rem;opacity:.75">{{ ui.admin_panel }}</a></span>
   </div>
 </footer>
+<aside hidden class="compare-tray" data-compare-tray aria-label="{% if lang == 'bn' %}তুলনার জন্য নির্বাচিত চিকিৎসক{% else %}Selected doctors{% endif %}">
+  <ul></ul><a href="{% url 'compare-doctors' %}" class="btn btn-primary btn-sm">{% if lang == 'bn' %}তুলনা দেখুন{% else %}Compare doctors{% endif %}</a>
+  <button type="button" data-clear>{% if lang == 'bn' %}সব বাদ দিন{% else %}Clear all{% endif %}</button>
+</aside>
 
 </body>
 </html>

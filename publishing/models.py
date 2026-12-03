@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.core.validators import RegexValidator
 from directory.models import Named, Specialty
+from .ads import Advertisement, AdvertisementDay
 
 
 class Category(Named):
@@ -27,7 +28,16 @@ class Article(Named):
     body = models.TextField()
     description = models.TextField(blank=True)
     published = models.BooleanField(default=False)
+    published_at = models.DateTimeField(null=True, blank=True)
     updated = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if self.published and self.published_at is None:
+            from django.utils import timezone
+            self.published_at = timezone.now()
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"published_at"}
+        super().save(*args, **kwargs)
 
 
 class Contact(models.Model):

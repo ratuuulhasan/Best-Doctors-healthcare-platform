@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% load promotions %}{% block title %}{{ title }} · BEST DOCTORS{% endblock %}{% block body %}
+<section class="discovery"><div class="wrap"><a href="/services/">{{ ui.services }}</a><h1>{{ title }}</h1><p>{{ description }}</p></div></section>
+<section class="wrap section visit-request">{% if code == 'emergency' %}<p class="alert alert-warn">{% if lang == 'bn' %}জীবনঝুঁকির জরুরি অবস্থায় এখনই কল করুন{% else %}For a life-threatening emergency call{% endif %} <a href="tel:999">999</a></p>{% endif %}
+<a href="/hospitals/">{{ ui.hospitals }}</a> · <a href="/contact/">{{ ui.contact }}</a>
+<form method="post" class="panel">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">{{ ui.send_message }}</button></form></section>{% advertisement 'service' %}{% endblock %}

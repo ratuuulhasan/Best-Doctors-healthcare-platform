@@ -39,8 +39,8 @@ if (toggle) {
 }
 
 for (const [parent, child] of [['division', 'district'], ['district', 'upazila']]) {
-  const source = document.querySelector('select[name=' + parent + ']');
-  const target = document.querySelector('select[name=' + child + ']') || (child === 'upazila' && document.querySelector('select[name=location]'));
+  const source = document.querySelector('.filters select[name=' + parent + ']') || document.querySelector('select[name=' + parent + ']');
+  const target = source?.form?.querySelector('select[name=' + child + ']') || (child === 'upazila' && document.querySelector('select[name=location]'));
   if (!source || !target) continue;
   source.addEventListener('change', async () => {
     const value = source.value;
@@ -54,7 +54,7 @@ for (const [parent, child] of [['division', 'district'], ['district', 'upazila']
 }
 
 // Enhance the server-validated date/time control with the chamber's free slots.
-for (const field of document.querySelectorAll('input[name="start"][type="datetime-local"]')) {
+for (const field of document.querySelectorAll('input[name="start"][type="datetime-local"]:not([data-calendar-start])')) {
   const chamber = field.form.querySelector('select[name="chamber"]');
   if (!chamber) continue;
   const day = document.createElement('input');
@@ -120,7 +120,7 @@ if (columns) {
 }
 
 // Live autocomplete for symptom & doctor search inputs
-for (const input of document.querySelectorAll('.hero-search input[name="q"], #condition-input')) {
+for (const input of document.querySelectorAll('.discovery-search input[name="q"], #condition-input')) {
   const listId = 'bd-suggest-' + Math.random().toString(36).slice(2, 8);
   const datalist = document.createElement('datalist');
   datalist.id = listId;

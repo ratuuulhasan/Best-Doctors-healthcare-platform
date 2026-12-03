@@ -48,7 +48,8 @@ def book(request, slug):
 @login_required
 def review(request, slug):
     doctor = get_object_or_404(Doctor.public(), slug=slug)
-    form = ReviewForm(request.POST or None)
+    from publishing.i18n import get_lang
+    form = ReviewForm(request.POST or None, lang=get_lang(request))
     visits = eligible_visits(request.user, doctor)
     if not visits.exists():
         raise PermissionDenied("A completed, unreviewed appointment is required.")

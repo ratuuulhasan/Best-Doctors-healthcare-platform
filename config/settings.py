@@ -52,6 +52,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "publishing.language.DirectoryLanguage",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -105,7 +106,7 @@ elif DEBUG and os.getenv("LOCAL_SQLITE") == "1":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "local.sqlite3",
+            "NAME": os.getenv("LOCAL_SQLITE_PATH") or BASE_DIR / "local.sqlite3",
         }
     }
 AUTH_PASSWORD_VALIDATORS = [
@@ -117,7 +118,8 @@ AUTH_PASSWORD_VALIDATORS = [
         "NumericPasswordValidator",
     ]
 ]
-LANGUAGE_CODE = "en"
+LANGUAGE_CODE = "bn"
+LANGUAGES = [("bn", "বাংলা"), ("en", "English")]
 TIME_ZONE = "Asia/Dhaka"
 USE_TZ = True
 USE_I18N = True

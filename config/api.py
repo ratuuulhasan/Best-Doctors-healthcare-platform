@@ -81,7 +81,22 @@ DoctorResource = public_resource(
 )
 
 
-class PublicDoctorSerializer(DoctorResource.serializer_class):
+class ProfileContactFields:
+    def contact_rights(self, obj):
+        from billing.permissions import doctor_rights
+        doctor = obj if isinstance(obj, Doctor) else obj.doctor
+        return self.context.get("rights", set()) | doctor_rights(doctor)
+
+    def get_phone(self, obj) -> str:
+        return obj.phone if "direct_contact" in self.contact_rights(obj) else ""
+
+    def get_whatsapp(self, obj) -> str:
+        rights = self.contact_rights(obj)
+        return phone_digits(obj.whatsapp) if "direct_contact" in rights and whatsapp_link(obj, rights) else ""
+
+
+class PublicDoctorSerializer(ProfileContactFields, DoctorResource.serializer_class):
+    phone = serializers.SerializerMethodField()
     whatsapp = serializers.SerializerMethodField()
     average_rating = serializers.FloatField(read_only=True, default=None)
     review_count = serializers.IntegerField(read_only=True, default=0)
@@ -92,9 +107,7 @@ class PublicDoctorSerializer(DoctorResource.serializer_class):
             "review_count",
         ]
 
-    def get_whatsapp(self, obj) -> str:
-        rights = self.context.get("rights", set())
-        return phone_digits(obj.whatsapp) if whatsapp_link(obj, rights) else ""
+
 
 
 class DoctorViewSet(DoctorResource):
@@ -378,7 +391,8 @@ router.register("accounts", AccountViewSet)
 router.register("appointments", AppointmentViewSet)
 router.register("subscriptions", SubscriptionViewSet, "api-subscription")
 router.register("contact", ContactViewSet, "api-contact")
-class ChamberResourceSerializer(serializers.ModelSerializer):
+class ChamberResourceSerializer(ProfileContactFields, serializers.ModelSerializer):
+    phone = serializers.SerializerMethodField()
     whatsapp = serializers.SerializerMethodField()
 
     class Meta:
@@ -397,9 +411,7 @@ class ChamberResourceSerializer(serializers.ModelSerializer):
             "instructions",
         ]
 
-    def get_whatsapp(self, obj) -> str:
-        rights = self.context.get("rights", set())
-        return phone_digits(obj.whatsapp) if whatsapp_link(obj, rights) else ""
+
 
 
 class ChamberViewSet(viewsets.ReadOnlyModelViewSet):

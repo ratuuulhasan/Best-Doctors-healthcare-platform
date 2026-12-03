@@ -1,4 +1,4 @@
-{% load static %}
+{% load static profile_ui %}
 <article class="doctor-card">
   <div class="doctor-card-img">
     {% if d.photo %}
@@ -9,29 +9,34 @@
     <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--teal-mid);font-size:3rem">🩺</div>
     {% endif %}
     {% if d.verified %}
-    <span class="verified-badge"><i class="bi bi-patch-check-fill"></i> Verified</span>
+    <span class="verified-badge"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>
     {% endif %}
   </div>
   <div class="doctor-card-body">
     {% if d.paid_featured or d.featured %}
-    <div class="dr-promo">★ Featured</div>
+    <div class="dr-promo">{% if lang == 'bn' %}স্পন্সরড{% else %}Sponsored{% endif %}</div>
     {% endif %}
-    <h3><a href="{{ d.get_absolute_url }}">{{ d }}</a></h3>
+    <h3><a href="{{ d.get_absolute_url }}">{{ d|localized_name:lang }}</a></h3>
     <div class="dr-degrees">{{ d.degrees|truncatechars:120 }}</div>
-    <div class="dr-specialty"><i class="bi bi-clipboard2-pulse"></i> {{ d.specialty }}</div>
+    <div class="dr-specialty"><i class="bi bi-clipboard2-pulse"></i> {{ d.specialty|localized_name:lang }}</div>
     <div class="dr-meta">
-      {% if d.score %}<span>⭐ {{ d.score|floatformat:1 }}</span>{% endif %}
-      {% if d.experience %}<span>🕐 {{ d.experience }} yrs</span>{% endif %}
+      {% if d.score %}<span>⭐ {{ d.score|floatformat:1|digits:lang }} ({{ d.review_count|digits:lang }})</span>{% endif %}
+      {% if d.experience %}<span>🕐 {{ d.experience|digits:lang }} {% label "বছর" "years" %}</span>{% endif %}
       {% if d.hospital %}<span>🏥 {{ d.hospital|truncatechars:30 }}</span>{% endif %}
     </div>
+    {% if d.location %}<small><i class="bi bi-geo-alt"></i> {{ d.location|localized_name:lang }}</small>{% endif %}
+    {% if d.consultation_types %}<small>{{ d.consultation_types|consult_types:lang }}</small>{% endif %}
+    {% if d.next_slot %}<small>{% label "পরবর্তী খালি সময়" "Next available" %} · {{ d.next_slot|date:"d M H:i"|digits:lang }}</small>{% endif %}
     <div class="dr-fee">
-      {% if d.min_fee != None %}৳{{ d.min_fee }}{% if d.max_fee %} – ৳{{ d.max_fee }}{% endif %}{% else %}Contact for fee{% endif %}
+      {% if d.min_fee != None %}৳{{ d.min_fee }}{% if d.max_fee %} – ৳{{ d.max_fee }}{% endif %}{% else %}{% if lang == 'bn' %}ফি জানতে যোগাযোগ করুন{% else %}Contact for fee{% endif %}{% endif %}
     </div>
     <div class="dr-actions">
-      <a href="{{ d.get_absolute_url }}" class="btn-profile">View Profile</a>
-      {% if d.chambers.all and d.consultation_types %}
-      <a href="{{ d.get_absolute_url }}#booking" class="btn-book">Book</a>
+      {% include 'directory/compare_button.html' %}
+      <a href="{{ d.get_absolute_url }}" class="btn-profile">{{ ui.view_profile }}</a>
+      {% if d.next_slot or 'booking' in patient_rights and d.chambers.all and d.consultation_types %}
+      <a href="{{ d.get_absolute_url }}#booking" class="btn-book">{{ ui.book_appointment }}</a>
       {% endif %}
+      {% if 'direct_contact' in d.card_rights and d.phone %}<a class="btn-profile" href="{% url 'doctor-contact' d.slug 'phone' %}">{{ ui.contact }}</a>{% endif %}
     </div>
   </div>
 </article>

@@ -184,7 +184,7 @@ def initiate_gateway(request):
         )
         PaymentTransaction.objects.create(payment=payment, status="pending", actor=request.user)
     callback_url = request.build_absolute_uri(reverse("gateway-callback", args=[provider]))
-    cancel_url = request.build_absolute_uri(reverse("patient-plans"))
+    cancel_url = request.build_absolute_uri(reverse("gateway-return"))
     try:
         result = gateway.initiate(payment, callback_url, cancel_url)
     except GatewayError as exc:
@@ -210,6 +210,7 @@ def gateway_callback(request, provider):
             provider=provider,
             reference=result.reference,
         )
+        User.objects.select_for_update().get(pk=payment.patient_id)
         if payment.status == "settled":
             return JsonResponse({"status": "already_settled"})
         if payment.status != "pending" or payment.amount != result.amount:
@@ -239,3 +240,10 @@ def gateway_callback(request, provider):
             f"Payment confirmed via {provider}. Your {payment.plan} subscription is active until {timezone.localdate(starts + timedelta(days=payment.days))}.",
         )
     return JsonResponse({"status": "settled"})
+
+
+@csrf_exempt
+@require_POST
+def gateway_return(request):
+    # Browser cancellation or failure callbacks do not prove a financial transaction.
+    return render(request, "message.html", {"heading": "Checkout ended. Check your payment history for the verified status."})

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load directory_tags %}
+{% load directory_tags promotions %}
 {% block title %}{% firstof item kind|title %} · BEST DOCTORS{% endblock %}
 {% block body %}
 {% structured_data item %}
@@ -37,6 +37,9 @@
       </div>
       {% endif %}
 
+      {% if kind == 'hospitals' %}{% for row in item.details.all %}<article class="panel"><h3>{{ row.title }}</h3>
+        {% if row.image %}<img src="{{ row.image.url }}" alt="{{ row.title }}" loading="lazy">{% endif %}
+        {{ row.description|linebreaks }}{% if row.fee != None %}<strong>৳{{ row.fee }}</strong>{% endif %}</article>{% endfor %}{% endif %}
       {% if item.facilities %}
       <div class="panel">
         <h2>Facilities &amp; Services</h2>
@@ -150,4 +153,5 @@
   </div>
 </div>
 {% endif %}
+{% if kind == 'hospitals' %}{% advertisement 'hospital' %}{% endif %}
 {% endblock %}

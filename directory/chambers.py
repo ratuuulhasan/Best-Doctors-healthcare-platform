@@ -17,7 +17,7 @@ class ChamberForm(forms.ModelForm):
 
     class Meta:
         model = Chamber
-        fields = ["name", "hospital", "address", "location", "area", "phone", "map_url", "fee", "instructions", "active", "whatsapp", "whatsapp_access"]
+        fields = ["name", "hospital", "address", "location", "area", "phone", "map_url", "fee", "slot_minutes", "cutoff_minutes", "daily_limit", "instructions", "active", "whatsapp", "whatsapp_access"]
 
 
 class ScheduleForm(forms.ModelForm):
@@ -25,7 +25,7 @@ class ScheduleForm(forms.ModelForm):
 
     class Meta:
         model = Schedule
-        fields = ["weekday", "opens", "closes"]
+        fields = ["weekday", "special_date", "opens", "closes"]
         widgets = {
             key: forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
             for key in ("opens", "closes")

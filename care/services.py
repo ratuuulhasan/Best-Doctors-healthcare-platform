@@ -14,22 +14,17 @@ RELEASED = ("cancelled", "rejected")
 
 
 def within_schedule(chamber, start):
+    from directory.sessions import sessions_on
     local = timezone.localtime(start)
-    end = local + SLOT
-    last = end - timedelta(microseconds=1)
-    if any(local.date() <= leave.date <= last.date() for leave in chamber.doctor.leave_dates.all()):
+    duration = timedelta(minutes=chamber.slot_minutes)
+    end = local + duration
+    last_day = (end - timedelta(microseconds=1)).date()
+    if last_day != local.date() and not chamber.available(end - timedelta(microseconds=1)):
         return False
-    if not chamber.active or any(local.date() <= c.date <= last.date() for c in chamber.closures.all()):
-        return False
-    for row in chamber.schedules.all():
-        day = local.date() - timedelta(days=(local.weekday() - row.weekday) % 7)
-        opens = timezone.make_aware(datetime.combine(day, row.opens))
-        closes = timezone.make_aware(datetime.combine(day, row.closes))
-        if closes <= opens:
-            closes += timedelta(days=1)
-        if opens <= local and end <= closes:
-            return True
-    return False
+    return any(
+        opens <= local and end <= closes and (local - opens) % duration == timedelta(0)
+        for opens, closes in sessions_on(chamber, local.date())
+    )
 
 
 def visible_appointments(user, rights):
@@ -42,18 +37,21 @@ def visible_appointments(user, rights):
 
 def validate_slot(chamber, start, exclude=None):
     local = timezone.localtime(start)
-    if start <= timezone.now() or local.minute not in (0, 30) or local.second or local.microsecond:
-        raise ValidationError("Choose a future half-hour slot.")
+    if start <= timezone.now() + timedelta(minutes=chamber.cutoff_minutes) or local.second or local.microsecond:
+        raise ValidationError("Choose an available future appointment time.")
     if not within_schedule(chamber, start):
         raise ValidationError("The full appointment must fit inside an open chamber session.")
-    busy = Appointment.objects.filter(chamber__doctor_id=chamber.doctor_id, start__gt=start-SLOT, start__lt=start+SLOT).exclude(status__in=RELEASED)
-    if busy.exclude(pk=exclude).exists():
+    active = Appointment.objects.filter(chamber__doctor_id=chamber.doctor_id).exclude(status__in=RELEASED).exclude(pk=exclude)
+    busy = active.filter(start__gt=start-timedelta(hours=1), start__lt=start+timedelta(minutes=chamber.slot_minutes))
+    if any(t + timedelta(minutes=n) > start for t, n in busy.values_list("start", "duration_minutes")):
         raise ValidationError("The doctor is already booked during this time.")
+    if chamber.daily_limit is not None and active.filter(chamber=chamber, start__date=local.date()).count() >= chamber.daily_limit:
+        raise ValidationError("The chamber has reached its booking limit for this date.")
 
 
 def record(booking, actor):
     AppointmentStatusHistory.objects.create(appointment=booking, actor=actor, status=booking.status, start=booking.start)
-    recipients = {booking.patient_id: booking.patient}
+    recipients = {booking.patient_id: booking.patient} if booking.patient_id else {}
     owner = booking.chamber.doctor.owner
     if owner:
         recipients[owner.pk] = owner
@@ -66,16 +64,25 @@ def reserve(user, data):
     rights = features(user)
     if "booking" not in rights:
         raise PermissionDenied("An active appointment booking plan is required.")
+    return reserve_slot(user, data, priority="priority" in rights)
+
+
+@transaction.atomic
+def reserve_slot(user, data, priority=False, public_request=False):
     doctor = Doctor.public().select_for_update(of=("self",)).filter(pk=data["chamber"].doctor_id).first()
     if not doctor:
         raise ValidationError("This doctor is no longer available.")
+    if public_request:
+        from billing.permissions import doctor_rights
+        if "booking" not in doctor_rights(doctor):
+            raise PermissionDenied
     chamber = Chamber.objects.filter(pk=data["chamber"].pk, doctor=doctor).first()
     if not chamber:
         raise ValidationError("This chamber is no longer available.")
     validate_slot(chamber, data["start"])
     try:
         with transaction.atomic():
-            booking = Appointment.objects.create(**{**data, "chamber": chamber}, patient=user, fee=chamber.fee, priority="priority" in rights)
+            booking = Appointment.objects.create(**{**data, "chamber": chamber}, patient=user, fee=chamber.fee, duration_minutes=chamber.slot_minutes, priority=priority)
     except IntegrityError as exc:
         raise ValidationError("This time has already been reserved.") from exc
     record(booking, user)
@@ -96,6 +103,7 @@ def update_booking(booking_id, actor, status, start=None):
     elif status == "rescheduled":
         Doctor.objects.select_for_update().get(pk=booking.chamber.doctor_id)
         validate_slot(booking.chamber, start, exclude=booking.pk)
+        booking.duration_minutes = booking.chamber.slot_minutes
         booking.start, booking.reminder_sent = start, False
         status = "confirmed"
     elif (booking.status,status) not in {("pending","confirmed"),("pending","rejected"),("confirmed","completed"),("confirmed","no_show")}:
@@ -103,7 +111,7 @@ def update_booking(booking_id, actor, status, start=None):
     elif status in ("completed","no_show") and booking.start > timezone.now():
         raise ValidationError("The appointment has not started yet.")
     booking.status = status
-    booking.save(update_fields=["start","status","reminder_sent"])
+    booking.save(update_fields=["start","status","reminder_sent","duration_minutes"])
     record(booking, actor)
     return booking
 

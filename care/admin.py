@@ -1,7 +1,16 @@
 from django.contrib import admin
-from .models import Appointment, Favorite, Review, Notification, ConsultationSession, ConsultationMessage
+from .models import BookingDelivery, Appointment, Favorite, Review, Notification, ConsultationSession, ConsultationMessage
 
 admin.site.register([Favorite, Notification])
+
+
+@admin.register(BookingDelivery)
+class BookingDeliveryAdmin(admin.ModelAdmin):
+    list_display = ("appointment", "state")
+    readonly_fields = ("appointment", "state", "provider_id")
+
+    def has_add_permission(self, request):
+        return False
 
 @admin.register(Appointment)
 class AppointmentAdmin(admin.ModelAdmin):

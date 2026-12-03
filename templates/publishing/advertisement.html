@@ -1,0 +1,11 @@
+{% if campaign %}
+<aside class="campaign-banner" aria-label="{% if lang == 'en' %}Advertisement{% else %}বিজ্ঞাপন{% endif %}">
+  <div class="campaign-credit"><strong>{% if lang == 'en' %}Advertisement{% else %}বিজ্ঞাপন{% endif %}</strong><span>{{ campaign.advertiser }}</span></div>
+  <a href="{% url 'ad-visit' campaign.pk %}" rel="sponsored nofollow noreferrer">
+    <picture>
+      {% if campaign.mobile_image %}<source media="(max-width: 40rem)" srcset="{{ campaign.mobile_image.url }}">{% endif %}
+      <img src="{{ campaign.desktop_image.url }}" alt="{% if lang == 'bn' %}{{ campaign.title_bn|default:campaign.title }}{% else %}{{ campaign.title }}{% endif %}" loading="lazy" decoding="async">
+    </picture>
+  </a>
+</aside>
+{% endif %}

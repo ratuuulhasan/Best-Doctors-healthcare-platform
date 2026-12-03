@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · BEST DOCTORS{% endblock %}
-{% block body %}
+{% block body %}{% if commercial_orders %}<section class="wrap section"><h2>{% if lang == 'bn' %}বিল ও পেমেন্ট{% else %}Invoices and payments{% endif %}</h2>{% for invoice in commercial_orders %}<p><a href="{% url 'commercial-checkout' invoice.reference %}">{{ invoice.description }} · ৳{{ invoice.amount }}</a> · {{ invoice.get_status_display }}</p>{% endfor %}</section>{% endif %}{% if doctor_metrics %}<section class="wrap section"><h2>{% if lang == 'bn' %}প্রোফাইলের কার্যকলাপ{% else %}Profile activity{% endif %}</h2>{% for m in doctor_metrics %}<span class="pill">{{ m.kind|title }} · {{ m.total }}</span>{% endfor %}</section>{% endif %}
 
 <!-- Dashboard header — different for free vs premium patient -->
 {% if user.role == "patient" %}
@@ -206,7 +206,7 @@
     </p>
     {% if doctor.status == 'approved' %}
     <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem">
-      <a class="btn btn-primary btn-sm" href="/dashboard/profile/">Edit Profile</a>
+      <a class="btn btn-primary btn-sm" href="/dashboard/profile/">Edit Profile</a><a class="btn btn-outline btn-sm" href="{% url 'owner-entries' %}">{% if lang == 'bn' %}যোগ্যতা, সেবা ও ভিডিও{% else %}Credentials, services &amp; videos{% endif %}</a>
       <a class="btn btn-primary btn-sm" href="/dashboard/chambers/">Chambers &amp; Schedules</a>
       <a class="btn btn-outline btn-sm" href="/dashboard/leave/">Leave Dates</a>
       <a class="btn btn-outline btn-sm" href="{{ doctor.get_absolute_url }}">View Public Profile</a>
@@ -301,6 +301,7 @@
       </summary>
       <div style="margin-top:.4rem;font-size:.88rem">
         {{ a.name }} · {{ a.phone }} · {{ a.consultation }} · {{ a.visit }}
+        {% if a.status == 'completed' and a.patient_id == user.pk %}<a href="{% url 'visit-feedback' a.pk %}">{% if lang == 'bn' %}রিভিউ ও জরিপ{% else %}Review and visit survey{% endif %}</a>{% endif %}
         {% if a.message %}<p>{{ a.message }}</p>{% endif %}
         {% if doctor.pk == a.chamber.doctor_id %}
         <form method="post" style="margin-top:.4rem">{% csrf_token %}

@@ -5,8 +5,23 @@ from . import models
 from .moderation import finish_review
 
 
+class ProfileEntryInline(admin.StackedInline):
+    model = models.ProfileEntry
+    extra = 0
+    show_change_link = True
+
+
+@admin.register(models.ProfileEntry)
+class ProfileEntryAdmin(admin.ModelAdmin):
+    list_display = ("name", "doctor", "kind", "published")
+    list_filter = ("published", "kind")
+    search_fields = ("name", "name_bn", "doctor__name", "doctor__name_bn")
+    autocomplete_fields = ("doctor", "chamber")
+
+
 @admin.register(models.Doctor)
 class DoctorAdmin(admin.ModelAdmin):
+    inlines = (ProfileEntryInline,)
     list_display = ["name", "name_bn", "specialty", "status", "verified", "active"]
     list_filter = ["status", "verified", "active", "specialty", "department"]
     search_fields = ["name", "name_bn", "registration_id", "owner__username", "owner__email"]
@@ -47,8 +62,14 @@ class ScheduleAdmin(admin.ModelAdmin):
     search_fields = ("chamber__name", "chamber__doctor__name")
 
 
+class FacilityDetailInline(admin.StackedInline):
+    model = models.FacilityDetail
+    extra = 0
+
+
 @admin.register(models.Hospital)
 class HospitalAdmin(admin.ModelAdmin):
+    inlines = (FacilityDetailInline,)
     list_display = ("name", "kind", "location", "verified")
     list_filter = ("kind", "verified")
     search_fields = ("name", "name_bn", "address")

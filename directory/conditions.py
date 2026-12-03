@@ -62,6 +62,10 @@ def recommendations(term):
 def conditions(request):
     term = request.GET.get("q", "").strip()[:150]
     symptoms, diseases, specialties = recommendations(term)
+    if term and request.method == "GET":
+        from .analytics import track
+        for key in diseases.values_list("pk", flat=True)[:5]:
+            track("condition", key)
     doctors = (
         Doctor.public()
         .filter(Q(specialty__in=specialties) | Q(additional_specialties__in=specialties))

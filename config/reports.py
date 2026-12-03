@@ -28,6 +28,8 @@ def reports(request):
     if form.is_valid():
         start = timezone.make_aware(datetime.combine(form.cleaned_data["start"], time.min))
         end = timezone.make_aware(datetime.combine(form.cleaned_data["end"] + timedelta(days=1),time.min))
+        from directory.models import DirectoryMetric
+        context["metrics"] = DirectoryMetric.objects.filter(day__gte=start.date(), day__lt=end.date()).values("kind").annotate(total=Sum("count")).order_by("kind")
         context["appointments"] = Appointment.objects.filter(start__gte=start, start__lt=end).values("status").annotate(total=Count("id")).order_by("status")
         context["transactions"] = PaymentTransaction.objects.filter(created__gte=start, created__lt=end,status__in=["settled","refunded"]).values("status").annotate(total=Count("id"), bdt=Sum("payment__amount")).order_by("status")
     return render(request,"reports.html",context)

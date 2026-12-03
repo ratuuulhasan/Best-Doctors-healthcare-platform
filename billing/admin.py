@@ -49,3 +49,20 @@ class PaymentTransactionAdmin(admin.ModelAdmin):
 
 
 admin.site.register([Subscription, Payment, Plan, PlanRequest])
+
+
+from .models import CommerceOrder
+
+
+@admin.register(CommerceOrder)
+class CommerceOrderAdmin(admin.ModelAdmin):
+    list_display = ("reference", "customer", "purpose", "amount", "status", "created")
+    list_filter = ("status", "purpose")
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj:
+            return tuple(field.name for field in CommerceOrder._meta.fields)
+        return ("reference", "status", "settled_at", "created")
+
+    def has_delete_permission(self, request, obj=None):
+        return False

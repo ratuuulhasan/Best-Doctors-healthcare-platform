@@ -1,0 +1,65 @@
+.profile-top {background:#edf7f3;border-bottom:1px solid #d5e6de;padding:1.25rem 0 2rem}
+.profile-crumb,.profile-byline,.profile-hours {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1rem}
+.profile-crumb {font-size:.9rem;margin-bottom:1.3rem;color:#58716a}
+.profile-top a,.profile-layout a:not(.btn) {color:#166b58}
+.profile-intro {display:grid;grid-template-columns:minmax(9rem,13rem) minmax(0,1fr) auto;align-items:center;gap:clamp(1rem,3vw,2.5rem)}
+.profile-portrait {display:grid;place-items:center;background:#fff;border-radius:1.1rem;overflow:hidden;aspect-ratio:1;border:1px solid #d6e6df}
+.profile-portrait img {width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.profile-portrait i {color:#699b8c;font-size:5rem}
+.profile-field {color:#166b58;font-weight:700;font-size:1rem}
+.profile-lead h1 {margin:.4rem 0 .6rem;font-size:clamp(1.7rem,3.5vw,3rem);line-height:1.22;color:#142f29}
+.profile-lead p {margin:.3rem 0}
+.profile-affiliation,.profile-byline {color:#496057}
+.profile-byline {font-size:.92rem;margin-top:.8rem}
+.profile-byline i {margin-right:.2rem}
+.profile-byline .bi-star-fill {color:#946215}
+.profile-verified {color:#16745f;font-size:.62em;vertical-align:middle}
+.profile-status {background:#dcefe7;border:1px solid #bcdacc;color:#245744;border-radius:2rem;padding:.1rem .55rem;font-size:.875rem}
+.profile-actions {display:grid;gap:.55rem;justify-items:stretch}
+.profile-actions .btn {color:#fff;background:#166b58}
+.profile-save,.compare-button {background:transparent;border:0;color:#166b58;font:inherit;font-weight:600;padding:.35rem .1rem;cursor:pointer}
+.compare-button {border:1px solid #b8d2c7;border-radius:.6rem;padding:.4rem .8rem;background:white;font-size:.9rem}
+.compare-button[aria-pressed=true] {background:#d9eee4}
+.profile-save:hover,.profile-related:hover {text-decoration:underline}
+.profile-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));margin:1.5rem 0 0;background:white;border:1px solid #d6e6df;border-radius:.9rem;overflow:hidden}
+.profile-stats div {padding:1rem 1.25rem;border-inline-start:1px solid #dce7e2}
+.profile-stats div:first-child {border:0}
+.profile-stats dt,.profile-facts dt {font-size:.88rem;font-weight:500;color:#4d675d}
+.profile-stats dd,.profile-facts dd {margin:.2rem 0 0;font-weight:650;color:#183c30}
+.profile-links {position:sticky;top:var(--profile-header-height,72px);z-index:10;border-bottom:1px solid #d8e4df;background:white}
+.profile-links .wrap {display:flex;overflow:auto;gap:1.3rem;scrollbar-width:thin}
+.profile-links a {white-space:nowrap;padding:.85rem 0;color:#475f55;font-weight:600;border-bottom:3px solid transparent}
+.profile-links a[aria-current=location] {color:#166b58;border-color:#166b58}
+.profile-layout {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(18rem,1fr);align-items:start;gap:1.4rem;padding-top:1.5rem;padding-bottom:2rem}
+.profile-layout section[id],.profile-layout #booking {scroll-margin-top:calc(var(--profile-header-height,72px) + 4.5rem)}
+.profile-layout .panel {border-color:#dce6e0;border-radius:1rem;padding:clamp(1.1rem,2.4vw,1.75rem);overflow-wrap:anywhere}
+.profile-layout h2 {font-size:clamp(1.25rem,2vw,1.55rem);color:#203f34}
+.profile-facts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem;margin:0}
+.profile-facts div {padding:.8rem .9rem;border-radius:.65rem;background:#f3f8f5}
+.profile-location,.profile-review,.profile-related,.profile-faq details,.profile-entries li {padding:.9rem 0;border-top:1px solid #e0e8e3}
+.profile-location h3 {font-size:1.06rem}.profile-location p {margin:.35rem 0}
+.profile-hours,.profile-tags {display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+.profile-hours span,.profile-tags li {background:#eef6f1;border-radius:.45rem;padding:.28rem .55rem;font-size:.9rem}
+.profile-tags,.profile-entries,.review-overview ul {list-style:none;padding:0}
+.profile-entries li>span {margin-right:.65rem;color:#346650}.profile-entries p {margin:.35rem 0}
+.profile-layout summary {cursor:pointer;font-weight:600}
+.profile-faq details p,.profile-faq details ul {margin:.6rem 0 0}
+.profile-related {display:flex;align-items:center;gap:.7rem}
+.profile-related img,.profile-related>i {width:3rem;height:3rem;object-fit:cover;object-position:top;border-radius:.5rem;background:#eef6f1;text-align:center;font-size:2rem}
+.profile-related small {display:block;color:#50685d}
+.review-overview {display:flex;gap:1rem;align-items:center;margin-bottom:1rem}.review-overview>div {flex:0 1 auto}
+.review-overview strong {font-size:2rem;color:#166b58}.review-overview small {font-size:1rem;color:#607369}
+.review-overview ul {flex:1;margin:0}.review-overview li {display:flex;align-items:center;gap:.35rem;font-size:.9rem}
+.review-overview progress {flex:1;width:3rem;accent-color:#166b58;height:.65rem}
+.review-filters {display:flex;gap:.5rem;align-items:end;flex-wrap:wrap;margin:1rem 0}
+.review-filters label {flex:1 1 6rem;margin:0}.review-filters select,.review-filters input {width:100%}
+.profile-review time {color:#52665e;font-size:.9rem}
+.mobile-booking-link {display:none}
+@media(max-width:800px){
+  .profile-intro {grid-template-columns:7rem minmax(0,1fr);align-items:start}.profile-actions {grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center}
+  .profile-layout {grid-template-columns:minmax(0,1fr)}.profile-layout>* , .profile-layout .panel{min-width:0}.profile-aside {display:contents}.profile-aside #booking {grid-row:1}.profile-information {grid-row:2}
+  .profile-stats {grid-template-columns:repeat(2,1fr)}.profile-stats div {padding:.7rem .85rem}
+  .mobile-booking-link {display:block;position:fixed;bottom:1rem;right:1rem;z-index:12;background:#166b58;color:white;padding:.7rem 1.15rem;border-radius:2rem;box-shadow:0 .25rem 1rem #163f3028}
+  body:has(.compare-tray:not([hidden])) .mobile-booking-link {bottom:7rem}
+}
+@media(max-width:490px){.profile-intro {grid-template-columns:5.6rem minmax(0,1fr);gap:.85rem}.profile-lead h1 {font-size:1.5rem}.profile-stats {margin-top:.8rem}.profile-byline {gap:.4rem .7rem}}

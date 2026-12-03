@@ -7,7 +7,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from .models import Article, Contact, Subscriber
+from .models import Article, Category, Contact, Subscriber
 from directory.models import Doctor
 
 
@@ -27,7 +27,8 @@ def set_language(request, code):
     lang = code if code in ("en", "bn") else "en"
     request.session["lang"] = lang
     next_url = request.GET.get("next") or request.META.get("HTTP_REFERER") or "/"
-    if not next_url.startswith("/"):
+    from django.utils.http import url_has_allowed_host_and_scheme
+    if not next_url.startswith("/") or not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
         next_url = "/"
     response = redirect(next_url)
     response.set_cookie("bd_lang", lang, max_age=60 * 60 * 24 * 365, samesite="Lax")
@@ -137,6 +138,8 @@ def content(request, kind, slug=None):
                 "related": qs.filter(category=obj.category).exclude(pk=obj.pk)[:3],
             },
         )
+    if kind == "blog" and request.GET.get("category"):
+        qs = qs.filter(category__slug=request.GET["category"])
     if request.GET.get("q"):
         q = request.GET["q"]
         qs = qs.filter(
@@ -155,5 +158,6 @@ def content(request, kind, slug=None):
     return render(
         request,
         "publishing/content.html",
-        {"kind": kind, "page": Paginator(qs, 12).get_page(request.GET.get("page"))},
+        {"kind": kind, "page": Paginator(qs.select_related("category","author"), 12).get_page(request.GET.get("page")),
+         "categories": Category.objects.filter(article__kind=kind, article__published=True).distinct()},
     )

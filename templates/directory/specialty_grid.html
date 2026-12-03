@@ -1,0 +1,36 @@
+{% load static directory_tags %}
+<link rel="stylesheet" href="{% static 'specialty-grid.css' %}">
+<section class="specialty-discovery" aria-labelledby="specialty-heading" id="specialties">
+  <div class="wrap">
+    <div class="specialty-toolbar">
+      <h2 id="specialty-heading">{% if lang == 'en' %}Browse by specialty{% else %}বিভাগ অনুযায়ী চিকিৎসক খুঁজুন{% endif %}</h2>
+      {% if specialties %}
+      <label class="specialty-search" hidden>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <span class="visually-hidden">{% if lang == 'en' %}Search specialties{% else %}বিভাগ খুঁজুন{% endif %}</span>
+        <input type="search" autocomplete="off" placeholder="{% if lang == 'en' %}Search specialties{% else %}বিভাগ খুঁজুন{% endif %}">
+      </label>
+      {% endif %}
+    </div>
+    <div class="specialty-grid">
+      {% for s in specialties %}
+      <a href="/specialties/{{ s.slug }}/" class="specialty-card" data-search="{{ s.name }} {{ s.name_bn }} {{ s.slug }}">
+        <span class="specialty-illustration">
+          {% if s.image %}
+          <img src="{{ s.image.url }}" alt="" width="54" height="54" loading="lazy">
+          {% else %}
+          <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="{% static 'images/specialty-icons.svg' %}#{{ s|specialty_icon }}"></use></svg>
+          {% endif %}
+        </span>
+        <strong>{% if lang == 'en' %}{% firstof s.name s.name_bn %}{% else %}{% firstof s.name_bn s.name %}{% endif %}</strong>
+        <span class="specialty-count">{% if lang == 'en' %}{{ s.total }} doctor{{ s.total|pluralize }}{% else %}{{ s.total|bn_digits }} জন চিকিৎসক{% endif %}</span>
+      </a>
+      {% empty %}
+      <p>{% if lang == 'en' %}No specialties are listed yet.{% else %}এখনও কোনো বিভাগ যোগ করা হয়নি।{% endif %}</p>
+      {% endfor %}
+    </div>
+    <p data-specialty-empty hidden role="status">{% if lang == 'en' %}No matching specialty. Try a different name.{% else %}এই নামে বিভাগ পাওয়া যায়নি। অন্য নাম দিয়ে খুঁজুন।{% endif %}</p>
+    {% if specialties %}<a class="specialty-all" href="/specialties/">{% if lang == 'en' %}View all specialties{% else %}সব বিভাগ দেখুন{% endif %}</a>{% endif %}
+  </div>
+</section>
+<script src="{% static 'specialty-grid.js' %}" defer></script>

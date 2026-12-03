@@ -43,6 +43,7 @@ def dashboard(request):
     )
     context = {
         "rights": rights,
+        "commercial_orders": user.commerceorder_set.order_by("-created")[:20],
         "active_membership": active_membership,
         "patient_payments": PatientPayment.objects.filter(patient=user).select_related("plan")[:10]
         if user.role == "patient"
@@ -61,7 +62,9 @@ def dashboard(request):
     }
     # Add online consultation sessions for the doctor's upcoming confirmed appointments
     if doctor and doctor.status == "approved":
-        from django.db.models import Q as _Q
+        from django.db.models import Sum
+        from directory.models import DirectoryMetric
+        context["doctor_metrics"] = DirectoryMetric.objects.filter(entity_id=doctor.pk, kind__in=("profile", "compare", "phone", "whatsapp")).values("kind").annotate(total=Sum("count")).order_by("kind")
         context["consultation_sessions"] = (
             ConsultationSession.objects
             .select_related("appointment__chamber__doctor", "appointment__patient")

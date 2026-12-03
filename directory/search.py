@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from functools import reduce
 from operator import or_
 
@@ -14,7 +15,7 @@ def search(params):
             score=Avg("reviews__rating", filter=Q(reviews__approved=True)),
             review_count=Count("reviews", filter=Q(reviews__approved=True), distinct=True),
         )
-        .prefetch_related("chambers__schedules", "chambers__hospital", "chambers__location")
+        .prefetch_related("chambers__schedules", "chambers__hospital", "chambers__location", "chambers__closures", "leave_dates")
     )
     term = params.get("q", "").strip()
     fields = (
@@ -52,6 +53,7 @@ def search(params):
         "min_fee": "min_fee__gte",
         "max_fee": "min_fee__lte",
         "experience": "experience__gte",
+        "area": "chambers__area_id",
     }.items():
         value = params.get(key)
         if value:
@@ -69,13 +71,19 @@ def search(params):
     for field in ("gender", "designation"):
         if params.get(field):
             qs = qs.filter(**{field + "__iexact": params[field]})
+    rating = params.get("rating")
+    if rating:
+        if rating not in {"1", "2", "3", "4", "5"}:
+            return qs.none()
+        qs = qs.filter(score__gte=int(rating))
     if params.get("verified"):
         qs = qs.filter(verified=True)
     qs = qs.distinct().order_by(
         *{
             "name": ["name"],
             "experience": [F("experience").desc(nulls_last=True)],
-            "fee": ["min_fee"],
+            "fee": [F("min_fee").asc(nulls_last=True)],
+            "fee_desc": [F("min_fee").desc(nulls_last=True)],
             "rating": [F("score").desc(nulls_last=True)],
         }.get(params.get("order"), ["-featured", F("score").desc(nulls_last=True), "name"]),
         "pk"
@@ -107,4 +115,43 @@ def search(params):
                     if kind in types
                 ]
             )
+    if params.get("date") or params.get("order") == "earliest":
+        return order_by_openings(qs, params)
+    return qs
+
+
+def order_by_openings(qs, params):
+    from django.db.models import Case, IntegerField, Value, When
+    from billing.permissions import doctor_rights
+    from care.calendar import calendar_days
+    today = timezone.localdate()
+    try:
+        first = date.fromisoformat(params.get("date") or today.isoformat())
+    except ValueError:
+        return qs.none()
+    if not today <= first <= today + timedelta(days=365):
+        return qs.none()
+    days = 1 if params.get("date") else 14
+    openings = []
+    for doctor in qs.prefetch_related("chambers__closures", "leave_dates"):
+        if "availability" not in doctor_rights(doctor):
+            continue
+        earliest = None
+        for chamber in doctor.chambers.all():
+            if not chamber.active:
+                continue
+            for day in calendar_days(chamber, first, days):
+                slot = next((s for s in day["slots"] if s["available"]), None)
+                if slot:
+                    stamp = day["date"] + "T" + slot["time"]
+                    earliest = min(stamp, earliest) if earliest else stamp
+                    break
+        if earliest:
+            openings.append((earliest, doctor.pk))
+    if params.get("date"):
+        qs = qs.filter(pk__in=[pk for _, pk in openings])
+    if params.get("order") == "earliest" and openings:
+        rank = Case(*[When(pk=pk, then=Value(i)) for i, (_, pk) in enumerate(sorted(openings))],
+                    default=Value(len(openings)), output_field=IntegerField())
+        qs = qs.order_by(rank, "name", "pk")
     return qs

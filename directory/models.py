@@ -72,6 +72,7 @@ HOSPITAL_CATEGORIES = [
     ("Specialized Hospital", "Specialized Hospital"),
     ("Diagnostic Center", "Diagnostic Center"),
     ("Clinic", "Clinic"),
+    ("Consultation Center", "Consultation Center"),
     ("Community Hospital", "Community Hospital"),
     ("Eye Hospital", "Eye Hospital"),
     ("Cardiac Hospital", "Cardiac Hospital"),
@@ -97,6 +98,18 @@ class Hospital(Named):
     verified = models.BooleanField(default=False)
     logo = models.ImageField(upload_to="hospitals/", blank=True)
     cover = models.ImageField(upload_to="hospitals/", blank=True)
+
+
+class FacilityDetail(models.Model):
+    hospital = models.ForeignKey(Hospital, related_name="details", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=12, choices=[(k, k.title()) for k in ("hours", "service", "gallery")])
+    title = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+    fee = models.PositiveIntegerField(null=True, blank=True)
+    image = models.ImageField(upload_to="facilities/gallery/", blank=True)
+
+    def __str__(self):
+        return self.title
 
 
 class Doctor(Named):
@@ -171,6 +184,9 @@ class Doctor(Named):
 
 
 class Chamber(models.Model):
+    slot_minutes = models.PositiveSmallIntegerField(default=30, choices=[(n, str(n)) for n in (15, 30, 60)])
+    cutoff_minutes = models.PositiveSmallIntegerField(default=0)
+    daily_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     doctor = models.ForeignKey(
         Doctor, related_name="chambers", on_delete=models.CASCADE
     )
@@ -194,22 +210,8 @@ class Chamber(models.Model):
         return self.name
 
     def available(self, when):
-        local = timezone.localtime(when)
-        if not self.active or any(closure.date == local.date() for closure in self.closures.all()):
-            return False
-        if any(row.date == local.date() for row in self.doctor.leave_dates.all()):
-            return False
-        day, clock = local.weekday(), local.time()
-        for slot in self.schedules.all():
-            if slot.opens < slot.closes:
-                if day == slot.weekday and slot.opens <= clock < slot.closes:
-                    return True
-            elif (day == slot.weekday and clock >= slot.opens) or (
-                (local - timedelta(days=1)).weekday() == slot.weekday
-                and clock < slot.closes
-            ):
-                return True
-        return False
+        from .sessions import sessions_on
+        return any(opens <= when < closes for opens, closes in sessions_on(self, timezone.localdate(when)))
 
     @property
     def open_now(self):
@@ -231,6 +233,7 @@ class Closure(models.Model):
 
 
 class Schedule(models.Model):
+    special_date = models.DateField(null=True, blank=True, help_text="Overrides weekly sessions on this date.")
     chamber = models.ForeignKey(
         Chamber, on_delete=models.CASCADE, related_name="schedules"
     )
@@ -248,6 +251,42 @@ class Schedule(models.Model):
                 condition=models.Q(weekday__lte=6), name="schedule_valid_day"
             ),
         ]
+
+
+class ProfileEntry(models.Model):
+    class Kind(models.TextChoices):
+        CONDITION = "condition", "Condition treated"
+        PROCEDURE = "procedure", "Procedure or service"
+        EXPERIENCE = "experience", "Experience"
+        CREDENTIAL = "credential", "Education, training or certification"
+        VIDEO = "video", "Professional video"
+        INSURANCE = "insurance", "Insurance or corporate arrangement"
+        FAQ = "faq", "Profile FAQ"
+
+    doctor = models.ForeignKey(Doctor, related_name="profile_entries", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    name = models.CharField(max_length=240)
+    name_bn = models.CharField(max_length=240, blank=True)
+    description = models.TextField(blank=True)
+    description_bn = models.TextField(blank=True)
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    chamber = models.ForeignKey(Chamber, null=True, blank=True, on_delete=models.SET_NULL)
+    fee = models.PositiveIntegerField(null=True, blank=True)
+    url = models.URLField(blank=True)
+    published = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("kind", "-year", "name", "pk")
+
+    def clean(self):
+        super().clean()
+        if self.chamber_id and self.chamber.doctor_id != self.doctor_id:
+            raise ValidationError({"chamber": "Select a chamber belonging to this doctor."})
+        if self.kind == self.Kind.VIDEO and not self.url:
+            raise ValidationError({"url": "Enter the professional video URL."})
+
+    def __str__(self):
+        return self.name
 
 
 class ProfileChange(models.Model):
@@ -302,3 +341,14 @@ class DoctorLeave(models.Model):
     date = models.DateField()
     class Meta:
         constraints = [models.UniqueConstraint(fields=["doctor","date"],name="one_doctor_leave_date")]
+
+
+class DirectoryMetric(models.Model):
+    day = models.DateField()
+    kind = models.CharField(max_length=24)
+    entity_id = models.PositiveBigIntegerField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["day", "kind", "entity_id"], name="unique_directory_metric")]
+
+    count = models.PositiveBigIntegerField(default=0)

@@ -5,9 +5,13 @@ from directory.models import Chamber, Doctor
 
 
 class Appointment(models.Model):
-    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    reference = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+    consent_at = models.DateTimeField(null=True, blank=True)
+    email = models.EmailField(blank=True)
     chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT)
     start = models.DateTimeField()
+    duration_minutes = models.PositiveSmallIntegerField(default=30)
     priority = models.BooleanField(default=False)
     reminder_sent = models.BooleanField(default=False)
     consultation = models.CharField(max_length=30)
@@ -37,6 +41,12 @@ class Appointment(models.Model):
         ]
 
 
+class BookingDelivery(models.Model):
+    appointment = models.OneToOneField(Appointment, on_delete=models.CASCADE)
+    provider_id = models.CharField(max_length=255, null=True, unique=True, blank=True)
+    state = models.CharField(max_length=20, default="pending")
+
+
 class AppointmentStatusHistory(models.Model):
     appointment = models.ForeignKey(Appointment, related_name="history", on_delete=models.PROTECT)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
@@ -53,7 +63,8 @@ class Review(models.Model):
     waiting_time = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
     visit_cost = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
     availability = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
-    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    feedback = models.JSONField(default=dict, blank=True)
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE)
     doctor = models.ForeignKey(Doctor, related_name="reviews", on_delete=models.CASCADE)
     rating = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(5)]
@@ -68,6 +79,21 @@ class Review(models.Model):
                 fields=["patient", "doctor"], condition=models.Q(appointment__isnull=True), name="one_legacy_patient_review"
             )
         ]
+
+
+class VisitSurvey(models.Model):
+    appointment = models.OneToOneField(Appointment, related_name="survey", on_delete=models.PROTECT)
+    answers = models.JSONField(default=dict)
+    wait_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class HelpfulVote(models.Model):
+    review = models.ForeignKey(Review, related_name="helpful_votes", on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "review"], name="one_helpful_review_vote")]
 
 
 class Favorite(models.Model):
