@@ -5,21 +5,19 @@ from django.contrib.auth.decorators import login_required
 from accounts.rbac import role_required
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
-from django.db.models import Avg, Count, Exists, F, OuterRef, Q
+from django.db.models import Avg, Case, Count, Exists, F, OuterRef, Prefetch, Q, When
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from publishing.support import SERVICES
-from publishing.models import Article, Setting
-from care.public_booking import PublicForm
-from publishing.i18n import get_lang
+from publishing.models import Article
 from care.models import Appointment
 from accounts.views import Signup, _attach_dev_activation_hint, send_activation
+from accounts.onboarding import needs_onboarding
 from django.db import IntegrityError, transaction
 from .forms import ApplicationForm, TYPES
 from .models import (
-    Area,
     Department,
+    Chamber,
     Doctor,
     HOSPITAL_CATEGORIES,
     Specialty,
@@ -29,23 +27,46 @@ from .models import (
     Upazila,
     ProfileChange,
 )
-from .analytics import track
-from .search import search
+from .search import listing_cards, search, text_match
+
+
+HOSPITAL_PHOTOS = {
+    "birdem-general-hospital": {
+        "source": "https://commons.wikimedia.org/wiki/File:BIRDEM_Bangladesh.jpg",
+        "author": "Imrankabirhossain",
+        "license": "4.0",
+    },
+    "chittagong-medical-college-hospital": {
+        "source": "https://commons.wikimedia.org/wiki/File:CMC_BUILDING.jpg",
+        "author": "OB",
+        "license": "4.0",
+    },
+    "dhaka-medical-college-hospital": {
+        "source": "https://commons.wikimedia.org/wiki/File:West_entrance_of_Dhaka_medical_college_.jpg",
+        "author": "Salim_Khandoker",
+        "license": "3.0",
+    },
+}
 
 
 def home(request):
     from .conditions import recommendations
-    symptoms, diseases, _ = recommendations(request.GET.get('q', '').strip()[:150])
-    qs = search(request.GET)
-    if request.method == "GET" and "page" not in request.GET:
-        for key, model in (("specialty", Specialty), ("district", District)):
-            raw = request.GET.get(key, "")
-            if raw.isascii() and raw.isdigit() and len(raw) <= 9 and model.objects.filter(pk=int(raw)).exists():
-                track(key, int(raw))
-    public = Q(doctor__status="approved", doctor__active=True)
-    extra = Q(
-        additional_doctors__status="approved", additional_doctors__active=True
-    ) & ~Q(additional_doctors__specialty=F("pk"))
+    term = " ".join(request.GET.get("q", "").split())[:150]
+    symptoms, diseases, mapped = recommendations(term)
+    is_doctor_directory = request.resolver_match.url_name == "doctors"
+    doctor_name = request.GET.get("name", "") if is_doctor_directory else ""
+    qs = search(request.GET, mapped=mapped, doctor_name=doctor_name)
+    has_filters = any(value.strip() for key, value in request.GET.items() if key != "page")
+    sponsored_doctors = []
+    suggested_doctors = []
+    if is_doctor_directory and not has_filters:
+        sponsored_doctors = list(qs.filter(paid_featured=True)[:3])
+        suggested_doctors = list(qs.filter(featured=True, paid_featured=False)[:3])
+        qs = qs.exclude(pk__in=[doctor.pk for doctor in sponsored_doctors + suggested_doctors])
+
+    eligible = Doctor.public().order_by().values("pk")
+    public = Q(doctor__in=eligible)
+    extra = Q(additional_doctors__in=eligible) & ~Q(additional_doctors__specialty=F("pk"))
     specialties = Specialty.objects.annotate(
         total=Count("doctor", filter=public, distinct=True)
         + Count("additional_doctors", filter=extra, distinct=True)
@@ -55,48 +76,19 @@ def home(request):
     for values in Doctor.public().values_list("tags", flat=True):
         for tag in {t.strip() for t in values.split(",") if t.strip()}:
             tags[tag] = tags.get(tag, 0) + 1
-    page = Paginator(qs, 9).get_page(request.GET.get("page"))
-    from billing.permissions import rights_for_doctors
-    from care.calendar import reservations_for_doctors
-    from care.availability import next_openings
-    from django.utils import timezone
-    ids = [doctor.pk for doctor in page]
-    page_rights = rights_for_doctors(ids)
-    reservations = reservations_for_doctors(ids, timezone.localdate(), 14)
-    for listing in page:
-        listing.card_rights = page_rights[listing.pk]
-        chambers = [c for c in listing.chambers.all() if c.active]
-        if "booking" in listing.card_rights and listing.consultation_types:
-            listing.next_slot = min(next_openings(listing, chambers, reservations[listing.pk]).values(), default=None)
-    chips = []
-    lookups = {"specialty":specialties, "hospital":hospitals, "division":Division.objects,
-               "district":District.objects, "upazila":Upazila.objects, "area":Area.objects}
-    for key in ("q", *lookups, "designation", "gender", "consultation", "min_fee", "max_fee", "experience", "date", "availability", "rating", "verified"):
-        value = request.GET.get(key)
-        if not value:
-            continue
-        label = value[:150]
-        if key in lookups and value.isascii() and value.isdigit() and len(value) <= 9:
-            selected = lookups[key].filter(pk=int(value)).first()
-            if selected:
-                label = str(selected)
-        if key == "verified":
-            label = "যাচাইকৃত" if get_lang(request) == "bn" else "Verified"
-        if key in ("min_fee","max_fee"):
-            label = ("≥ ৳" if key == "min_fee" else "≤ ৳") + label
-        remaining = request.GET.copy()
-        remaining.pop(key)
-        remaining.pop("page", None)
-        chips.append((label, request.path + "?" + remaining.urlencode()))
     return render(
         request,
         "directory/home.html",
         {
-            "hero_doctor": Doctor.public().exclude(photo="", reference_photo="").order_by("name","pk").first(),
-            "active_filters":chips,
-            "support_services": SERVICES,
+            "is_doctor_directory": is_doctor_directory,
+            "has_filters": has_filters,
+            "show_home_results": has_filters or bool(request.GET.get("page")),
+            "sponsored_doctors": sponsored_doctors,
+            "suggested_doctors": suggested_doctors,
             "urgent": symptoms.filter(urgent=True).exists() or diseases.filter(urgent=True).exists(),
-            "page": page,
+            "suggested_departments": Department.objects.filter(specialties__in=mapped).distinct(),
+            "suggested_specialties": mapped,
+            "page": Paginator(qs, 9).get_page(request.GET.get("page")),
             "specialties": specialties,
             "hospitals": hospitals,
             "departments": Department.objects.prefetch_related("specialties").all(),
@@ -109,7 +101,6 @@ def home(request):
             .order_by("designation")
             .values_list("designation", flat=True)
             .distinct(),
-            "areas": Area.objects.all(),
             "genders": Doctor.public()
             .exclude(gender="")
             .order_by("gender")
@@ -124,44 +115,50 @@ def home(request):
 
 def detail(request, slug):
     doctor = get_object_or_404(
-        Doctor.public().prefetch_related("chambers__schedules", "chambers__closures", "leave_dates"),
+        Doctor.public().select_related("department", "location__district__division").prefetch_related(
+            Prefetch(
+                "chambers",
+                queryset=Chamber.objects.filter(active=True).select_related(
+                    "area", "location__district", "hospital__location__district",
+                ).prefetch_related("schedules", "closures"),
+                to_attr="public_chambers",
+            ),
+            "leave_dates",
+        ),
         slug=slug,
     )
     Doctor.objects.filter(pk=doctor.pk).update(views=F("views") + 1)
     doctor.views += 1
-    if request.method == "GET":
-        track("profile", doctor.pk)
-    from billing.permissions import doctor_rights
+    from billing.patients import features
     from care.services import eligible_visits
     from care.availability import next_openings
     from .contact import whatsapp_link
-    rights = doctor_rights(doctor)
-    from billing.patients import features
-    legacy_contact = "direct_contact" in features(request.user) and "direct_contact" not in rights
-    chambers = [c for c in doctor.chambers.all() if c.active]
-    openings = next_openings(doctor, chambers) if "availability" in rights else {}
+    rights = features(request.user)
+    chambers = doctor.public_chambers
+    for chamber in chambers:
+        chamber.bookable = bool(
+            doctor.consultation_types and chamber.consultation_fee is not None and chamber.schedules.all()
+        )
+    bookable = [chamber for chamber in chambers if chamber.bookable]
+    openings = next_openings(doctor, bookable) if bookable else {}
     for chamber in chambers:
         chamber.next_opening = openings.get(chamber.pk)
-        chamber.chat_url = whatsapp_link(chamber, rights) if "direct_contact" in rights else ""
+        chamber.chat_url = whatsapp_link(chamber, rights)
     reviews = doctor.reviews.filter(approved=True).annotate(
         verified_visit=Q(appointment__status="completed")
     )
-    from .profile import profile_sections
     return render(
         request,
         "directory/detail.html",
         {
-            **profile_sections(request, doctor, chambers, reviews, rights),
             "doctor": doctor,
             "reviews": reviews,
             "rights": rights,
             "chambers": chambers,
-            "legacy_chat": whatsapp_link(doctor, {"direct_contact"}) if legacy_contact else "",
-            "doctor_chat": whatsapp_link(doctor, rights) if "direct_contact" in rights else "",
-            "responses_enabled": Setting.objects.filter(key="doctor_review_responses", value="1").exists(),
+            "can_book": bool(bookable),
+            "doctor_chat": whatsapp_link(doctor, rights),
             "can_review": request.user.is_authenticated and eligible_visits(request.user, doctor).exists(),
             "distribution": reviews.order_by().values("rating").annotate(total=Count("id")).order_by("-rating"),
-            "booking_form": PublicForm(doctor=doctor, lang=get_lang(request), initial={"chamber":chambers[0].pk if chambers else None}),
             "faqs": Article.objects.filter(kind="faq", published=True)[:4],
             "share_url": request.build_absolute_uri(doctor.get_absolute_url()),
             "related": Doctor.public()
@@ -175,13 +172,18 @@ def detail(request, slug):
 
 
 def apply(request):
+    from care.notifications import notify, notify_admins
     owner = request.user if request.user.is_authenticated else None
     if owner and Doctor.objects.filter(owner=owner).exists():
         return redirect("dashboard")
+    if needs_onboarding(request.user):
+        return redirect("doctor-profile-completion")
+    data = request.POST if request.method == "POST" else None
+    selected_plan = request.session.get("listing_plan", "basic")
     form = ApplicationForm(
-        request.POST or None,
+        data,
         request.FILES or None,
-        initial={"requested_plan": request.session.get("listing_plan", "basic")},
+        initial={"requested_plan": selected_plan},
     )
     wants_account = not owner and request.POST.get("create_account") == "on"
     signup = Signup(
@@ -197,6 +199,14 @@ def apply(request):
                     owner.role = "doctor"
                     owner.save(update_fields=["role"])
                 doctor = form.submit(owner)
+                values = {"event": "profile_submitted", "key": f"doctor-profile:{doctor.pk}", "reference": doctor.pk}
+                notify_admins(**values)
+                if owner:
+                    notify(owner, **values)
+                if wants_account:
+                    values = {"event": "doctor_registered", "key": f"doctor-registered:{owner.pk}", "reference": owner.pk}
+                    notify(owner, **values)
+                    notify_admins(**values)
         except IntegrityError:
             form.add_error(
                 None,
@@ -234,9 +244,9 @@ def browse(request, kind, slug=None):
     model = Hospital if kind == "hospitals" else Specialty
     if slug:
         item = get_object_or_404(model, slug=slug)
-        doctors = Doctor.public()
+        doctors = listing_cards(Doctor.public())
         doctors = (
-            doctors.filter(Q(hospital=item) | Q(chambers__hospital=item)).distinct()
+            doctors.filter(Q(hospital=item) | Q(chambers__hospital=item, chambers__active=True)).distinct()
             if kind == "hospitals"
             else doctors.filter(
                 Q(specialty=item) | Q(additional_specialties=item)
@@ -245,36 +255,50 @@ def browse(request, kind, slug=None):
         return render(
             request,
             "directory/browse.html",
-            {"item": item, "doctors": doctors, "kind": kind,
-             "facility_reviews": item.visit_reviews.filter(approved=True).order_by("-created")[:10] if kind == "hospitals" else [],
-             "facility_rating": item.visit_reviews.filter(approved=True).aggregate(score=Avg("rating"), total=Count("pk")) if kind == "hospitals" else {}},
-        )
-    rows = model.objects.all()
-    if request.GET.get("q"):
-        rows = rows.filter(
-            Q(name__icontains=request.GET["q"]) | Q(name_bn__icontains=request.GET["q"])
+            {"item": item, "doctors": doctors, "kind": kind},
         )
     if kind == "hospitals":
-        for key, field in (
-            ("location", "location_id"),
-            ("district", "location__district_id"),
-            ("division", "location__district__division_id"),
-            ("specialty", "departments__id"),
-        ):
-            if request.GET.get(key):
-                val = request.GET[key]
-                rows = (
-                    rows.filter(**{field: val})
-                    if val.isascii() and val.isdigit() and len(val) < 10
-                    else rows.none()
-                )
-        if request.GET.get("kind"):
-            rows = rows.filter(kind=request.GET["kind"])
+        return hospital_directory(request)
+
+    rows = model.objects.all()
+    if kind == "specialties":
+        eligible = Doctor.public().order_by().values("pk")
+        rows = rows.annotate(
+            doctor_count=Count("doctor", filter=Q(doctor__in=eligible), distinct=True)
+        )
+    if request.GET.get("q"):
+        q = request.GET["q"].strip()
+        if kind == "specialties":
+            from .conditions import SPECIALIST_ALIASES
+            alias_slug = SPECIALIST_ALIASES.get(q.casefold(), "")
+            q_filter = (
+                Q(name__icontains=q)
+                | Q(name_bn__icontains=q)
+                | Q(slug__icontains=q)
+                | Q(department__name__icontains=q)
+                | Q(department__name_bn__icontains=q)
+            )
+            if alias_slug:
+                q_filter |= Q(slug=alias_slug)
+            rows = rows.filter(q_filter)
+        else:
+            rows = rows.filter(
+                Q(name__icontains=q) | Q(name_bn__icontains=q)
+            )
+    specialist_ads = (
+        Doctor.public()
+        .filter(specialty__isnull=False)
+        .select_related("specialty", "hospital")
+        .order_by("-featured", "-verified", "-views", "-pk")[:8]
+        if kind == "specialties"
+        else Doctor.objects.none()
+    )
     return render(
         request,
         "directory/browse.html",
         {
             "items": rows.distinct(),
+            "specialist_ads": specialist_ads,
             "kind": kind,
             "divisions": Division.objects.all(),
             "districts": District.objects.select_related("division"),
@@ -284,6 +308,62 @@ def browse(request, kind, slug=None):
             "categories": [c[0] for c in HOSPITAL_CATEGORIES],
         },
     )
+
+
+def hospital_directory(request):
+    params = request.GET
+    rows = Hospital.objects.select_related("location__district").order_by("name", "pk")
+    name_fields = ("name", "name_bn")
+    query = params.get("q", "").strip()[:150]
+    name = params.get("name", "").strip()[:150]
+    if query:
+        rows = rows.filter(text_match(
+            (*name_fields, "address", "location__name", "location__name_bn",
+             "location__district__name", "location__district__name_bn"),
+            query,
+        ))
+    if name:
+        rows = rows.filter(text_match(name_fields, name))
+
+    related_filters = {
+        "location": "location_id",
+        "district": "location__district_id",
+        "division": "location__district__division_id",
+        "specialty": "departments__id",
+    }
+    for key, field in related_filters.items():
+        value = params.get(key)
+        if value:
+            rows = (
+                rows.filter(**{field: value})
+                if value.isascii() and value.isdigit() and len(value) < 10
+                else rows.none()
+            )
+    if params.get("kind"):
+        rows = rows.filter(kind=params["kind"])
+    rows = rows.distinct()
+
+    has_filters = bool(query or name or params.get("kind") or any(params.get(key) for key in related_filters))
+    show_featured = not (has_filters or params.get("page") or params.get("all") == "1")
+    page = None
+    if show_featured:
+        image_priority = Case(When(slug__in=tuple(HOSPITAL_PHOTOS), then=0), default=1)
+        items = rows.order_by("-verified", image_priority, "name", "pk")[:3]
+    else:
+        page = Paginator(rows, 9).get_page(params.get("page"))
+        items = page
+
+    return render(request, "directory/hospital_directory.html", {
+        "cards": [(hospital, HOSPITAL_PHOTOS.get(hospital.slug)) for hospital in items],
+        "page": page,
+        "show_featured": show_featured,
+        "has_filters": has_filters,
+        "divisions": Division.objects.all(),
+        "districts": District.objects.all(),
+        "locations": Upazila.objects.all(),
+        "specialties": Specialty.objects.all(),
+        "categories": [value for value, _ in HOSPITAL_CATEGORIES],
+    })
 
 
 class EditForm(forms.ModelForm):

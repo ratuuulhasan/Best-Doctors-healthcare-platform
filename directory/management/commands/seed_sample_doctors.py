@@ -1,6 +1,5 @@
 from datetime import time
-from django.conf import settings
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from accounts.models import User
@@ -20,8 +19,6 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        if not settings.DEBUG:
-            raise CommandError("Sample doctor accounts may only be created in development.")
         cardiology = Specialty.objects.filter(slug="cardiology").first() or Specialty.objects.first()
         medicine = Specialty.objects.filter(slug="medicine").first() or cardiology
         gynae = (
@@ -98,7 +95,7 @@ class Command(BaseCommand):
             },
         )
         if created1:
-            user1.set_password("DoctorSample#2026")
+            user1.set_unusable_password()
             user1.save()
 
         doc1, _ = Doctor.objects.update_or_create(
@@ -211,7 +208,7 @@ class Command(BaseCommand):
             },
         )
         if created2:
-            user2.set_password("DoctorSample#2026")
+            user2.set_unusable_password()
             user2.save()
 
         doc2, _ = Doctor.objects.update_or_create(

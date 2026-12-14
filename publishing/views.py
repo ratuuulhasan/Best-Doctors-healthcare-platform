@@ -7,8 +7,10 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from .models import Article, Category, Contact, Subscriber
+from django.utils.http import url_has_allowed_host_and_scheme
+from .models import Article, Contact, Subscriber
 from directory.models import Doctor
+from directory.search import listing_cards
 
 
 class ContactForm(forms.ModelForm):
@@ -24,11 +26,15 @@ class ContactForm(forms.ModelForm):
 
 
 def set_language(request, code):
-    lang = code if code in ("en", "bn") else "en"
+    lang = code if code in ("en", "bn") else "bn"
     request.session["lang"] = lang
+    if request.user.is_authenticated:
+        from care.models import NotificationPreference
+        NotificationPreference.objects.update_or_create(user=request.user, defaults={"language": lang})
     next_url = request.GET.get("next") or request.META.get("HTTP_REFERER") or "/"
-    from django.utils.http import url_has_allowed_host_and_scheme
-    if not next_url.startswith("/") or not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+    if not next_url.startswith("/") or not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
         next_url = "/"
     response = redirect(next_url)
     response.set_cookie("bd_lang", lang, max_age=60 * 60 * 24 * 365, samesite="Lax")
@@ -69,18 +75,6 @@ def contact(request):
 
 class NewsletterForm(forms.Form):
     email = forms.EmailField()
-
-
-def platform_policy(request, kind):
-    from django.http import Http404
-    from .i18n import get_lang
-    titles = {"privacy":("গোপনীয়তা", "Privacy"), "terms":("ব্যবহারের শর্ত", "Terms of use"),
-              "disclaimer":("চিকিৎসাবিষয়ক ঘোষণা", "Medical disclaimer")}
-    if kind not in titles:
-        raise Http404
-    content = Article.objects.filter(kind="pages", slug=kind, published=True).first()
-    return render(request, "publishing/platform_policy.html", {"kind":kind, "content":content,
-                  "title":titles[kind][get_lang(request) == "en"]})
 
 
 def newsletter(request):
@@ -143,15 +137,13 @@ def content(request, kind, slug=None):
                 "item": obj,
                 "kind": kind,
                 "doctors": (
-                    Doctor.public().filter(specialty_id=obj.specialty_id)[:6]
+                    listing_cards(Doctor.public().filter(specialty_id=obj.specialty_id))[:6]
                     if obj.specialty_id
                     else []
                 ),
                 "related": qs.filter(category=obj.category).exclude(pk=obj.pk)[:3],
             },
         )
-    if kind == "blog" and request.GET.get("category"):
-        qs = qs.filter(category__slug=request.GET["category"])
     if request.GET.get("q"):
         q = request.GET["q"]
         qs = qs.filter(
@@ -170,6 +162,5 @@ def content(request, kind, slug=None):
     return render(
         request,
         "publishing/content.html",
-        {"kind": kind, "page": Paginator(qs.select_related("category","author"), 12).get_page(request.GET.get("page")),
-         "categories": Category.objects.filter(article__kind=kind, article__published=True).distinct()},
+        {"kind": kind, "page": Paginator(qs, 12).get_page(request.GET.get("page"))},
     )

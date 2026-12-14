@@ -1,6 +1,8 @@
 import logging
 import unicodedata
+from copy import copy
 from uuid import uuid4
+from urllib.parse import unquote, urlsplit
 
 from django import forms
 from django.conf import settings
@@ -9,17 +11,25 @@ from django.contrib.auth import authenticate, login as auth_login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.tokens import PasswordResetTokenGenerator, default_token_generator
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import Resolver404, resolve, reverse
 from django.utils.html import format_html
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
 
 from directory.models import Doctor, Specialty
+from directory.contact import phone_digits
+from publishing.i18n import get_lang
 from .models import User
+from .onboarding import needs_onboarding, onboarding_route
+from .activity import record_admin_action
+from .rbac import admin_required, is_admin
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +68,12 @@ class EmailOrUsernameAuthenticationForm(AuthenticationForm):
                 and candidate.role == "doctor"
             ):
                 doc_profile = Doctor.objects.filter(owner=candidate).first()
-                if doc_profile is None or doc_profile.status != "approved":
+                onboarding_ready = doc_profile is None and candidate.is_active and (
+                    candidate.email_verified or candidate.awaiting_activation
+                )
+                if doc_profile and doc_profile.status in ("inactive", "pending"):
+                    onboarding_ready = candidate.email_verified and hasattr(doc_profile, "profile_completion")
+                if not onboarding_ready and (doc_profile is None or doc_profile.status != "approved"):
                     status_label = doc_profile.status if doc_profile else "pending"
                     if status_label == "pending":
                         raise forms.ValidationError(
@@ -91,24 +106,63 @@ class EmailOrUsernameAuthenticationForm(AuthenticationForm):
         return self.cleaned_data
 
 
+def booking_next(target):
+    if not target.startswith("/") or not url_has_allowed_host_and_scheme(
+        target, allowed_hosts=set()
+    ):
+        return ""
+    try:
+        match = resolve(unquote(urlsplit(target).path))
+    except (ValueError, Resolver404):
+        return ""
+    return target if match.url_name == "book-appointment" else ""
+
+
 class RoleLoginView(LoginView):
     authentication_form = EmailOrUsernameAuthenticationForm
     redirect_authenticated_user = False
 
+    def form_valid(self, form):
+        if booking_next(self.get_redirect_url()) and form.get_user().role != "patient":
+            form.add_error(None, "এই বুকিংয়ের জন্য রোগীর অ্যাকাউন্ট ব্যবহার করুন।" if get_lang(self.request) == "bn"
+                           else "Use a patient account to book this appointment.")
+            return self.form_invalid(form)
+        return super().form_valid(form)
+
     def get_success_url(self):
         user = self.request.user
+        if needs_onboarding(user):
+            return reverse(onboarding_route(user))
+        if user.role == "doctor" and Doctor.objects.filter(
+            owner=user, status="inactive", profile_completion__isnull=False,
+            planrequest__woo_order__isnull=False,
+        ).exists():
+            return reverse("doctor-checkout")
         redirect_to = self.get_redirect_url()
         if redirect_to:
             restricted = redirect_to.startswith("/admin") or redirect_to.startswith(
                 "/operations"
             )
-            if not restricted or user.is_staff or user.is_superuser:
+            if not restricted or is_admin(user):
                 return redirect_to
-        if user.is_superuser or user.role == "admin" or user.is_staff:
+        if is_admin(user):
             return "/dashboard/"
         if user.role == "doctor":
             return "/dashboard/"
         return "/dashboard/"
+
+
+class DoctorLoginView(RoleLoginView):
+    template_name = "registration/doctor_login.html"
+
+    def form_valid(self, form):
+        if form.get_user().role != "doctor":
+            form.add_error(
+                None, "ডাক্তার অ্যাকাউন্ট দিয়ে লগইন করুন।" if get_lang(self.request) == "bn"
+                else "Sign in with a doctor account.",
+            )
+            return self.form_invalid(form)
+        return super().form_valid(form)
 
 
 class AdminLoginView(RoleLoginView):
@@ -116,7 +170,7 @@ class AdminLoginView(RoleLoginView):
 
     def form_valid(self, form):
         user = form.get_user()
-        if not (user.is_superuser or user.is_staff or user.role == "admin"):
+        if not is_admin(user):
             form.add_error(None, "This account does not have Admin privileges.")
             return self.form_invalid(form)
         return super().form_valid(form)
@@ -357,19 +411,47 @@ class DoctorSignupForm(forms.Form):
 # ---------------------------------------------------------------------------
 
 
+class DoctorEmailVerificationTokenGenerator(PasswordResetTokenGenerator):
+    key_salt = "accounts.doctor-email-verification"
+
+    def _make_hash_value(self, user, timestamp):
+        # A pending doctor can sign back in before opening the verification email.
+        verification_user = copy(user)
+        verification_user.last_login = None
+        return super()._make_hash_value(verification_user, timestamp)
+
+
+doctor_email_verification_tokens = DoctorEmailVerificationTokenGenerator()
+
+
+def _activation_token_generator(user):
+    if user.role == "doctor" and user.is_active and user.awaiting_activation:
+        return doctor_email_verification_tokens
+    return default_token_generator
+
+
 def get_activation_url(user, request=None):
-    url = reverse("activate", args=[user.pk, default_token_generator.make_token(user)])
+    generator = _activation_token_generator(user)
+    url = reverse("activate", args=[user.pk, generator.make_token(user)])
     if request is not None:
         return request.build_absolute_uri(url)
     return settings.PUBLIC_ORIGIN + url
 
 
-def send_activation(user, request=None):
+def send_activation(user, request=None, *, language="en"):
     full_url = get_activation_url(user, request=None)
+    subject = "Activate your BEST DOCTORS account"
+    body = "Click the link below to activate your account:"
+    if user.role == "doctor" and user.is_active and user.awaiting_activation:
+        subject = "Verify your BEST DOCTORS email address"
+        body = "Open the link below to verify your email address:"
+        if language == "bn":
+            subject = "BEST DOCTORS-এ আপনার ইমেইল ঠিকানা যাচাই করুন"
+            body = "আপনার ইমেইল ঠিকানা যাচাই করতে নিচের লিংকটি খুলুন:"
     try:
         send_mail(
-            "Activate your BEST DOCTORS account",
-            f"Click the link below to activate your account:\n\n{full_url}",
+            subject,
+            f"{body}\n\n{full_url}",
             None,
             [user.email],
             fail_silently=False,
@@ -401,12 +483,12 @@ def resend_activation(request):
     form = ActivationRequestForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = User.objects.filter(
+            Q(is_active=False) | Q(role="doctor"),
             email__iexact=form.cleaned_data["email"],
-            is_active=False,
             awaiting_activation=True,
         ).first()
         if user:
-            sent, err = send_activation(user, request=request)
+            sent, err = send_activation(user, request=request, language=get_lang(request))
             if not sent:
                 messages.error(
                     request,
@@ -420,6 +502,9 @@ def resend_activation(request):
                 )
             if "console" in settings.EMAIL_BACKEND:
                 _attach_dev_activation_hint(request, user)
+            if user.role == "doctor" and request.user.pk == user.pk:
+                request.session["doctor_activation_sent"] = True
+                return redirect("doctor-onboarding")
         messages.info(
             request,
             "If activation is pending, check your inbox (or terminal in development) for an activation link.",
@@ -436,16 +521,21 @@ def activate(request, pk, token):
     user = get_object_or_404(User, pk=pk)
     login_route = "doctor-login" if user.role == "doctor" else "login"
     if user.is_active and not user.awaiting_activation:
-        if not user.email_verified:
-            user.email_verified = True
-            user.save(update_fields=["email_verified"])
         messages.info(request, "Your account is already activated. Please sign in.")
         return redirect(login_route)
-    if user.awaiting_activation and default_token_generator.check_token(user, token):
+    generator = _activation_token_generator(user)
+    if user.awaiting_activation and (
+        generator.check_token(user, token)
+        or (generator is not default_token_generator and default_token_generator.check_token(user, token))
+    ):
         user.is_active = True
         user.awaiting_activation = False
         user.email_verified = True
         user.save(update_fields=["is_active", "awaiting_activation", "email_verified"])
+        if user.role == "doctor" and request.user.pk == user.pk:
+            if needs_onboarding(user):
+                return redirect(onboarding_route(user))
+            return redirect("dashboard")
         messages.success(request, "Your account is activated. Please sign in.")
         return redirect(login_route)
     return render(
@@ -465,9 +555,31 @@ def activate(request, pk, token):
 # ---------------------------------------------------------------------------
 
 
+class BookingSignupForm(PatientSignupForm):
+    def __init__(self, *args, language, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("username", "gender", "date_of_birth", "terms"):
+            del self.fields[name]
+        self.order_fields(["full_name", "email", "phone", "password1", "password2"])
+        self.fields["password1"].strip = self.fields["password2"].strip = False
+        if language == "bn":
+            for name, label in zip(self.fields, (
+                "পুরো নাম", "ইমেইল", "ফোন নম্বর", "পাসওয়ার্ড", "পাসওয়ার্ড নিশ্চিত করুন",
+            )):
+                self.fields[name].label = label
+
+    def clean_phone(self):
+        return "+" + phone_digits(self.cleaned_data["phone"])
+
+
+@never_cache
 def patient_signup(request):
     """Dedicated patient registration with immediate sign-in readiness."""
-    form = PatientSignupForm(request.POST or None)
+    target = booking_next(request.POST.get("next", request.GET.get("next", "")))
+    if target and request.user.is_authenticated:
+        return redirect(target)
+    form = (BookingSignupForm(request.POST or None, language=get_lang(request))
+            if target else PatientSignupForm(request.POST or None))
     if request.method == "POST" and form.is_valid():
         try:
             user = form.save_patient()
@@ -476,15 +588,21 @@ def patient_signup(request):
                 None, "An account with this username or email already exists."
             )
         else:
+            if target:
+                auth_login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+                return redirect(target)
             messages.success(
                 request,
                 "Patient account created successfully! You can sign in now.",
             )
             return redirect("login")
+    if target:
+        return render(request, "registration/booking_signup.html", {"form": form, "next": target})
     return render(request, "registration/patient_signup.html", {"form": form})
 
 
 def doctor_signup(request):
+    from care.notifications import notify, notify_admins
     """Dedicated doctor registration creating user + pending Doctor profile."""
     form = DoctorSignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -496,6 +614,12 @@ def doctor_signup(request):
                 "A matching username, email, or BMDC registration number already exists.",
             )
         else:
+            values = {"event": "doctor_registered", "key": f"doctor-registered:{user.pk}", "reference": user.pk}
+            notify(user, **values)
+            notify_admins(**values)
+            values = {"event": "profile_submitted", "key": f"doctor-profile:{_doctor.pk}", "reference": _doctor.pk}
+            notify(user, **values)
+            notify_admins(**values)
             messages.success(
                 request,
                 "Doctor account and profile submitted! You can sign in once an administrator approves your profile.",
@@ -567,11 +691,11 @@ def phone_verify(request):
             ok, msg = verify_phone_otp(request.user, phone, code)
             (messages.success if ok else messages.error)(request, msg)
             if ok:
-                return redirect("phone-verify")
+                return redirect("doctor-onboarding" if needs_onboarding(request.user) else "phone-verify")
     return render(
         request,
         "registration/phone_verify.html",
-        {"sms_configured": sms_configured, "phone": phone},
+        {"sms_configured": sms_configured, "phone": phone, "doctor_onboarding": needs_onboarding(request.user)},
     )
 
 
@@ -652,18 +776,13 @@ class AdminCreateForm(forms.Form):
         return admin_user
 
 
-@login_required
+@admin_required("accounts.add_user")
+@transaction.atomic
 def create_admin(request):
-    if not (
-        request.user.is_active
-        and (request.user.is_superuser or (request.user.role == "admin" and request.user.is_staff))
-    ):
-        from django.core.exceptions import PermissionDenied
-
-        raise PermissionDenied
     form = AdminCreateForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         new_admin = form.save_admin()
+        record_admin_action(request.user, new_admin, "admin_created")
         messages.success(
             request, f"New Admin account '{new_admin.username}' created successfully."
         )

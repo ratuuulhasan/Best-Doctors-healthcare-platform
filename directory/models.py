@@ -34,7 +34,10 @@ class Named(models.Model):
         ordering = ["name"]
 
     def __str__(self):
-        return self.name_bn or self.name
+        from django.utils.translation import get_language
+
+        language = getattr(self, "_language", None) or get_language()
+        return (self.name_bn or self.name) if language.startswith("bn") else self.name
 
 
 class Division(Named):
@@ -72,7 +75,6 @@ HOSPITAL_CATEGORIES = [
     ("Specialized Hospital", "Specialized Hospital"),
     ("Diagnostic Center", "Diagnostic Center"),
     ("Clinic", "Clinic"),
-    ("Consultation Center", "Consultation Center"),
     ("Community Hospital", "Community Hospital"),
     ("Eye Hospital", "Eye Hospital"),
     ("Cardiac Hospital", "Cardiac Hospital"),
@@ -98,19 +100,6 @@ class Hospital(Named):
     verified = models.BooleanField(default=False)
     logo = models.ImageField(upload_to="hospitals/", blank=True)
     cover = models.ImageField(upload_to="hospitals/", blank=True)
-
-
-class FacilityDetail(models.Model):
-    support_service = models.CharField(max_length=12, blank=True, choices=[(s,s.title()) for s in ("surgery","emergency","cardiac")])
-    hospital = models.ForeignKey(Hospital, related_name="details", on_delete=models.CASCADE)
-    kind = models.CharField(max_length=12, choices=[(k, k.title()) for k in ("hours", "service", "gallery")])
-    title = models.CharField(max_length=180)
-    description = models.TextField(blank=True)
-    fee = models.PositiveIntegerField(null=True, blank=True)
-    image = models.ImageField(upload_to="facilities/gallery/", blank=True)
-
-    def __str__(self):
-        return self.title
 
 
 class Doctor(Named):
@@ -166,6 +155,9 @@ class Doctor(Named):
     review_name = models.CharField(max_length=200, blank=True)
     review_email = models.EmailField(blank=True)
     requested_plan = models.CharField(max_length=12, default="basic")
+    review_note = models.TextField(blank=True, help_text="Admin correction request or rejection reason.")
+    review_note_type = models.CharField(max_length=16, blank=True, choices=[("correction", "Correction requested"), ("rejection", "Rejection reason")])
+    review_note_updated = models.DateTimeField(null=True, blank=True)
     document = models.FileField(
         storage=private_storage, upload_to="verification/", blank=True
     )
@@ -176,18 +168,42 @@ class Doctor(Named):
 
     @classmethod
     def public(cls):
-        return cls.objects.filter(status="approved", active=True).select_related(
+        from billing.models import Subscription, WooDoctorOrder
+
+        # Basic and legacy listings are free. Paid onboarding listings need a current term.
+        granted = Subscription.active().filter(doctor_id=models.OuterRef("pk"))
+        paid_checkout = WooDoctorOrder.objects.filter(
+            request__doctor_id=models.OuterRef("pk"), requires_profile_review=True
+        )
+        paid_onboarding = models.Q(
+            requested_plan__in=("standard", "pro"), owner__onboarding_plan__code__in=("standard", "pro")
+        ) | models.Exists(paid_checkout)
+        return cls.objects.filter(status="approved", active=True).filter(
+            models.Q(owner__isnull=True) | models.Q(owner__is_active=True)
+        ).filter(
+            ~paid_onboarding | models.Exists(granted)
+        ).select_related(
             "specialty", "hospital", "location"
         )
 
     def get_absolute_url(self):
         return reverse("doctor", args=[self.slug])
 
+    def awaiting_woo_payment(self):
+        from billing.models import WooDoctorOrder
+
+        return bool(self.pk and WooDoctorOrder.objects.filter(
+            request__doctor_id=self.pk, request__subscription__isnull=True,
+            request__status="pending", requires_profile_review=True,
+        ).exclude(status="settled").exists())
+
+    def clean(self):
+        super().clean()
+        if self.status in ("pending", "approved") and self.awaiting_woo_payment():
+            raise ValidationError({"status": "The WooCommerce payment must be verified before review."})
+
 
 class Chamber(models.Model):
-    slot_minutes = models.PositiveSmallIntegerField(default=30, choices=[(n, str(n)) for n in (15, 30, 60)])
-    cutoff_minutes = models.PositiveSmallIntegerField(default=0)
-    daily_limit = models.PositiveSmallIntegerField(null=True, blank=True)
     doctor = models.ForeignKey(
         Doctor, related_name="chambers", on_delete=models.CASCADE
     )
@@ -195,6 +211,7 @@ class Chamber(models.Model):
         Hospital, on_delete=models.PROTECT, blank=True, null=True
     )
     name = models.CharField(max_length=200)
+    clinic_name = models.CharField(max_length=200, blank=True)
     address = models.TextField()
     phone = models.CharField(max_length=32, blank=True)
     fee = models.PositiveIntegerField(null=True, blank=True)
@@ -210,9 +227,58 @@ class Chamber(models.Model):
     def __str__(self):
         return self.name
 
+    def __str__(self):
+        from publishing.i18n import get_lang
+        from django.utils.translation import get_language
+
+        language = getattr(self, "_language", None) or get_language()
+        if language != "bn":
+            return self.name
+        return getattr(self, "name_bn", None) or self.name
+
+    def clean(self):
+        super().clean()
+        if self.doctor_id and self.active:
+            from django.db import transaction
+            from .chambers import validate_capacity
+
+            doctor = self.doctor
+            if transaction.get_connection().in_atomic_block:
+                doctor = Doctor.objects.select_for_update().get(pk=self.doctor_id)
+            try:
+                validate_capacity(doctor, self, self.active)
+            except ValidationError as error:
+                raise ValidationError({"active": error.messages}) from error
+
+    @property
+    def facility_name(self):
+        return self.clinic_name or (self.hospital.name if self.hospital_id else self.name)
+
+    @property
+    def effective_location(self):
+        return self.location or (self.hospital.location if self.hospital_id else None) or self.doctor.location
+
+    @property
+    def consultation_fee(self):
+        return self.fee if self.fee is not None else self.doctor.min_fee
+
     def available(self, when):
-        from .sessions import sessions_on
-        return any(opens <= when < closes for opens, closes in sessions_on(self, timezone.localdate(when)))
+        local = timezone.localtime(when)
+        if not self.active or any(closure.date == local.date() for closure in self.closures.all()):
+            return False
+        if any(row.date == local.date() for row in self.doctor.leave_dates.all()):
+            return False
+        day, clock = local.weekday(), local.time()
+        for slot in self.schedules.all():
+            if slot.opens < slot.closes:
+                if day == slot.weekday and slot.opens <= clock < slot.closes:
+                    return True
+            elif (day == slot.weekday and clock >= slot.opens) or (
+                (local - timedelta(days=1)).weekday() == slot.weekday
+                and clock < slot.closes
+            ):
+                return True
+        return False
 
     @property
     def open_now(self):
@@ -234,7 +300,6 @@ class Closure(models.Model):
 
 
 class Schedule(models.Model):
-    special_date = models.DateField(null=True, blank=True, help_text="Overrides weekly sessions on this date.")
     chamber = models.ForeignKey(
         Chamber, on_delete=models.CASCADE, related_name="schedules"
     )
@@ -252,42 +317,6 @@ class Schedule(models.Model):
                 condition=models.Q(weekday__lte=6), name="schedule_valid_day"
             ),
         ]
-
-
-class ProfileEntry(models.Model):
-    class Kind(models.TextChoices):
-        CONDITION = "condition", "Condition treated"
-        PROCEDURE = "procedure", "Procedure or service"
-        EXPERIENCE = "experience", "Experience"
-        CREDENTIAL = "credential", "Education, training or certification"
-        VIDEO = "video", "Professional video"
-        INSURANCE = "insurance", "Insurance or corporate arrangement"
-        FAQ = "faq", "Profile FAQ"
-
-    doctor = models.ForeignKey(Doctor, related_name="profile_entries", on_delete=models.CASCADE)
-    kind = models.CharField(max_length=16, choices=Kind.choices)
-    name = models.CharField(max_length=240)
-    name_bn = models.CharField(max_length=240, blank=True)
-    description = models.TextField(blank=True)
-    description_bn = models.TextField(blank=True)
-    year = models.PositiveSmallIntegerField(null=True, blank=True)
-    chamber = models.ForeignKey(Chamber, null=True, blank=True, on_delete=models.SET_NULL)
-    fee = models.PositiveIntegerField(null=True, blank=True)
-    url = models.URLField(blank=True)
-    published = models.BooleanField(default=False)
-
-    class Meta:
-        ordering = ("kind", "-year", "name", "pk")
-
-    def clean(self):
-        super().clean()
-        if self.chamber_id and self.chamber.doctor_id != self.doctor_id:
-            raise ValidationError({"chamber": "Select a chamber belonging to this doctor."})
-        if self.kind == self.Kind.VIDEO and not self.url:
-            raise ValidationError({"url": "Enter the professional video URL."})
-
-    def __str__(self):
-        return self.name
 
 
 class ProfileChange(models.Model):
@@ -344,12 +373,14 @@ class DoctorLeave(models.Model):
         constraints = [models.UniqueConstraint(fields=["doctor","date"],name="one_doctor_leave_date")]
 
 
-class DirectoryMetric(models.Model):
-    day = models.DateField()
-    kind = models.CharField(max_length=24)
-    entity_id = models.PositiveBigIntegerField()
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=["day", "kind", "entity_id"], name="unique_directory_metric")]
-
-    count = models.PositiveBigIntegerField(default=0)
+class DoctorProfileCompletion(models.Model):
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    doctor = models.OneToOneField(
+        Doctor, null=True, blank=True, on_delete=models.CASCADE, related_name="profile_completion"
+    )
+    details = models.JSONField(default=dict, blank=True)
+    bmdc_number = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    portrait = models.FileField(storage=private_storage, upload_to="profile-drafts/", blank=True)
+    certificate = models.FileField(storage=private_storage, upload_to="profile-drafts/", blank=True)
+    registration_certificate = models.FileField(storage=private_storage, upload_to="profile-drafts/", blank=True)
+    supporting_documents = models.FileField(storage=private_storage, upload_to="profile-drafts/", blank=True)

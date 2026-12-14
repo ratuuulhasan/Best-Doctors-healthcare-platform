@@ -17,12 +17,6 @@ from directory.models import Doctor, Chamber, Specialty, Schedule
 @skipUnless(connection.vendor == "postgresql","Uses PostgreSQL row locks and independent transactions")
 class ParallelBookings(TransactionTestCase):
     def test_one_doctor_two_chambers_one_start(self):
-        self.race(False)
-
-    def test_guest_competes_with_signed_in_patient(self):
-        self.race(True)
-
-    def race(self, mixed):
         staff = User.objects.create_superuser("operator","operator@example.invalid","test-secret")
         plan = PatientPlan.objects.create(label="Test",price_bdt=10,days=30)
         doctor = Doctor.objects.create(name="Test clinician",slug="qa-clinician",specialty=Specialty.objects.create(name="QA",slug="qa-specialty"),status="approved")
@@ -32,12 +26,9 @@ class ParallelBookings(TransactionTestCase):
             patient = User.objects.create_user(f"patient{i}",f"patient{i}@example.invalid")
             payment = submit_receipt(patient,plan,"Bank",f"TEST-{i}")
             reconcile_patient(payment.pk,staff,"settled",10)
-            chamber = Chamber.objects.create(doctor=doctor,name=f"Site {i}",address="Test")
+            chamber = Chamber.objects.create(doctor=doctor,name=f"Site {i}",address="Test",fee=100)
             Schedule.objects.create(chamber=chamber,weekday=start.weekday(),opens="09:00",closes="12:00")
             pairs.append((patient.pk,chamber.pk))
-        if mixed:
-            from billing.models import Plan
-            Plan.objects.update_or_create(code="basic", defaults={"public_booking": True})
         barrier = Barrier(2)
         def attempt(pair):
             close_old_connections()
@@ -45,12 +36,7 @@ class ParallelBookings(TransactionTestCase):
                 patient = User.objects.get(pk=pair[0])
                 chamber = Chamber.objects.get(pk=pair[1])
                 barrier.wait(timeout=10)
-                data = dict(chamber=chamber,start=start,name="Test",phone="01700000000",visit="New patient",consultation="In clinic")
-                if mixed and pair == pairs[0]:
-                    from care.services import reserve_slot
-                    reserve_slot(None, data, public_request=True)
-                else:
-                    reserve(patient, data)
+                reserve(patient,dict(chamber=chamber,start=start,name="Test",phone="01700000000",visit="New patient",consultation="In clinic"))
                 return True
             except ValidationError:
                 return False

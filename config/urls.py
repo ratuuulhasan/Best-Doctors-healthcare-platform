@@ -7,26 +7,25 @@ from django.http import HttpResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from accounts import views as accounts
+from accounts.onboarding import doctor_onboarding, join_doctor
 from care import views as care
-from care.feedback import helpful, visit_feedback, doctor_response
 from directory import views as directory
 from directory.chambers import chambers, leave
-from directory.private import document
-from directory.analytics import contact_click
-from directory.owner_entries import entries
-from directory.profile import compare
+from directory.private import document, profile_upload
+from directory.profile_completion import complete_profile, review_profile
 from directory.models import Doctor, Specialty, Hospital
 from publishing import views as publishing
-from publishing.promotions import follow_ad
 from publishing.models import Article
 from . import dashboard
+from . import doctor_admin, payment_admin
 from .api import router
 from .operations import operations
-from billing.views import review_request
-from publishing import support
-from billing import orders
-from care import public_booking, whatsapp
+from billing.views import doctor_checkout, review_request
+from billing.woocommerce import order_webhook
 from care.availability import slots
+from care import inbox
+from care.booking import book
+from care.payments import checkout as appointment_checkout
 from directory.claims import claim, decide
 from billing.catalog import cart, catalog, checkout
 from django.views.generic import RedirectView
@@ -73,32 +72,21 @@ from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from billing import patients
 
 urlpatterns = [
-    path("promotions/<int:pk>/visit/", follow_ad, name="ad-visit"),
     path("diseases/", conditions, name="disease-search"),
-    path("support/<slug:code>/", support.service, name="support-service"),
-    path("policies/<slug:kind>/", publishing.platform_policy, name="platform-policy"),
     path("language/<str:code>/", publishing.set_language, name="set-language"),
     path("api/v1/search/suggest/", suggest, name="search-suggest"),
     path("accounts/login/admin/", accounts.AdminLoginView.as_view(), name="admin-login"),
-    path("accounts/login/doctor/", accounts.RoleLoginView.as_view(template_name="registration/doctor_login.html"), name="doctor-login"),
+    path("accounts/login/doctor/", accounts.DoctorLoginView.as_view(), name="doctor-login"),
     path("api/v1/auth/token/", ObtainAuthToken.as_view(throttle_classes=[AnonRateThrottle, UserRateThrottle])),
     path("about/", TemplateView.as_view(template_name="about.html")),
     path("patient-support/", patients.support),
     path("plans/", patients.plans, name="patient-plans"),
-    path("payments/return/", patients.gateway_return, name="gateway-return"),
-    path("shop/pay/<slug:code>/", orders.buy_plan, name="buy-doctor-plan"),
-    path("billing/orders/<slug:reference>/", orders.checkout, name="commercial-checkout"),
-    path("payments/merchant/validated/", orders.callback, name="commercial-callback"),
     path("payments/initiate/", patients.initiate_gateway, name="gateway-initiate"),
     path("payments/callback/<str:provider>/", patients.gateway_callback, name="gateway-callback"),
     path("operations/reports/", reports),
     path("operations/patient-payments/<int:pk>/", patients.payment_review),
     path("operations/billing-requests/<int:pk>/", review_request),
     path("chambers/<int:pk>/slots/", slots),
-    path("notifications/whatsapp/", whatsapp.webhook, name="whatsapp-webhook"),
-    path("chambers/<int:pk>/calendar/", public_booking.calendar, name="public-calendar"),
-    path("doctor/<str:slug>/request/", public_booking.request_visit, name="public-booking"),
-    path("booking/status/<uuid:reference>/", public_booking.status, name="public-booking-status"),
     path("dashboard/photo-review/<int:pk>/", dashboard.photo_review),
     path("হাসপাতাল/", RedirectView.as_view(url="/hospitals/", permanent=True)),
     path("home/", RedirectView.as_view(url="/", permanent=True)),
@@ -120,28 +108,44 @@ urlpatterns = [
     ),
     path("doctor/<str:slug>/claim/", claim),
     path("dashboard/claims/<int:pk>/<slug:decision>/", decide),
+    path("notifications/", inbox.inbox, name="notification-inbox"),
+    path("notifications/read/", inbox.mark_read, name="notification-read-all"),
+    path("notifications/<int:pk>/read/", inbox.mark_read, name="notification-read"),
+    path("notifications/preferences/", inbox.preferences, name="notification-preferences"),
+    path("operations/notifications/", inbox.admin_inbox, name="notification-admin"),
+    path("operations/notifications/<int:pk>/read/", inbox.admin_read, name="notification-admin-read"),
+    path("operations/notifications/preferences/<int:pk>/", inbox.admin_preferences, name="notification-admin-preferences"),
+    path("operations/notifications/templates/", inbox.templates, name="notification-templates"),
     path("operations/", operations),
+    path("operations/doctors/", doctor_admin.doctors, name="admin-doctors"),
+    path("operations/doctors/registrations/", doctor_admin.doctor_registrations, name="admin-doctor-registrations"),
+    path("operations/doctors/<int:pk>/", doctor_admin.doctor_detail, name="admin-doctor-detail"),
+    path("operations/doctors/<int:pk>/edit/", doctor_admin.edit_doctor, name="admin-doctor-edit"),
+    path("operations/doctors/<int:pk>/plan/", doctor_admin.change_doctor_plan, name="admin-doctor-plan"),
+    path("operations/doctor-accounts/<int:pk>/", doctor_admin.doctor_account, name="admin-doctor-account"),
+    path("operations/doctor-accounts/<int:pk>/<slug:action>/", doctor_admin.doctor_account_action, name="admin-doctor-account-action"),
+    path("operations/payments/", payment_admin.payments, name="admin-payments"),
+    path("operations/payments/patients/", payment_admin.patient_payments, name="admin-patient-payments"),
+    path("operations/payments/doctors/", payment_admin.doctor_payments_list, name="admin-doctor-payments"),
+    path("operations/payments/settings/", payment_admin.payment_settings, name="admin-payment-settings"),
+    path("operations/patient-payments/<int:pk>/<slug:decision>/", payment_admin.verify_patient_payment, name="admin-patient-payment-verify"),
+    path("operations/doctor-payments/<int:pk>/<slug:decision>/", payment_admin.verify_doctor_payment, name="admin-doctor-payment-verify"),
+    path("operations/activity/", payment_admin.activity, name="admin-activity"),
     path("operations/<slug:resource>/", operations, name="ops-list"),
     path("operations/<slug:resource>/new/", operations, {"new": True}),
     path("operations/<slug:resource>/<int:pk>/", operations),
     path("dashboard/subscription/", manage_subscription),
     path("", directory.home, name="home"),
-    path("doctors/", directory.home),
-    path("doctor/<str:slug>/contact/<str:channel>/", contact_click, name="doctor-contact"),
-    path("doctor/<str:slug>/contact/<str:channel>/<int:chamber_pk>/", contact_click, name="chamber-contact"),
-    path("doctors/compare/", compare, name="compare-doctors"),
+    path("doctors/", directory.home, name="doctors"),
     path("doctor-registration/", directory.apply, name="apply"),
     path("doctor/<str:slug>/", directory.detail, name="doctor"),
-    path("doctor/<str:slug>/book/", care.book),
+    path("doctor/<str:slug>/book/", book, name="book-appointment"),
     path("doctor/<str:slug>/review/", care.review),
     path("doctor/<str:slug>/favorite/", care.favorite),
     path("reviews/<int:pk>/report/", care.report),
-    path("reviews/<int:pk>/response/", doctor_response, name="doctor-review-response"),
-    path("reviews/<int:pk>/helpful/", helpful, name="review-helpful"),
-    path("booking/status/<uuid:reference>/feedback/", visit_feedback, name="guest-visit-feedback"),
-    path("visits/<int:pk>/feedback/", visit_feedback, name="visit-feedback"),
-    path("appointments/<int:pk>/<str:state>/", care.transition),
+    path("appointments/<int:pk>/payment/", appointment_checkout, name="appointment-checkout"),
     path("appointments/<int:pk>/session/", care.consultation_session, name="consultation-session"),
+    path("appointments/<int:pk>/<str:state>/", care.transition),
     path("locations/options/", directory.locations),
     path("contact/", publishing.contact, name="contact"),
     path("newsletter/", publishing.newsletter),
@@ -155,6 +159,14 @@ urlpatterns = [
     path("accounts/register/", RedirectView.as_view(pattern_name="patient-signup"), name="register"),
     path("accounts/register/patient/", accounts.patient_signup, name="patient-signup"),
     path("accounts/register/doctor/", accounts.doctor_signup, name="doctor-signup"),
+    path("accounts/join/doctor/", join_doctor, name="doctor-join"),
+    path("dashboard/onboarding/", doctor_onboarding, name="doctor-onboarding"),
+    path("dashboard/complete-profile/", complete_profile, name="doctor-profile-completion"),
+    path("dashboard/complete-profile/<slug:step>/", complete_profile, name="doctor-profile-step"),
+    path("dashboard/profile-review/<int:pk>/", review_profile, name="doctor-profile-review"),
+    path("dashboard/profile-upload/<int:pk>/<slug:field>/", profile_upload, name="doctor-profile-upload"),
+    path("dashboard/doctor-checkout/", doctor_checkout, name="doctor-checkout"),
+    path("payments/woocommerce/webhook/", order_webhook, name="woocommerce-webhook"),
     path("accounts/password-reset/", auth_views.PasswordResetView.as_view(), name="password-reset"),
     path("accounts/profile/", accounts.profile),
     path("accounts/phone/verify/", accounts.phone_verify, name="phone-verify"),
@@ -167,12 +179,10 @@ urlpatterns = [
     path("dashboard/doctors/add/", dashboard.add_doctor, name="admin-add-doctor"),
     path("dashboard/doctors/<int:pk>/delete/", dashboard.delete_doctor, name="admin-delete-doctor"),
     path("dashboard/profile/", directory.edit),
-    path("dashboard/leave/", leave),
-    path("dashboard/profile/entries/", entries, name="owner-entries"),
-    path("dashboard/profile/entries/<int:pk>/", entries, name="owner-entry"),
+    path("dashboard/leave/", leave, name="leave"),
     path("dashboard/chambers/", chambers, name="chambers"),
-    path("dashboard/chambers/<int:pk>/", chambers),
-    path("dashboard/moderate/<int:pk>/<str:action>/", dashboard.moderate),
+    path("dashboard/chambers/<int:pk>/", chambers, name="edit-chamber"),
+    path("dashboard/moderate/<int:pk>/<str:action>/", dashboard.moderate, name="admin-doctor-moderate"),
     path("dashboard/document/<int:pk>/", document, name="document"),
     path("api/v1/", include(router.urls)),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
@@ -193,7 +203,7 @@ for kind in ("specialties", "hospitals", "blog", "services", "faq", "pages"):
         directory.browse if kind in ("specialties", "hospitals") else publishing.content
     )
     urlpatterns += [
-        path(kind + "/", view, {"kind": kind}),
+        path(kind + "/", view, {"kind": kind}, name="hospitals" if kind == "hospitals" else None),
         path(kind + "/<str:slug>/", view, {"kind": kind}),
     ]
 if settings.DEBUG:

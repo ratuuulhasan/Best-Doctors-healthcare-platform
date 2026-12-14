@@ -1,6 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · BEST DOCTORS{% endblock %}
-{% block body %}{% if commercial_orders %}<section class="wrap section"><h2>{% if lang == 'bn' %}বিল ও পেমেন্ট{% else %}Invoices and payments{% endif %}</h2>{% for invoice in commercial_orders %}<p><a href="{% url 'commercial-checkout' invoice.reference %}">{{ invoice.description }} · ৳{{ invoice.amount }}</a> · {{ invoice.get_status_display }}</p>{% endfor %}</section>{% endif %}{% if doctor_metrics %}<section class="wrap section"><h2>{% if lang == 'bn' %}প্রোফাইলের কার্যকলাপ{% else %}Profile activity{% endif %}</h2>{% for m in doctor_metrics %}<span class="pill">{{ m.kind|title }} · {{ m.total }}</span>{% endfor %}</section>{% endif %}
+{% load appointment_copy admin_copy %}
+{% block title %}{{ ui.dashboard }} · BEST DOCTORS{% endblock %}
+{% block body %}
+{% if has_doctor_checkout %}
+<div class="wrap"><a class="btn btn-outline" href="{% url 'doctor-checkout' %}">{% if lang == "bn" %}ডাক্তার প্ল্যানের পেমেন্ট{% else %}Doctor Plan Checkout{% endif %}</a></div>
+{% endif %}
 
 <!-- Dashboard header — different for free vs premium patient -->
 {% if user.role == "patient" %}
@@ -8,21 +12,21 @@
   <div class="wrap">
     <div class="line">
       <div>
-        <h1>{% if patient_tier == 'premium' %}⭐ Premium Dashboard{% else %}My Dashboard{% endif %}</h1>
+        <h1>{% if patient_tier == 'premium' %}⭐ {% if lang == 'bn' %}প্রিমিয়াম ড্যাশবোর্ড{% else %}Premium Dashboard{% endif %}{% else %}{% if lang == 'bn' %}আমার ড্যাশবোর্ড{% else %}My Dashboard{% endif %}{% endif %}</h1>
         <p>{{ user.get_full_name|default:user.username }} ·
           {% if patient_tier == 'premium' %}
-          <span class="premium-badge">⭐ Premium Member</span>
-          {% if active_membership %}until {{ active_membership.expires|date }}{% endif %}
+          <span class="premium-badge">⭐ {% if lang == 'bn' %}প্রিমিয়াম সদস্য{% else %}Premium Member{% endif %}</span>
+          {% if active_membership %}{% if lang == 'bn' %}মেয়াদ{% else %}until{% endif %} {{ active_membership.expires|date }}{% endif %}
           {% else %}
-          <span class="pill badge-free">Free Member</span>
+          <span class="pill badge-free">{% if lang == 'bn' %}বিনামূল্যের সদস্য{% else %}Free Member{% endif %}</span>
           {% endif %}
-          · <a href="/accounts/profile/" style="color:rgba(255,255,255,.8)">My Account</a>
-          · <a href="/accounts/phone/verify/" style="color:rgba(255,255,255,.8)">{% if user.phone_verified %}Phone Verified ✓{% else %}Verify Phone{% endif %}</a>
-          · <a href="/accounts/password_change/" style="color:rgba(255,255,255,.8)">Change Password</a>
+          · <a href="/accounts/profile/" style="color:rgba(255,255,255,.8)">{% if lang == 'bn' %}আমার অ্যাকাউন্ট{% else %}My Account{% endif %}</a>
+          · <a href="/accounts/phone/verify/" style="color:rgba(255,255,255,.8)">{% if user.phone_verified %}{% if lang == 'bn' %}ফোন যাচাইকৃত ✓{% else %}Phone Verified ✓{% endif %}{% else %}{% if lang == 'bn' %}ফোন যাচাই করুন{% else %}Verify Phone{% endif %}{% endif %}</a>
+          · <a href="/accounts/password_change/" style="color:rgba(255,255,255,.8)">{% if lang == 'bn' %}পাসওয়ার্ড বদলান{% else %}Change Password{% endif %}</a>
         </p>
       </div>
       <form action="/accounts/logout/" method="post">{% csrf_token %}
-        <button class="btn btn-outline" style="color:white;border-color:rgba(255,255,255,.4)">Log out</button>
+        <button class="btn btn-outline" style="color:white;border-color:rgba(255,255,255,.4)">{% if lang == 'bn' %}লগ আউট{% else %}Log out{% endif %}</button>
       </form>
     </div>
   </div>
@@ -32,14 +36,14 @@
   <div class="wrap">
     <div class="line">
       <div>
-        <h1>Dashboard</h1>
-        <p>{{ user.get_full_name|default:user.username }} · <span class="pill">{{ user.role|title }}</span>
-        · <a href="/accounts/profile/" style="color:rgba(255,255,255,.8)">My Account</a>
-        · <a href="/accounts/password_change/" style="color:rgba(255,255,255,.8)">Change Password</a>
+        <h1>{% if doctor_next_step %}{% if lang == 'bn' %}ডাক্তারের ড্যাশবোর্ড{% else %}Doctor Dashboard{% endif %}{% else %}{{ ui.dashboard }}{% endif %}</h1>
+        <p>{{ user.get_full_name|default:user.username }} · <span class="pill">{{ user.role|title|ops_label:lang }}</span>
+        · <a href="/accounts/profile/" style="color:rgba(255,255,255,.8)">{% if lang == 'bn' %}আমার অ্যাকাউন্ট{% else %}My Account{% endif %}</a>
+        · <a href="/accounts/password_change/" style="color:rgba(255,255,255,.8)">{% if lang == 'bn' %}পাসওয়ার্ড বদলান{% else %}Change Password{% endif %}</a>
         </p>
       </div>
       <form action="/accounts/logout/" method="post">{% csrf_token %}
-        <button class="btn btn-outline" style="color:white;border-color:rgba(255,255,255,.4)">Log out</button>
+        <button class="btn btn-outline" style="color:white;border-color:rgba(255,255,255,.4)">{% if lang == 'bn' %}লগ আউট{% else %}Log out{% endif %}</button>
       </form>
     </div>
   </div>
@@ -47,189 +51,65 @@
 {% endif %}
 
 <div class="wrap section">
-
-  <!-- ===== ADMIN/STAFF SECTION ===== -->
-  {% if stats %}
-  <div class="panel">
-    <div class="line">
-      <h2>Operations &amp; Analytics</h2>
-      <div>
-        {% if perms.billing.view_paymenttransaction and perms.care.view_appointment %}
-        <a class="btn btn-outline btn-sm" href="/operations/reports/">Reports by date</a>
-        {% endif %}
-        {% if perms.directory.add_doctor %}
-        <a class="btn btn-primary btn-sm" href="/dashboard/doctors/add/">+ Add New Doctor</a>
-        {% endif %}
-        <a class="btn btn-outline btn-sm" href="/operations/">Manage Operations</a>
-        <a class="btn btn-outline btn-sm" href="/dashboard/create-admin/">Create New Admin</a>
-
-      </div>
-    </div>
-    <div class="stats-grid">
-      {% for k,v in stats.items %}
-      <div class="stat-tile"><strong>{{ v }}</strong><span>{{ k }}</span></div>
-      {% endfor %}
-    </div>
-
-    <!-- Part 1: Add New Doctor -->
-    {% if perms.directory.add_doctor %}
-    <div class="panel" style="margin-top:1.25rem;margin-bottom:1rem;border-left:4px solid #0f766e">
-      <div class="line">
-        <div>
-          <h3 style="margin:0">Part 1 · Add New Doctor</h3>
-          <p class="muted" style="margin:.25rem 0 0;font-size:.9rem">Add a verified doctor directly with login credentials, specialty, hospital, and chamber.</p>
-        </div>
-        <a class="btn btn-primary btn-sm" href="/dashboard/doctors/add/">+ Add New Doctor</a>
-      </div>
-    </div>
-    {% endif %}
-
-    <!-- Part 2: Pending Doctor Applications (Accept / Reject) -->
-    <div class="panel" style="margin-bottom:1rem;border-left:4px solid #d97706">
-      <h3 style="margin-top:0">Part 2 · Pending Doctor Applications (Accept / Reject)</h3>
-      {% if applications %}
-      {% for d in applications %}
-      <div class="panel" style="margin-bottom:.6rem">
-        <div class="line">
-          <div>
-            <strong><a href="/admin/directory/doctor/{{ d.pk }}/change/">{{ d }}{% if d.name_bn and d.name != d.name_bn %} ({{ d.name }}){% endif %}</a></strong>
-            <div class="muted" style="font-size:.85rem">
-              {{ d.specialty }}{% if d.degrees %} · {{ d.degrees }}{% endif %}{% if d.registration_id %} · BMDC: {{ d.registration_id }}{% endif %}{% if d.review_email %} · {{ d.review_email }}{% endif %}{% if d.phone %} · {{ d.phone }}{% endif %}
-            </div>
-          </div>
-          {% if perms.directory.change_doctor %}
-          <form method="post" style="display:flex;gap:.4rem">{% csrf_token %}
-            <button class="btn btn-primary btn-sm" formaction="moderate/{{ d.pk }}/approve/">Accept / Approve</button>
-            <button class="btn btn-outline btn-sm" formaction="moderate/{{ d.pk }}/reject/">Reject</button>
-          </form>
-          {% endif %}
-        </div>
-      </div>
-      {% endfor %}
+  {% if doctor_next_step %}
+  <section class="panel">
+    <h2>{% if lang == 'bn' %}পরবর্তী ধাপ{% else %}Next step{% endif %}</h2>
+    <p>{% if lang == 'bn' %}আপনার অ্যাকাউন্ট তৈরি হয়েছে। প্রোফাইল পর্যালোচনা ও অনুমোদনের পর ডিরেক্টরিতে দেখা যাবে।{% else %}Your account is ready. Your profile will appear in the directory after review and approval.{% endif %}</p>
+    <a class="btn btn-primary" href="{% url doctor_next_step %}">
+      {% if doctor_next_step == 'doctor-profile-completion' %}
+        {% if lang == 'bn' %}প্রোফাইল পূরণ করুন{% else %}Complete Your Profile{% endif %}
       {% else %}
-      <p class="muted" style="margin:0">No pending doctor applications at the moment.</p>
+        {% if lang == 'bn' %}আপনার প্ল্যান বেছে নিন{% else %}Choose Your Plan{% endif %}
       {% endif %}
-    </div>
-
-    <!-- Part 3: Existing Doctors (Manage & Delete Old Doctors) -->
-    <div class="panel" style="margin-bottom:1rem;border-left:4px solid #2563eb">
-      <h3 style="margin-top:0">Part 3 · Existing Doctors (Manage &amp; Delete)</h3>
-      {% if managed_doctors %}
-      {% for d in managed_doctors %}
-      <div class="panel" style="margin-bottom:.6rem">
-        <div class="line">
-          <div>
-            <strong>{{ d }}{% if d.name_bn and d.name != d.name_bn %} ({{ d.name }}){% endif %}</strong>
-            <span class="badge" style="margin-left:.4rem">{{ d.get_status_display }}</span>
-            <div class="muted" style="font-size:.85rem">
-              {{ d.specialty }}{% if d.hospital %} · {{ d.hospital.name }}{% endif %}{% if d.registration_id %} · BMDC: {{ d.registration_id }}{% endif %}{% if d.owner %} · @{{ d.owner.username }}{% endif %}
-            </div>
-          </div>
-          <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-            {% if d.status == "approved" %}
-            <a class="btn btn-outline btn-sm" href="{{ d.get_absolute_url }}">View Profile</a>
-            {% endif %}
-            {% if perms.directory.change_doctor %}
-            <form method="post" style="display:inline">{% csrf_token %}
-              {% if d.status == "approved" %}
-              <button class="btn btn-outline btn-sm" formaction="moderate/{{ d.pk }}/suspend/">Suspend</button>
-              {% else %}
-              <button class="btn btn-primary btn-sm" formaction="moderate/{{ d.pk }}/reactivate/">Reactivate</button>
-              {% endif %}
-            </form>
-            {% endif %}
-            {% if perms.directory.delete_doctor %}
-            <form method="post" action="/dashboard/doctors/{{ d.pk }}/delete/" style="display:inline" onsubmit="return confirm('Delete doctor {{ d.name|escapejs }} permanently?')">{% csrf_token %}
-              <button type="submit" class="btn btn-outline btn-sm" style="color:#dc2626;border-color:#dc2626">Delete</button>
-            </form>
-            {% endif %}
-          </div>
-        </div>
-      </div>
-      {% endfor %}
-      {% else %}
-      <p class="muted" style="margin:0">No existing doctors found.</p>
-      {% endif %}
-    </div>
-
-    {% if pending_payments %}
-    <h3>Pending Patient Payment Receipts</h3>
-    {% for p in pending_payments %}
-    <div class="panel" style="margin-bottom:.5rem">
-      <div class="line">
-        <span style="font-size:.9rem">#{{ p.pk }} · {{ p.patient.username }} · {{ p.plan }} · {{ p.provider }} · {{ p.reference }} · ৳{{ p.amount }}</span>
-        <a class="btn btn-primary btn-sm" href="/operations/patient-payments/{{ p.pk }}/">Verify &amp; Settle</a>
-      </div>
-    </div>
-    {% endfor %}
-    {% endif %}
-
-    {% for c in changes %}
-    <details class="panel" style="margin-bottom:.6rem">
-      <summary style="cursor:pointer;font-weight:700">Proposed Profile Changes · {{ c.doctor }}</summary>
-      {% if c.photo %}<p><a href="/dashboard/photo-review/{{ c.pk }}/">Review proposed portrait</a></p>{% endif %}
-      <dl class="info-list">{% for key,value in c.changes.items %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
-      <form method="post">{% csrf_token %}
-        <button class="btn btn-primary btn-sm" formaction="moderate/{{ c.pk }}/accept-change/">Accept</button>
-        <button class="btn btn-outline btn-sm" formaction="moderate/{{ c.pk }}/decline-change/">Decline</button>
-      </form>
-    </details>
-    {% endfor %}
-
-    {% if claims %}
-    <h3>Ownership Claims</h3>
-    {% for c in claims %}
-    <div class="panel" style="margin-bottom:.6rem">
-      <h4>{{ c.doctor }}</h4>
-      <p>{{ c.applicant.email }} · {{ c.registration_number }}</p>
-      <p style="font-size:.88rem">{{ c.evidence }}</p>
-      <form method="post">{% csrf_token %}
-        <button class="btn btn-primary btn-sm" formaction="claims/{{ c.pk }}/approve/">Approve</button>
-        <button class="btn btn-outline btn-sm" formaction="claims/{{ c.pk }}/reject/">Reject</button>
-      </form>
-    </div>
-    {% endfor %}
-    {% endif %}
-  </div>
-  {% endif %}
-
+    </a>
+  </section>
+  {% else %}
   <!-- ===== DOCTOR WORKSPACE ===== -->
   {% if doctor %}
   <div class="panel">
     <div class="line">
-      <h2>🏥 Doctor Workspace · {{ doctor }}</h2>
-      <span class="pill {% if doctor.status == 'approved' %}badge-verified{% else %}badge-pending{% endif %}">{{ doctor.status|title }}</span>
+      <h2>🏥 {% if lang == 'bn' %}ডাক্তারের ড্যাশবোর্ড{% else %}Doctor Workspace{% endif %} · {{ doctor }}</h2>
+      <span class="pill {% if doctor.status == 'approved' %}badge-verified{% else %}badge-pending{% endif %}">
+        {% if doctor_application_payment_pending %}{% if lang == "bn" %}পেমেন্টের অপেক্ষায়{% else %}Awaiting payment{% endif %}
+        {% else %}{{ doctor.status|ops_label:lang }}{% endif %}
+      </span>
     </div>
     <p style="font-size:.88rem;color:var(--ink-soft)">
-      {{ doctor.views }} profile views
-      · Plan: <strong>{% for sub in subscriptions %}{{ sub.plan }} (until {{ sub.expires|date }}){% empty %}Basic (Free){% endfor %}</strong>
+      {% if lang == 'bn' %}প্রোফাইল দেখা হয়েছে{% else %}profile views{% endif %} {{ doctor.views }}
+      · {% if lang == 'bn' %}প্ল্যান{% else %}Plan{% endif %}:
+      <strong>{% for sub in subscriptions %}{{ sub.plan.label|ops_label:lang }} ({% if lang == 'bn' %}মেয়াদ{% else %}until{% endif %} {{ sub.expires|date }}){% empty %}
+        {% if doctor_application_payment_pending or doctor.status == "pending" and user.onboarding_plan %}
+          {% if lang == "bn" %}নির্বাচিত: {{ user.onboarding_plan.label_bn|default:user.onboarding_plan.label }}{% else %}Selected: {{ user.onboarding_plan.label }}{% endif %}
+        {% elif lang == 'bn' %}বেসিক (বিনামূল্যে){% else %}Basic (Free){% endif %}
+      {% endfor %}</strong>
     </p>
     {% if doctor.status == 'approved' %}
     <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.8rem">
-      <a class="btn btn-primary btn-sm" href="/dashboard/profile/">Edit Profile</a><a class="btn btn-outline btn-sm" href="{% url 'owner-entries' %}">{% if lang == 'bn' %}যোগ্যতা, সেবা ও ভিডিও{% else %}Credentials, services &amp; videos{% endif %}</a>
-      <a class="btn btn-primary btn-sm" href="/dashboard/chambers/">Chambers &amp; Schedules</a>
-      <a class="btn btn-outline btn-sm" href="/dashboard/leave/">Leave Dates</a>
-      <a class="btn btn-outline btn-sm" href="{{ doctor.get_absolute_url }}">View Public Profile</a>
+      <a class="btn btn-primary btn-sm" href="/dashboard/profile/">{% if lang == 'bn' %}প্রোফাইল সম্পাদনা{% else %}Edit Profile{% endif %}</a>
+      <a class="btn btn-primary btn-sm" href="/dashboard/chambers/">{% if lang == 'bn' %}চেম্বার ও সময়সূচি{% else %}Chambers &amp; Schedules{% endif %}</a>
+      <a class="btn btn-outline btn-sm" href="/dashboard/leave/">{% if lang == 'bn' %}ছুটির দিন{% else %}Leave Dates{% endif %}</a>
+      <a class="btn btn-outline btn-sm" href="{{ doctor.get_absolute_url }}">{% if lang == 'bn' %}সবার জন্য প্রোফাইল দেখুন{% else %}View Public Profile{% endif %}</a>
     </div>
 
     {% if consultation_sessions %}
-    <h3 style="margin-top:1.4rem">💬 Active Online Consultation Sessions</h3>
+    <h3 style="margin-top:1.4rem">💬 {% if lang == 'bn' %}সক্রিয় অনলাইন পরামর্শ সেশন{% else %}Active Online Consultation Sessions{% endif %}</h3>
     {% for sess in consultation_sessions %}
     <div style="display:flex;align-items:center;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--border)">
       <div>
-        <strong>{{ sess.appointment.name }}</strong>
+        <strong>{{ sess.appointment.patient.get_full_name|default:sess.appointment.patient.username }}</strong>
         · <span class="pill">{{ sess.get_method_display }}</span>
         · {{ sess.appointment.start }}
       </div>
-      <a class="btn btn-primary btn-sm" href="/appointments/{{ sess.appointment.pk }}/session/">Start Session</a>
+      <a class="btn btn-primary btn-sm" href="/appointments/{{ sess.appointment.pk }}/session/">{% if lang == 'bn' %}সেশন শুরু করুন{% else %}Start Session{% endif %}</a>
     </div>
     {% endfor %}
     {% endif %}
 
     {% elif doctor.status == 'pending' %}
-    <div class="alert alert-warn" style="margin-top:.8rem">Your doctor profile is pending review by our team. We'll notify you once it's approved.</div>
+    {% if doctor_review_note %}<div class="alert alert-warn" style="margin-top:.8rem"><strong>{% if doctor_review_note_type == "correction" %}{% if lang == "bn" %}à¦¸à¦‚à¦¶à§‹à¦§à¦¨ à¦ªà§à¦°à§Ÿà§‹à¦œà¦¨{% else %}Corrections requested{% endif %}{% else %}{% if lang == "bn" %}à¦ªà¦°à§à¦¯à¦¾à¦²à§‹à¦šà¦¨à¦¾à¦° à¦¨à§‹à¦Ÿ{% else %}Review note{% endif %}{% endif %}</strong><p>{{ doctor_review_note|linebreaksbr }}</p></div>{% endif %}
+    <div class="alert alert-warn" style="margin-top:.8rem">{% if lang == 'bn' %}আপনার ডাক্তারের প্রোফাইল পর্যালোচনার অপেক্ষায় আছে। অনুমোদন হলে আপনাকে জানানো হবে।{% else %}Your doctor profile is pending review by our team. We'll notify you once it's approved.{% endif %}</div>
     {% elif doctor.status == 'suspended' %}
-    <div class="alert alert-danger" style="margin-top:.8rem">⚠️ Your account has been suspended. Please contact support for assistance.</div>
+    <div class="alert alert-danger" style="margin-top:.8rem">{% if lang == 'bn' %}⚠️ আপনার অ্যাকাউন্ট স্থগিত করা হয়েছে। সহায়তার জন্য যোগাযোগ করুন।{% else %}⚠️ Your account has been suspended. Please contact support for assistance.{% endif %}</div>
     {% endif %}
   </div>
   {% endif %}
@@ -239,29 +119,29 @@
   <div class="{% if patient_tier == 'premium' %}membership-premium{% else %}membership-free{% endif %}">
     <div class="line">
       <div>
-        <h2>{% if patient_tier == 'premium' %}⭐ Premium Membership{% else %}Free Membership{% endif %}</h2>
+        <h2>{% if patient_tier == 'premium' %}⭐ {% if lang == 'bn' %}প্রিমিয়াম সদস্যতা{% else %}Premium Membership{% endif %}{% else %}{% if lang == 'bn' %}বিনামূল্যের সদস্যতা{% else %}Free Membership{% endif %}{% endif %}</h2>
         {% if patient_tier == 'premium' and active_membership %}
-        <p>Plan: <strong>{{ active_membership.payment.plan }}</strong> · Active until <strong>{{ active_membership.expires|date }}</strong></p>
+        <p>{% if lang == 'bn' %}প্ল্যান{% else %}Plan{% endif %}: <strong>{{ active_membership.payment.plan }}</strong> · {% if lang == 'bn' %}মেয়াদ শেষ{% else %}Active until{% endif %} <strong>{{ active_membership.expires|date }}</strong></p>
         {% else %}
-        <p>Upgrade to unlock appointment booking, chamber schedules, and WhatsApp contact.</p>
+        <p>{% if lang == 'bn' %}চেম্বারের পূর্ণ সময়সূচি ও হোয়াটসঅ্যাপ যোগাযোগের জন্য প্ল্যান নিন।{% else %}Upgrade for full chamber schedules and WhatsApp contact.{% endif %}</p>
         {% endif %}
       </div>
       <div class="upgrade-cta">
         {% if patient_tier == 'premium' %}
-        <a href="/plans/" class="btn btn-gold btn-sm">Renew / Manage</a>
+        <a href="/plans/" class="btn btn-gold btn-sm">{% if lang == 'bn' %}নবায়ন / পরিচালনা{% else %}Renew / Manage{% endif %}</a>
         {% else %}
-        <a href="/plans/" class="btn btn-gold">⭐ Upgrade to Premium</a>
+        <a href="/plans/" class="btn btn-gold">⭐ {% if lang == 'bn' %}প্রিমিয়াম প্ল্যানে যান{% else %}Upgrade to Premium{% endif %}</a>
         {% endif %}
-        {% if 'support' in rights %}<a href="/patient-support/" class="btn btn-outline btn-sm" style="margin-top:.4rem;display:block">Premium Support</a>{% endif %}
+        {% if 'support' in rights %}<a href="/patient-support/" class="btn btn-outline btn-sm" style="margin-top:.4rem;display:block">{% if lang == 'bn' %}প্রিমিয়াম সহায়তা{% else %}Premium Support{% endif %}</a>{% endif %}
       </div>
     </div>
 
     {% if patient_payments %}
-    <h3 style="margin-top:1rem">Recent Payments</h3>
+    <h3 style="margin-top:1rem">{% if lang == 'bn' %}সাম্প্রতিক পেমেন্ট{% else %}Recent Payments{% endif %}</h3>
     {% for p in patient_payments %}
     <div style="font-size:.88rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
       {{ p.created|date }} · {{ p.plan }} · {{ p.provider }} · {{ p.reference }} · ৳{{ p.amount }} ·
-      <span class="pill {% if p.status == 'settled' %}badge-verified{% elif p.status == 'pending' %}badge-pending{% else %}badge-free{% endif %}">{{ p.status|title }}</span>
+      <span class="pill {% if p.status == 'settled' %}badge-verified{% elif p.status == 'pending' %}badge-pending{% else %}badge-free{% endif %}">{{ p.status|ops_label:lang }}</span>
     </div>
     {% endfor %}
     {% endif %}
@@ -270,101 +150,112 @@
 
   <!-- ===== UPCOMING APPOINTMENTS ===== -->
   <div class="panel" style="margin-top:1.2rem">
-    <h2>Upcoming Appointments</h2>
+    <h2>{{ "Upcoming appointments"|appointment_label:lang }}</h2>
     {% for a in upcoming %}
     <div style="display:flex;align-items:flex-start;gap:.8rem;padding:.8rem 0;border-bottom:1px solid var(--border)">
       <div style="flex:1">
-        <strong>Dr. {{ a.chamber.doctor }}</strong> · {{ a.chamber }}
-        <p style="font-size:.85rem;margin:.2rem 0">{{ a.start }} · {{ a.consultation }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|title }}</span>{% if a.priority %} · <span class="pill pill-gold">Priority</span>{% endif %}</p>
+        <strong>{% if doctor.pk == a.chamber.doctor_id %}{{ a.name }}{% else %}{{ a.chamber.doctor }}{% endif %}</strong> · {{ a.chamber }} · #{{ a.pk }}
+        <p style="font-size:.85rem;margin:.2rem 0">{{ a.start }} · {{ a.consultation|appointment_label:lang }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>{% if a.priority %} · <span class="pill pill-gold">{% if lang == "bn" %}অগ্রাধিকার{% else %}Priority{% endif %}</span>{% endif %}</p>
+        {% if a.payment and a.patient_id == user.pk %}<a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}
       </div>
       {% if a.status == 'pending' or a.status == 'confirmed' %}
       <form method="post">{% csrf_token %}
-        <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/cancelled/">Cancel</button>
+        <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/cancelled/">{{ "Cancel"|appointment_label:lang }}</button>
       </form>
       {% endif %}
     </div>
     {% empty %}
-    <p style="color:var(--ink-soft)">No upcoming appointments. <a href="/doctors/">Find a doctor</a></p>
+    <p style="color:var(--ink-soft)">{{ "No upcoming appointments."|appointment_label:lang }} <a href="/doctors/">{{ "Find a doctor"|appointment_label:lang }}</a></p>
     {% endfor %}
   </div>
 
   <!-- ===== APPOINTMENT HISTORY ===== -->
-  {% if 'history' in rights or doctor %}
+  {% if user.role == "patient" or doctor %}
   <div class="panel">
-    <h2>Appointment History</h2>
+    <h2>{{ "Appointment history"|appointment_label:lang }}</h2>
     {% for a in appointments %}
     <details style="margin-bottom:.5rem;border-bottom:1px solid var(--border);padding-bottom:.5rem">
       <summary style="cursor:pointer;font-size:.9rem">
-        {{ a.start }} · <strong>{{ a.chamber.doctor }}</strong> · {{ a.chamber }} ·
-        <span class="pill {% if a.status == 'completed' %}badge-verified{% elif a.status == 'cancelled' or a.status == 'rejected' %}badge-free{% else %}badge-pending{% endif %}">{{ a.status|title }}</span>
+        {{ a.start }} · <strong>{% if doctor.pk == a.chamber.doctor_id %}{{ a.name }}{% else %}{{ a.chamber.doctor }}{% endif %}</strong> · {{ a.chamber }} ·
+        <span class="pill {% if a.status == 'completed' %}badge-verified{% elif a.status == 'cancelled' or a.status == 'rejected' %}badge-free{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>
         {% if a.fee != None %} · ৳{{ a.fee }}{% endif %}
       </summary>
       <div style="margin-top:.4rem;font-size:.88rem">
-        {{ a.name }} · {{ a.phone }} · {{ a.consultation }} · {{ a.visit }}
-        {% if a.status == 'completed' and a.patient_id == user.pk %}<a href="{% url 'visit-feedback' a.pk %}">{% if lang == 'bn' %}রিভিউ ও জরিপ{% else %}Review and visit survey{% endif %}</a>{% endif %}
+        #{{ a.pk }} · {{ a.name }} · {{ a.phone }}{% if a.email %} · {{ a.email }}{% endif %}{% if a.age != None %} · {{ a.age }}{% endif %}{% if a.gender %} · {{ a.gender }}{% endif %} · {{ a.consultation|appointment_label:lang }} · {{ a.visit|appointment_label:lang }} · {{ a.chamber.name }}{% if a.chamber.clinic_name %} · {{ a.chamber.clinic_name }}{% elif a.chamber.hospital %} · {{ a.chamber.hospital }}{% endif %} · {{ a.start|date:"DATETIME_FORMAT" }} · ৳{{ a.fee }}
+        {% if a.payment %}
+          <p>{{ "Payment status"|appointment_label:lang }} · {{ a.payment.status|appointment_label:lang }}{% if a.patient_id == user.pk %} · <a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}</p>
+        {% endif %}
         {% if a.message %}<p>{{ a.message }}</p>{% endif %}
+        {% if "history" in rights %}
+          <ul>{% for entry in a.history.all %}
+            <li>{{ entry.created|date:"DATETIME_FORMAT" }} · {{ entry.status|appointment_label:lang }}</li>
+          {% endfor %}</ul>
+        {% endif %}
         {% if doctor.pk == a.chamber.doctor_id %}
         <form method="post" style="margin-top:.4rem">{% csrf_token %}
           {% if a.status == 'pending' %}
-          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/rejected/">Reject</button>
-          <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/confirmed/">Confirm</button>
+          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/rejected/">{{ "Reject"|appointment_label:lang }}</button>
+          {% if not a.payment %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/confirmed/">{{ "Confirm"|appointment_label:lang }}</button>{% endif %}
           {% elif a.status == 'confirmed' %}
-          <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/completed/">Complete</button>
-          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/no_show/">No Show</button>
+          <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/completed/">{{ "Complete"|appointment_label:lang }}</button>
+          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/no_show/">{{ "No show"|appointment_label:lang }}</button>
           {% endif %}
         </form>
+        {% if a.status == 'confirmed' or a.status == 'pending' and not a.payment %}
         <form action="/appointments/{{ a.pk }}/rescheduled/" method="post" style="margin-top:.4rem">{% csrf_token %}
           <input type="datetime-local" name="start" required>
-          <button class="btn btn-outline btn-sm">Reschedule</button>
+          <button class="btn btn-outline btn-sm">{{ "Reschedule"|appointment_label:lang }}</button>
         </form>
+        {% endif %}
         {% endif %}
       </div>
     </details>
     {% empty %}
-    <p style="color:var(--ink-soft)">No appointment history yet.</p>
+    <p style="color:var(--ink-soft)">{{ "No appointment history yet."|appointment_label:lang }}</p>
     {% endfor %}
   </div>
   {% endif %}
 
   <!-- ===== FAVORITES ===== -->
   <div class="panel">
-    <h2>❤ Saved Doctors</h2>
+    <h2>❤ {% if lang == 'bn' %}সংরক্ষিত ডাক্তার{% else %}Saved Doctors{% endif %}</h2>
     <div class="tiles" style="margin-top:.5rem">
       {% for f in favorites %}
       <a href="{{ f.doctor.get_absolute_url }}">
         <strong>{{ f.doctor }}</strong>
-        <small>{{ f.doctor.specialty }}</small>
+        <small>{% if lang == 'bn' %}{{ f.doctor.specialty.name_bn|default:f.doctor.specialty.name }}{% else %}{{ f.doctor.specialty.name }}{% endif %}</small>
       </a>
       {% empty %}
-      <p style="color:var(--ink-soft)">No saved doctors yet. <a href="/doctors/">Browse doctors</a></p>
+      <p style="color:var(--ink-soft)">{% if lang == 'bn' %}এখনও কোনো ডাক্তার সংরক্ষণ করা হয়নি। <a href="/doctors/">ডাক্তার দেখুন</a>{% else %}No saved doctors yet. <a href="/doctors/">Browse doctors</a>{% endif %}</p>
       {% endfor %}
     </div>
   </div>
 
   <!-- ===== REVIEWS ===== -->
   <div class="panel">
-    <h2>My Reviews</h2>
+    <h2>{% if lang == 'bn' %}আমার রিভিউ{% else %}My Reviews{% endif %}</h2>
     {% for r in reviews %}
     <div style="font-size:.9rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
       ⭐ {{ r.rating }}/5 · {{ r.doctor }} · {{ r.body|truncatechars:120 }}
     </div>
     {% empty %}
-    <p style="color:var(--ink-soft)">No reviews yet.</p>
+    <p style="color:var(--ink-soft)">{% if lang == 'bn' %}এখনও কোনো রিভিউ নেই।{% else %}No reviews yet.{% endif %}</p>
     {% endfor %}
   </div>
 
   <!-- ===== NOTIFICATIONS ===== -->
   <div class="panel">
-    <h2>🔔 Notifications</h2>
+    <h2><a href="{% url 'notification-inbox' %}">{% if lang == "bn" %}বিজ্ঞপ্তি{% else %}Notifications{% endif %}</a></h2>
     {% for n in notifications %}
     <div style="font-size:.88rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
-      <small style="color:var(--ink-soft)">{{ n.created|timesince }} ago</small><br>
-      {{ n.message }}
+      <small style="color:var(--ink-soft)">{{ n.created|timesince }} {% if lang == 'bn' %}আগে{% else %}ago{% endif %}</small><br>
+      {% if lang == "bn" %}{{ n.message_bn|default:n.message }}{% else %}{{ n.message }}{% endif %}
     </div>
     {% empty %}
-    <p style="color:var(--ink-soft)">No notifications.</p>
+    <p style="color:var(--ink-soft)">{% if lang == 'bn' %}কোনো বিজ্ঞপ্তি নেই।{% else %}No notifications.{% endif %}</p>
     {% endfor %}
   </div>
 
+  {% endif %}
 </div>
 {% endblock %}

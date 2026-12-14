@@ -1,0 +1,126 @@
+{% load static directory_tags %}
+<section class="home-hero{% if show_home_results %} home-hero--search{% endif %}">
+  <div class="wrap home-hero-layout">
+    <div class="home-hero-copy">
+      <h1>{{ ui.hero_title_1 }} <span>{{ ui.hero_title_2 }}</span></h1>
+      {% if not show_home_results %}
+        <p>{% if lang == 'bn' %}বাংলাদেশজুড়ে ডাক্তার, বিশেষজ্ঞ ও হাসপাতাল খুঁজুন।{% else %}Find doctors, specialists, and hospitals across Bangladesh.{% endif %}</p>
+      {% endif %}
+      <form class="hero-search home-search" method="get" action="{% url 'home' %}#results" role="search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" name="q" maxlength="150" value="{{ request.GET.q }}" autocomplete="off" required
+          placeholder="{% if lang == 'bn' %}ডাক্তার, লক্ষণ বা হাসপাতাল{% else %}Doctor, symptom, or hospital{% endif %}"
+          aria-label="{% if lang == 'bn' %}ডাক্তার, লক্ষণ বা হাসপাতাল খুঁজুন{% else %}Search for a doctor, symptom, or hospital{% endif %}">
+        <button type="submit">{{ ui.search }}</button>
+      </form>
+      <a class="home-symptom-link" href="{% url 'disease-search' %}">
+        {% if lang == 'bn' %}লক্ষণ দিয়ে খুঁজুন{% else %}Search by symptom{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+    {% if not show_home_results %}
+      <img class="home-hero-photo" src="{% static 'images/home-consultation.webp' %}"
+        width="1080" height="810" alt="" fetchpriority="high">
+    {% endif %}
+  </div>
+</section>
+
+{% if show_home_results %}
+<section class="wrap home-section home-results" id="results" aria-labelledby="home-results-title">
+  {% if urgent %}
+    <p class="alert alert-warn" role="alert">
+      {% if lang == 'bn' %}তীব্র বুকে ব্যথা বা শ্বাসকষ্ট হলে অবিলম্বে নিকটস্থ জরুরি বিভাগে যান।{% else %}For severe chest pain or difficulty breathing, go to the emergency department immediately.{% endif %}
+    </p>
+  {% endif %}
+  <div class="line home-section-heading">
+    <h2 id="home-results-title">{% if lang == 'bn' %}অনুসন্ধানের ফলাফল{% else %}Search results{% endif %} <small>({{ page.paginator.count }})</small></h2>
+    <a href="/doctors/?{{ request.GET.urlencode }}#results">{% if lang == 'bn' %}আরও ফিল্টার{% else %}More filters{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  </div>
+  {% if request.GET.q %}
+    <p class="home-results-note">{% if lang == 'bn' %}এই পরামর্শ বিশেষজ্ঞ খুঁজতে সাহায্য করে। এটি রোগ নির্ণয় নয়।{% else %}These suggestions help you find specialists. They are not a diagnosis.{% endif %}</p>
+  {% endif %}
+  {% include "directory/suggested_departments.html" %}
+  {% if suggested_specialties %}
+    <div class="tags directory-suggestions">
+      {% for specialty in suggested_specialties %}
+        <a class="pill" href="/doctors/?q={{ request.GET.q|urlencode }}&amp;specialty={{ specialty.pk }}#results">{{ specialty|directory_name:lang }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if page %}
+    <div class="cards">
+      {% for d in page %}
+        {% include "directory/card.html" %}
+      {% endfor %}
+    </div>
+    <div class="home-results-pagination">{% include "pagination.html" %}</div>
+  {% else %}
+    <p>{% if lang == 'bn' %}কোনো ডাক্তার পাওয়া যায়নি।{% else %}No matching doctors found.{% endif %}
+      <a href="{% url 'home' %}">{{ ui.reset }}</a>
+    </p>
+  {% endif %}
+</section>
+{% else %}
+<section class="wrap home-section home-facilities" aria-labelledby="home-facilities-title">
+  <h2 id="home-facilities-title" class="home-section-heading">{% if lang == 'bn' %}স্বাস্থ্যসেবা ও সুবিধাসমূহ{% else %}Healthcare Facilities &amp; Services{% endif %}</h2>
+  <div class="cards home-facilities-grid">
+    <article class="panel facility-card">
+      <div class="facility-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></div>
+      <h3>{% if lang == 'bn' %}বিশেষজ্ঞ ডাক্তার খুঁজুন{% else %}Find Specialist Doctors{% endif %}</h3>
+      <p>{% if lang == 'bn' %}যোগ্যতা, অভিজ্ঞতা ও বিশেষজ্ঞতা অনুযায়ী যাচাইকৃত ডাক্তার খুঁজুন।{% else %}Search verified specialists by qualification, experience, and medical field.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="/doctors/">{% if lang == 'bn' %}ডাক্তার দেখুন{% else %}Browse Doctors{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="panel facility-card">
+      <div class="facility-icon"><i class="bi bi-calendar-check" aria-hidden="true"></i></div>
+      <h3>{% if lang == 'bn' %}অনলাইন ডাক্তার অ্যাপয়েন্টমেন্ট{% else %}Online Doctor Appointment{% endif %}</h3>
+      <p>{% if lang == 'bn' %}আপনার সুবিধামতো তারিখ ও সময়ে সরাসরি অনলাইনে অ্যাপয়েন্টমেন্ট বুক করুন।{% else %}Book confirmed appointments online at your preferred date and time slot.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="/doctors/">{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট নিন{% else %}Book Now{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="panel facility-card">
+      <div class="facility-icon"><i class="bi bi-hospital" aria-hidden="true"></i></div>
+      <h3>{% if lang == 'bn' %}হাসপাতাল ও ক্লিনিক সেবা{% else %}Hospital and Clinic Services{% endif %}</h3>
+      <p>{% if lang == 'bn' %}দেশজুড়ে অনুমোদিত হাসপাতাল ও ক্লিনিকের চেম্বার তথ্য দেখুন।{% else %}Explore affiliated hospitals, clinics, and active doctor chambers.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="/hospitals/">{% if lang == 'bn' %}হাসপাতাল দেখুন{% else %}View Hospitals{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="panel facility-card">
+      <div class="facility-icon"><i class="bi bi-chat-square-heart" aria-hidden="true"></i></div>
+      <h3>{% if lang == 'bn' %}ডাক্তার পরামর্শ{% else %}Doctor Consultation{% endif %}</h3>
+      <p>{% if lang == 'bn' %}স্বাস্থ্য সমস্যা ও লক্ষণ অনুযায়ী সঠিক বিশেষজ্ঞের পরামর্শ নিন।{% else %}Get matched with the right specialist based on your health problem or symptoms.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="{% url 'disease-search' %}">{% if lang == 'bn' %}লক্ষণ দিয়ে খুঁজুন{% else %}Find Consultation{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="panel facility-card">
+      <div class="facility-icon"><i class="bi bi-heart-pulse" aria-hidden="true"></i></div>
+      <h3>{% if lang == 'bn' %}বিশেষজ্ঞ চিকিৎসা সেবা{% else %}Specialist Care{% endif %}</h3>
+      <p>{% if lang == 'bn' %}হৃদরোগ, চর্মরোগ, ইএনটি, শিশু ও অন্যান্য বিশেষজ্ঞ চিকিৎসা বিভাগ দেখুন।{% else %}Access dedicated care across Cardiology, ENT, Dermatology, Pediatrics, and more.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="/specialties/">{% if lang == 'bn' %}বিশেষজ্ঞতা দেখুন{% else %}Explore Specialties{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="panel facility-card">
+      <div class="facility-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></div>
+      <h3>{% if lang == 'bn' %}সহজ অ্যাপয়েন্টমেন্ট বুকিং{% else %}Easy Appointment Booking{% endif %}</h3>
+      <p>{% if lang == 'bn' %}রিয়েল-টাইম সময়সূচি দেখে দ্রুত ও নিরাপদ পেমেন্টের মাধ্যমে বুকিং সম্পন্ন করুন।{% else %}View real-time chamber schedules and complete booking with secure checkout.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="/doctors/">{% if lang == 'bn' %}বুকিং শুরু করুন{% else %}Start Booking{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="panel facility-card">
+      <div class="facility-icon"><i class="bi bi-building" aria-hidden="true"></i></div>
+      <h3>{% if lang == 'bn' %}হাসপাতাল তথ্য{% else %}Hospital Information{% endif %}</h3>
+      <p>{% if lang == 'bn' %}হাসপাতালের ঠিকানা, বিভাগ ও সংযুক্ত বিশেষজ্ঞ ডাক্তারদের তালিকা জানুন।{% else %}Find hospital locations, departments, and associated specialist doctors.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="/hospitals/">{% if lang == 'bn' %}তথ্য দেখুন{% else %}Hospital Directory{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+    <article class="panel facility-card">
+      <div class="facility-icon"><i class="bi bi-clipboard2-pulse" aria-hidden="true"></i></div>
+      <h3>{% if lang == 'bn' %}রোগীর অ্যাপয়েন্টমেন্ট সেবা{% else %}Patient Appointment Services{% endif %}</h3>
+      <p>{% if lang == 'bn' %}আপনার নির্ধারিত অ্যাপয়েন্টমেন্ট, সময়সূচি ও পেমেন্টের অবস্থা পরিচালনা করুন।{% else %}Manage your scheduled appointments, visit details, and payment status.{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="/appointments/">{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট দেখুন{% else %}My Appointments{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </article>
+  </div>
+</section>
+<style>
+.home-facilities-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.facility-card { display: flex; flex-direction: column; gap: .6rem; padding: 1.25rem; }
+.facility-icon { width: 2.5rem; height: 2.5rem; border-radius: .65rem; background: var(--teal-light); color: var(--teal-dark); display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+.facility-card h3 { font-size: 1.02rem; margin: 0; }
+.facility-card p { font-size: .9rem; color: var(--ink-soft); margin: 0; flex: 1; }
+.facility-card .btn { align-self: flex-start; margin-top: .25rem; }
+@media (max-width: 960px) { .home-facilities-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .home-facilities-grid { grid-template-columns: 1fr; } }
+</style>
+{% endif %}

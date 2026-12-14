@@ -4,9 +4,15 @@ from django.contrib.auth.decorators import user_passes_test
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.forms import modelform_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import override
+from accounts.rbac import is_admin
+from directory.moderation import finish_review
+from publishing.i18n import get_lang
+from publishing.templatetags.admin_copy import ops_label
 
 # Explicit field lists keep passwords, private files and gateway settlement out of generic forms.
 RESOURCES = {
@@ -63,13 +69,13 @@ RESOURCES = {
     "areas": ("directory.Area", ["name", "name_bn", "slug", "upazila"]),
     "chambers": (
         "directory.Chamber",
-        ["doctor", "name", "hospital", "address", "fee", "phone", "active", "whatsapp", "whatsapp_access"],
+        ["doctor", "name", "clinic_name", "hospital", "address", "location", "area", "map_url", "fee", "phone", "active", "whatsapp", "whatsapp_access"],
     ),
     "schedules": ("directory.Schedule", ["chamber", "weekday", "opens", "closes"]),
     "closures": ("directory.Closure", ["chamber", "date"]),
     "doctor-leave": ("directory.DoctorLeave", ["doctor", "date"]),
     "ownership-claims": ("directory.OwnershipClaim", []),
-    "notifications": ("care.Notification", []),
+    "notifications": ("care.Notification", ["user", "message"]),
     "reviews": ("care.Review", ["approved", "reported"]),
     "content": (
         "publishing.Article",
@@ -91,7 +97,10 @@ RESOURCES = {
     "categories": ("publishing.Category", ["name", "name_bn", "slug"]),
     "contacts": ("publishing.Contact", []),
     "subscribers": ("publishing.Subscriber", ["active"]),
-    "plans": ("billing.Plan", ["code", "label", "monthly_bdt", "yearly_bdt", "recommended", "chamber_limit", "public_booking", "direct_contact", "enhanced_profile"]),
+    "plans": ("billing.Plan", [
+        "code", "label", "label_bn", "monthly_bdt", "monthly_usd", "display_currency",
+        "term_months", "chamber_limit", "benefits_en", "benefits_bn",
+    ]),
     "billing-requests": ("billing.PlanRequest", []),
     "payments": ("billing.Payment", []),
     "subscriptions": ("billing.Subscription", []),
@@ -107,7 +116,8 @@ def allowed(user, model, action):
     return user.has_perm(f"{model._meta.app_label}.{action}_{model._meta.model_name}")
 
 
-@user_passes_test(lambda u: u.is_active and u.is_staff)
+@user_passes_test(is_admin)
+@transaction.atomic
 def operations(request, resource=None, pk=None, new=False):
     if resource is None:
         keys = [
@@ -130,15 +140,8 @@ def operations(request, resource=None, pk=None, new=False):
     )
     if pk is None and not new:
         rows = model.objects.order_by("-pk")
-        term = request.GET.get("q","").strip()[:120]
-        if term:
-            from django.db.models import Q
-            fields_to_search = {"name", "name_bn", "label", "title", "subject", "username", "status", "code"}
-            predicate = Q(pk=int(term)) if term.isascii() and term.isdigit() and len(term) <= 9 else Q(pk__isnull=True)
-            for field in model._meta.fields:
-                if field.name in fields_to_search:
-                    predicate |= Q(**{field.name+"__icontains":term})
-            rows = rows.filter(predicate)
+        if resource == "accounts" and request.GET.get("role") == "patient":
+            rows = rows.filter(role="patient")
         page = Paginator(rows, 30).get_page(
             request.GET.get("page")
         )
@@ -149,12 +152,16 @@ def operations(request, resource=None, pk=None, new=False):
         )
     if new and not can_add:
         raise PermissionDenied
-    obj = None if new else get_object_or_404(model, pk=pk)
+    rows = model.objects.select_for_update() if resource == "doctors" and request.method == "POST" else model.objects
+    obj = None if new else get_object_or_404(rows, pk=pk)
+    if resource == "chambers" and obj:
+        fields = [field for field in fields if field != "doctor"]
+    old_doctor_status = obj.status if resource == "doctors" else None
     can_edit = fields and (can_add if new else allowed(request.user, model, "change"))
     if resource == "accounts" and obj.role == "patient" and request.user.has_perm("accounts.manage_patient_accounts"):
         can_edit = True
     if resource == "accounts" and (
-        obj.is_staff or obj.is_superuser or obj.awaiting_activation
+        obj.role == "admin" or obj.is_staff or obj.is_superuser or obj.awaiting_activation
     ):
         can_edit = False
     if not can_edit:
@@ -163,6 +170,7 @@ def operations(request, resource=None, pk=None, new=False):
         names = {
             "accounts": ["username", "email", "role", "is_active"],
             "doctors": ["name", "name_bn", "status", "verified", "active", "specialty"],
+            "appointments": ["id", "patient", "chamber", "start", "name", "phone", "email", "age", "gender", "consultation", "visit", "message", "fee", "status"],
         }.get(resource, [f.name for f in model._meta.fields])
         values = [
             (model._meta.get_field(name).verbose_name, getattr(obj, name))
@@ -171,7 +179,9 @@ def operations(request, resource=None, pk=None, new=False):
         return render(
             request,
             "operations.html",
-            {"resource": resource, "values": values, "record": obj},
+            {"resource": resource, "values": values, "record": obj,
+             "appointment_payment": getattr(obj, "payment", None) if resource == "appointments" else None,
+             "appointment_payment_history": obj.payment.history.all() if resource == "appointments" and hasattr(obj, "payment") else []},
         )
     # Build the form; patch boolean fields to be non-required so an
     # unchecked checkbox (absent POST key / empty string) saves as False.
@@ -195,6 +205,15 @@ def operations(request, resource=None, pk=None, new=False):
 
     class _PatchedForm(BaseFormClass):
         def full_clean(self):
+            if resource == "plans" and self.is_bound:
+                omitted = {
+                    field: getattr(self.instance, field)
+                    for field in ("label_bn", "display_currency", "term_months")
+                    if field not in self.data
+                }
+                if omitted:
+                    self.data = self.data.copy()
+                    self.data.update(omitted)
             # For char fields not supplied in POST, restore from instance
             if self.instance and self.instance.pk and self.data:
                 _data = self.data.copy()
@@ -213,9 +232,26 @@ def operations(request, resource=None, pk=None, new=False):
     form = _PatchedForm(
         request.POST or None, request.FILES or None, instance=obj
     )
-    if form.is_valid():
-        obj = form.save()
-        LogEntry.objects.create(
+    lang = get_lang(request)
+    with override(lang):
+        for field in form.fields.values():
+            field.label = ops_label(str(field.label), lang)
+        valid = form.is_valid()
+    if valid:
+        if (resource == "doctors" and hasattr(obj, "profile_completion")
+                and {"status", "verified", "active"}.intersection(form.changed_data)
+                and not is_admin(request.user)):
+            raise PermissionDenied
+        if resource == "notifications" and new:
+            from care.notifications import notify
+            obj = notify(form.cleaned_data["user"], form.cleaned_data["message"])
+        else:
+            obj = form.save()
+        if resource == "doctors" and hasattr(obj, "profile_completion") and (
+            obj.status != old_doctor_status and obj.status in ("approved", "rejected")
+        ):
+            finish_review(obj, request.user)
+        entry = LogEntry.objects.create(
             user=request.user,
             content_type=ContentType.objects.get_for_model(model),
             object_id=str(obj.pk),
@@ -223,9 +259,9 @@ def operations(request, resource=None, pk=None, new=False):
             action_flag=ADDITION if new else CHANGE,
             change_message=", ".join(form.changed_data),
         )
+        if resource == "accounts":
+            from care.notifications import notify_admins
+            notify_admins("account_activity", key=f"admin-log:{entry.pk}", reference=entry.pk)
         return redirect("ops-list", resource)
-    return render(
-        request,
-        "form.html",
-        {"form": form, "heading": resource.replace("-", " ").title()},
-    )
+    with override(lang):
+        return render(request, "admin_workspace/operation_form.html", {"form": form, "resource": resource})

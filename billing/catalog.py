@@ -5,12 +5,7 @@ from directory.models import Doctor
 
 
 def catalog(request):
-    from .gateways import SSLCommerzGateway
-    from .models import Subscription
-    current = set(Subscription.active().filter(doctor__owner=request.user).values_list("plan__code", flat=True)) if request.user.is_authenticated else set()
-    return render(request, "plans.html", {"plans": Plan.objects.order_by("pk"), "current_plans":current,
-                  "online_checkout":SSLCommerzGateway().is_configured() and request.user.is_authenticated
-                       and Doctor.public().filter(owner=request.user).exists()})
+    return render(request, "plans.html", {"plans": Plan.objects.order_by("pk")})
 
 
 def cart(request):

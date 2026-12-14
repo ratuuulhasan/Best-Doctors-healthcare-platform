@@ -13,6 +13,7 @@ class FormRateLimit:
         "/accounts/signup/": (10, 900),
         "/accounts/register/patient/": (10, 900),
         "/accounts/register/doctor/": (10, 900),
+        "/accounts/join/doctor/": (10, 900),
         "/accounts/password_reset/": (10, 900),
         "/accounts/password-reset/": (10, 900),
         "/accounts/phone/verify/": (15, 300),
@@ -26,10 +27,6 @@ class FormRateLimit:
 
     def __call__(self, request):
         limit = self.limits.get(request.path)
-        if request.path.startswith("/doctor/") and request.path.endswith("/request/"):
-            limit = (10, 900)
-        if request.path.startswith("/support/"):
-            limit = (10, 900)
         if request.method == "POST" and limit:
             maximum, window = limit
             key = f"public-form:{request.path}:{request.META.get('REMOTE_ADDR', '')}"

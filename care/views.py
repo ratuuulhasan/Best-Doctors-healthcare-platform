@@ -1,24 +1,28 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django import forms
 from billing.patients import features
-from .services import reserve, submit_review, eligible_visits, update_booking
+from .services import submit_review, eligible_visits, update_booking
 from .notifications import notify as alert
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from directory.models import Doctor
-from .forms import BookingForm, ReviewForm
+from .forms import ReviewForm
 from .models import Appointment, Favorite, Review, Notification
 
 
 def appointment_directory(request):
     doctors = (
         Doctor.public()
-        .filter(chambers__active=True, chambers__schedules__isnull=False)
+        .filter(
+            Q(chambers__fee__isnull=False) | Q(min_fee__isnull=False),
+            chambers__active=True, chambers__schedules__isnull=False,
+        )
         .exclude(consultation_types=[])
         .distinct()
     )
@@ -26,30 +30,9 @@ def appointment_directory(request):
 
 
 @login_required
-def book(request, slug):
-    doctor = get_object_or_404(Doctor.public(), slug=slug)
-    if "booking" not in features(request.user):
-        raise PermissionDenied
-    form = BookingForm(request.POST or None, doctor=doctor)
-    if form.is_valid():
-        try:
-            reserve(request.user, form.cleaned_data)
-        except ValidationError as exc:
-            form.add_error(None, exc)
-        else:
-            return redirect("dashboard")
-    return render(
-        request,
-        "form.html",
-        {"form": form, "heading": f"Request an appointment · {doctor}"},
-    )
-
-
-@login_required
 def review(request, slug):
     doctor = get_object_or_404(Doctor.public(), slug=slug)
-    from publishing.i18n import get_lang
-    form = ReviewForm(request.POST or None, lang=get_lang(request))
+    form = ReviewForm(request.POST or None)
     visits = eligible_visits(request.user, doctor)
     if not visits.exists():
         raise PermissionDenied("A completed, unreviewed appointment is required.")
@@ -112,7 +95,8 @@ def consultation_session(request, pk):
     )
     is_patient = appointment.patient_id == request.user.pk
     is_doctor = appointment.chamber.doctor.owner_id == request.user.pk
-    if not (is_patient or is_doctor or request.user.is_staff):
+    from accounts.rbac import is_admin
+    if not (is_patient or is_doctor or (is_admin(request.user) and request.user.has_perm("care.view_consultationsession"))):
         raise PermissionDenied
     if appointment.status not in ("confirmed", "completed"):
         messages.error(request, "Online consultation is available once the appointment is confirmed.")

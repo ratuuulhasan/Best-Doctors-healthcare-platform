@@ -1,4 +1,0 @@
-<form method="post" action="{% url 'public-booking' doctor.slug %}" class="visit-form">{% csrf_token %}{{ form.non_field_errors }}
-{% for field in form %}<div class="visit-field">{{ field.label_tag }} {{ field }} {{ field.errors }}</div>
-{% if field.name == 'start' %}<section id="calendar" aria-live="polite"></section>{% endif %}{% endfor %}
-<p><a href="{% url 'platform-policy' 'privacy' %}" target="_blank" rel="noopener noreferrer">{% if lang == 'bn' %}গোপনীয়তার তথ্য{% else %}Privacy information{% endif %}</a></p><button class="btn btn-primary">{% if lang == 'bn' %}অ্যাপয়েন্টমেন্টের অনুরোধ পাঠান{% else %}Send appointment request{% endif %}</button></form>

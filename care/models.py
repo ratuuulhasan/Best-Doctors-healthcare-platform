@@ -6,12 +6,8 @@ from directory.models import Chamber, Doctor
 
 class Appointment(models.Model):
     patient = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
-    reference = models.UUIDField(null=True, blank=True, unique=True, editable=False)
-    consent_at = models.DateTimeField(null=True, blank=True)
-    email = models.EmailField(blank=True)
     chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT)
     start = models.DateTimeField()
-    duration_minutes = models.PositiveSmallIntegerField(default=30)
     priority = models.BooleanField(default=False)
     reminder_sent = models.BooleanField(default=False)
     consultation = models.CharField(max_length=30)
@@ -21,8 +17,12 @@ class Appointment(models.Model):
     )
     name = models.CharField(max_length=150)
     phone = models.CharField(max_length=32)
+    email = models.EmailField(blank=True)
+    age = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(120)])
+    gender = models.CharField(max_length=24, blank=True, choices=[(x, x) for x in ("Female", "Male", "Other", "Prefer not to say")])
     message = models.TextField(blank=True)
     fee = models.PositiveIntegerField(null=True)
+    guest_access_hash = models.CharField(max_length=64, null=True, blank=True, unique=True)
     status = models.CharField(
         max_length=15,
         choices=[
@@ -30,6 +30,9 @@ class Appointment(models.Model):
         ],
         default="pending",
     )
+
+    def __str__(self):
+        return f"#{self.pk} · {self.chamber} · {self.start:%Y-%m-%d}"
 
     class Meta:
         constraints = [
@@ -41,10 +44,35 @@ class Appointment(models.Model):
         ]
 
 
-class BookingDelivery(models.Model):
-    appointment = models.OneToOneField(Appointment, on_delete=models.CASCADE)
-    provider_id = models.CharField(max_length=255, null=True, unique=True, blank=True)
-    state = models.CharField(max_length=20, default="pending")
+class AppointmentPayment(models.Model):
+    appointment = models.OneToOneField(Appointment, on_delete=models.PROTECT, related_name="payment")
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default="BDT")
+    hold_until = models.DateTimeField(db_index=True)
+    order_id = models.PositiveBigIntegerField(null=True, blank=True, unique=True)
+    product_id = models.PositiveBigIntegerField(null=True, blank=True)
+    payment_url = models.URLField(max_length=2048, blank=True)
+    transaction_id = models.CharField(max_length=120, null=True, blank=True, unique=True)
+    method = models.CharField(max_length=80, blank=True)
+    status = models.CharField(max_length=20, default="pending")
+    paid_at = models.DateTimeField(null=True, blank=True)
+    received_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    received_currency = models.CharField(max_length=3, blank=True)
+
+
+class AppointmentPaymentHistory(models.Model):
+    payment = models.ForeignKey(AppointmentPayment, on_delete=models.PROTECT, related_name="history")
+    status = models.CharField(max_length=24)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=3, blank=True)
+    transaction_id = models.CharField(max_length=120, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created", "pk"]
+        constraints = [models.UniqueConstraint(
+            fields=["payment", "status", "transaction_id"], name="one_appointment_payment_snapshot",
+        )]
 
 
 class AppointmentStatusHistory(models.Model):
@@ -55,18 +83,7 @@ class AppointmentStatusHistory(models.Model):
     created = models.DateTimeField(auto_now_add=True)
 
 
-class FacilityReview(models.Model):
-    appointment = models.OneToOneField(Appointment, on_delete=models.PROTECT)
-    hospital = models.ForeignKey("directory.Hospital", related_name="visit_reviews", on_delete=models.PROTECT)
-    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
-    body = models.TextField(max_length=1200)
-    approved = models.BooleanField(default=False)
-    created = models.DateTimeField(auto_now_add=True)
-
-
 class Review(models.Model):
-    doctor_response = models.TextField(max_length=1200, blank=True)
-    response_approved = models.BooleanField(default=False)
     appointment = models.OneToOneField(Appointment, null=True, blank=True, on_delete=models.PROTECT)
     created = models.DateTimeField(null=True, auto_now_add=True)
     communication = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
@@ -74,8 +91,7 @@ class Review(models.Model):
     waiting_time = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
     visit_cost = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
     availability = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])
-    feedback = models.JSONField(default=dict, blank=True)
-    patient = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE)
+    patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     doctor = models.ForeignKey(Doctor, related_name="reviews", on_delete=models.CASCADE)
     rating = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(5)]
@@ -92,21 +108,6 @@ class Review(models.Model):
         ]
 
 
-class VisitSurvey(models.Model):
-    appointment = models.OneToOneField(Appointment, related_name="survey", on_delete=models.PROTECT)
-    answers = models.JSONField(default=dict)
-    wait_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
-    created = models.DateTimeField(auto_now_add=True)
-
-
-class HelpfulVote(models.Model):
-    review = models.ForeignKey(Review, related_name="helpful_votes", on_delete=models.CASCADE)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=["user", "review"], name="one_helpful_review_vote")]
-
-
 class Favorite(models.Model):
     patient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE)
@@ -119,6 +120,42 @@ class Notification(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     message = models.TextField()
     created = models.DateTimeField(auto_now_add=True)
+    event = models.CharField(max_length=40, default="general", db_index=True)
+    message_bn = models.TextField(blank=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    event_key = models.CharField(max_length=120, null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "event_key"], name="unique_notification_event"),
+        ]
+
+
+class NotificationDelivery(models.Model):
+    notification = models.ForeignKey(Notification, on_delete=models.CASCADE, related_name="deliveries")
+    channel = models.CharField(max_length=10)
+    status = models.CharField(max_length=12, default="queued", db_index=True)
+    error = models.CharField(max_length=200, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["notification", "channel"], name="unique_notification_channel"),
+        ]
+
+
+class NotificationPreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    email = models.BooleanField(default=True)
+    whatsapp = models.BooleanField(default=True)
+    sms = models.BooleanField(default=True)
+    language = models.CharField(max_length=2, choices=[("bn", "বাংলা"), ("en", "English")], default="bn")
+
+
+class NotificationTemplate(models.Model):
+    event = models.CharField(max_length=40, unique=True)
+    message = models.TextField()
+    message_bn = models.TextField()
 
 
 class ConsultationSession(models.Model):

@@ -1,6 +1,0 @@
-.campaign-banner { max-width: min(100%, 61rem); margin: 1.25rem auto; padding: .65rem .85rem .85rem; color: #42564f; background: #f8faf9; border: 1px solid #d6e0dc; border-radius: .75rem; }
-.campaign-credit { display: flex; align-items: baseline; flex-wrap: wrap; gap: .6rem; padding-bottom: .4rem; font-size: .875rem; }
-.campaign-banner a, .campaign-banner picture { display: block; }
-.campaign-banner img { display: block; max-width: 100%; height: auto; margin: auto; }
-.campaign-banner a:focus-visible { outline: 3px solid #166b58; outline-offset: 2px; }
-.cards > .campaign-banner { grid-column: 1 / -1; width: 100%; }

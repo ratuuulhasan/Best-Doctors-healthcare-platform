@@ -253,8 +253,7 @@ class Module02AuthTests(TestCase):
         loc = Upazila.objects.first()
 
         # Run seed_sample_doctors command
-        with self.settings(DEBUG=True):
-            call_command("seed_sample_doctors")
+        call_command("seed_sample_doctors")
         self.assertTrue(Doctor.objects.filter(name="Dr. Mahfuzur Rahman", status="approved").exists())
         self.assertTrue(Doctor.objects.filter(name="Dr. Nusrat Jahan Chowdhury", status="approved").exists())
         docs_page = self.client.get("/doctors/")

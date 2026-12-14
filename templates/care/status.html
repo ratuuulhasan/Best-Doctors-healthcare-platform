@@ -1,9 +1,0 @@
-{% extends "base.html" %}{% block body %}<div class="wrap section visit-request"><article class="panel">
-<h1>{% if lang == 'bn' %}অ্যাপয়েন্টমেন্টের অনুরোধ{% else %}Appointment request{% endif %}</h1>
-<p><strong>{{ short_ref }}</strong></p><h2>{{ booking.chamber.doctor }}</h2><p>{{ booking.chamber }} · {{ booking.start|date:"d M Y, H:i" }}</p>
-<p>{% if lang == 'bn' %}বর্তমান অবস্থা · {% if booking.status == 'pending' %}নিশ্চিতকরণের অপেক্ষায়{% elif booking.status == 'confirmed' %}নিশ্চিত{% elif booking.status == 'cancelled' %}বাতিল{% elif booking.status == 'completed' %}সম্পন্ন{% elif booking.status == 'rejected' %}প্রত্যাখ্যাত{% else %}{{ booking.get_status_display }}{% endif %}{% else %}Status · {{ booking.get_status_display }}{% endif %}</p>
-{% if rescheduled %}<p>{% if lang == 'bn' %}চেম্বার এই অ্যাপয়েন্টমেন্টের সময় পরিবর্তন করেছে।{% else %}The chamber rescheduled this appointment.{% endif %}</p>{% endif %}
-<p>{% if lang == 'bn' %}অবস্থা জানতে এই ব্যক্তিগত লিংকটি সংরক্ষণ করুন।{% else %}Save this private link to check your request.{% endif %}</p>
-{% if wa %}<a rel="noreferrer" href="{{ wa }}" class="btn btn-outline">{% if lang == 'bn' %}WhatsApp-এ বার্তা খুলুন ও নিজে পাঠান{% else %}Open WhatsApp draft and send manually{% endif %}</a>{% endif %}
-{% if booking.status == 'completed' %}<a href="{% url 'guest-visit-feedback' booking.reference %}" class="btn btn-primary">{% if lang == 'bn' %}রিভিউ ও জরিপ{% else %}Review and visit survey{% endif %}</a>{% endif %}
-</article></div>{% endblock %}

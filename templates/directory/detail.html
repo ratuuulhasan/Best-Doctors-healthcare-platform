@@ -1,87 +1,307 @@
 {% extends "base.html" %}
-{% load static profile_ui directory_tags promotions %}
+{% load static directory_tags appointment_copy admin_copy %}
 {% block title %}{% firstof doctor.seo_title doctor %} · BEST DOCTORS{% endblock %}
-{% block description %}{% firstof doctor.seo_description doctor.degrees doctor %}{% endblock %}
-{% block head %}<script defer src="{% static 'calendar.js' %}"></script><link rel="stylesheet" href="{% static 'profile.css' %}"><script src="{% static 'profile.js' %}" defer></script>{% endblock %}
+{% block description %}{% firstof doctor.seo_description doctor.degrees %}{% endblock %}
 {% block body %}
 {% structured_data doctor %}
-{% include 'directory/profile_header.html' %}
-<div class="wrap profile-layout">
-  <div class="profile-information">
-    <section class="panel" id="overview">
-      <h2>{% label "চিকিৎসক পরিচিতি" "Professional overview" %}</h2>
-      {% if doctor.about %}{{ doctor.about|linebreaks }}{% endif %}
-      <dl class="profile-facts">
-        <div><dt>{{ ui.specialists }}</dt><dd>{{ doctor.specialty|localized_name:lang }}{% for s in doctor.additional_specialties.all %}, <a href="/specialties/{{ s.slug }}/">{{ s|localized_name:lang }}</a>{% endfor %}</dd></div>
-        {% if doctor.sub_specialty %}<div><dt>{% label "উপবিশেষজ্ঞতা" "Subspecialty" %}</dt><dd>{{ doctor.sub_specialty }}</dd></div>{% endif %}
-        {% if doctor.languages %}<div><dt>{% label "পরামর্শের ভাষা" "Languages spoken" %}</dt><dd>{{ doctor.languages }}</dd></div>{% endif %}
-        {% if doctor.hospital %}<div><dt>{% label "কর্মস্থল" "Hospital affiliation" %}</dt><dd><a href="/hospitals/{{ doctor.hospital.slug }}/">{{ doctor.hospital|localized_name:lang }}</a></dd></div>{% endif %}
-        {% if doctor.website %}<div><dt>{% label "ওয়েবসাইট" "Website" %}</dt><dd><a href="{{ doctor.website }}" rel="noopener noreferrer" target="_blank">{% label "চিকিৎসকের ওয়েবসাইট" "Professional website" %}</a></dd></div>{% endif %}
-      </dl>
-    </section>
-    {% if chambers %}
-    <section class="panel" id="locations">
-      <h2>{% label "চেম্বার ও লোকেশন" "Chambers & locations" %}</h2>
-      {% for c in chambers %}
-      <article class="profile-location">
-        <h3><i class="bi bi-geo-alt"></i> {{ c }}</h3>
-        {% if c.hospital and c.hospital.name != c.name %}<p>{{ c.hospital|localized_name:lang }}</p>{% endif %}
-        <p>{{ c.address }}{% if c.area %}, {{ c.area|localized_name:lang }}{% endif %}{% if c.location %}, {{ c.location|localized_name:lang }}, {{ c.location.district|localized_name:lang }}, {{ c.location.district.division|localized_name:lang }}{% endif %}</p>
-        {% if c.fee != None %}<p>{% label "পরামর্শ ফি" "Consultation fee" %} <strong>৳{{ c.fee|digits:lang }}</strong></p>{% endif %}
-        {% if c.schedules.all %}<div class="profile-hours">{% for s in c.schedules.all %}<span>{% if s.special_date %}{{ s.special_date|date:"d M Y" }}{% else %}{{ s.weekday|day_name:lang }}{% endif %} · {{ s.opens|time:"H:i"|digits:lang }}–{{ s.closes|time:"H:i"|digits:lang }}</span>{% endfor %}</div>{% endif %}
-        {% if c.next_opening and 'availability' in rights %}<p>{% label "পরবর্তী সময়" "Next available" %} · {{ c.next_opening|date:"d M, H:i"|digits:lang }}</p>{% endif %}
-        {% if c.instructions %}<p>{{ c.instructions }}</p>{% endif %}
-        <div class="profile-byline">
-          {% if c.phone and 'direct_contact' in rights %}<a href="{% url 'chamber-contact' doctor.slug 'phone' c.pk %}"><i class="bi bi-telephone"></i> {{ c.phone }}</a>{% endif %}
-          {% if c.chat_url and 'direct_contact' in rights %}<a href="{% url 'chamber-contact' doctor.slug 'whatsapp' c.pk %}" rel="noopener noreferrer" target="_blank">WhatsApp</a>{% endif %}
-          {% if c.map_url or c.address %}<a href="{% if c.map_url %}{{ c.map_url }}{% else %}https://www.google.com/maps/search/?api=1&amp;query={{ c.address|urlencode }}{% endif %}" target="_blank" rel="noopener noreferrer">{% label "মানচিত্র দেখুন" "Directions" %}</a>{% endif %}
-          {% if 'booking' in rights %}<a href="{% url 'public-booking' doctor.slug %}?chamber={{ c.pk }}">{{ ui.book_appointment }}</a>{% endif %}
+
+<!-- Profile hero banner -->
+<section class="profile-hero">
+  <div class="wrap">
+    <p style="font-size:.82rem;opacity:.7;margin-bottom:.5rem">
+      <a href="/" style="color:rgba(255,255,255,.75)">{{ ui.home }}</a> /
+      <a href="/doctors/" style="color:rgba(255,255,255,.75)">{{ ui.doctors }}</a> /
+      <a href="/specialties/{{ doctor.specialty.slug }}/" style="color:rgba(255,255,255,.75)">{{ doctor.specialty|directory_name:lang }}</a>
+    </p>
+    <div class="identity">
+      {% if doctor.photo %}
+      <img src="{{ doctor.photo.url }}" alt="{{ doctor|directory_name:lang }}">
+      {% elif doctor.reference_photo %}
+      <img src="{% static doctor.reference_photo %}" alt="{{ doctor|directory_name:lang }}">
+      {% else %}
+      <div style="width:100px;height:100px;background:rgba(255,255,255,.15);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:3rem;flex-shrink:0">🩺</div>
+      {% endif %}
+      <div class="identity-info">
+        <h1 class="profile-title">{{ doctor|directory_name:lang }}</h1>
+        <p>{{ doctor.degrees }}</p>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
+          <span class="pill pill-aqua">{{ doctor.specialty|directory_name:lang }}</span>
+          {% if doctor.verified and doctor.status == "approved" %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>{% endif %}
+          {% if rating %}<span class="pill pill-gold">⭐ {{ rating|floatformat:1 }} / 5 ({{ reviews|length }})</span>{% endif %}
+          {% if doctor.experience != None %}<span class="pill">{{ doctor.experience }} {% if lang == "bn" %}বছরের অভিজ্ঞতা{% else %}years of experience{% endif %}</span>{% endif %}
+          {% if doctor.views %}<span class="pill"><i class="bi bi-eye"></i> {{ doctor.views }} {% if lang == "bn" %}ভিউ{% else %}views{% endif %}</span>{% endif %}
+          {% if doctor.hospital %}<span class="pill"><i class="bi bi-hospital"></i> {{ doctor.hospital|directory_name:lang }}</span>{% endif %}
         </div>
-      </article>
-      {% endfor %}
-    </section>
-    {% endif %}
-    {% if sections.condition or sections.procedure or doctor.services %}
-    <section class="panel" id="services">
-      <h2>{% label "রোগ, চিকিৎসাসেবা ও ফি" "Conditions, services & fees" %}</h2>
-      {% if sections.condition %}<details open><summary>{% label "চিকিৎসার আওতাভুক্ত রোগ" "Conditions treated" %}</summary>
-      <label hidden data-condition-filter>{% label "রোগের নাম খুঁজুন" "Search conditions" %}<input type="search"></label>
-      <ul class="profile-tags">{% for entry in sections.condition %}<li data-condition="{{ entry.name }} {{ entry.name_bn }}">{{ entry|localized_name:lang }}</li>{% endfor %}</ul>
-      <p hidden data-condition-empty>{% label "কোনো রোগের নাম মেলেনি।" "No matching conditions." %}</p></details>{% endif %}
-      {% if doctor.services %}{{ doctor.services|linebreaks }}{% endif %}
-      {% include 'directory/profile_entries.html' with entries=sections.procedure %}
-    </section>{% endif %}
-    {% include 'directory/profile_reviews.html' %}
-    {% advertisement 'profile' %}
-    {% if doctor.career or sections.experience %}<section class="panel" id="experience"><h2>{% label "পেশাগত অভিজ্ঞতা" "Professional experience" %}</h2>{{ doctor.career|linebreaks }}{% include 'directory/profile_entries.html' with entries=sections.experience %}</section>{% endif %}
-    {% if doctor.degrees or doctor.qualifications or sections.credential or doctor.registration_id %}
-    <section class="panel" id="credentials"><h2>{% label "শিক্ষাগত যোগ্যতা ও নিবন্ধন" "Education & credentials" %}</h2>
-      {{ doctor.degrees|linebreaks }}{{ doctor.qualifications|linebreaks }}
-      {% if doctor.registration_id %}<p>{% label "বিএমডিসি নিবন্ধন নম্বর" "BMDC registration number" %} · {{ doctor.registration_id }}</p>{% endif %}
-      {% include 'directory/profile_entries.html' with entries=sections.credential %}
-    </section>{% endif %}
-    {% if sections.video %}<section class="panel" id="videos"><h2>{% label "চিকিৎসকের ভিডিও" "Doctor videos" %}</h2>{% include 'directory/profile_entries.html' with entries=sections.video %}</section>{% endif %}
-    {% if sections.insurance %}<section class="panel" id="insurance"><h2>{% label "বিমা ও কর্পোরেট স্বাস্থ্যসেবা" "Insurance & corporate healthcare" %}</h2>{% include 'directory/profile_entries.html' with entries=sections.insurance %}</section>{% endif %}
-    <section class="panel profile-faq" id="faq">
-      <h2>{% label "সচরাচর জিজ্ঞাসা" "Frequently asked questions" %}</h2>
-      <details><summary>{% label "চিকিৎসকের বিশেষজ্ঞতা কী?" "What is this doctor’s specialty?" %}</summary><p>{{ doctor.specialty|localized_name:lang }}{% if doctor.sub_specialty %} · {{ doctor.sub_specialty }}{% endif %}</p></details>
-      {% if chambers %}<details><summary>{% label "চেম্বার কোথায়?" "Where does this doctor see patients?" %}</summary><ul>{% for c in chambers %}<li>{{ c }} · {{ c.address }}</li>{% endfor %}</ul></details>{% endif %}
-      {% if doctor.languages %}<details><summary>{% label "কোন ভাষায় পরামর্শ দেওয়া হয়?" "Which languages does this doctor speak?" %}</summary><p>{{ doctor.languages }}</p></details>{% endif %}
-      {% for entry in sections.faq %}<details><summary>{{ entry|localized_name:lang }}</summary>{% if lang == 'bn' %}{{ entry.description_bn|default:entry.description|linebreaks }}{% else %}{{ entry.description|default:entry.description_bn|linebreaks }}{% endif %}</details>{% endfor %}
-      {% for faq in faqs %}<details><summary>{{ faq }}</summary>{{ faq.body|linebreaks }}</details>{% endfor %}
-    </section>
+      </div>
+    </div>
   </div>
-  <aside class="profile-aside">
-    {% include 'care/public_panel.html' %}
-    {% advertisement 'profile_side' %}
-    {% if related %}<section class="panel"><h2>{% label "একই বিভাগের চিকিৎসক" "Doctors in this specialty" %}</h2>
-      {% for d in related %}<a class="profile-related" href="{{ d.get_absolute_url }}">
-        {% if d.photo %}<img loading="lazy" src="{{ d.photo.url }}" alt="">{% elif d.reference_photo %}<img loading="lazy" src="{% static d.reference_photo %}" alt="">{% else %}<i class="bi bi-person-circle"></i>{% endif %}
-        <span><strong>{{ d|localized_name:lang }}</strong><small>{{ d.specialty|localized_name:lang }}</small></span></a>{% endfor %}
-    </section>{% endif %}
-    <section class="panel"><h2>{% label "প্রোফাইল শেয়ার করুন" "Share this profile" %}</h2><div class="profile-byline"><a href="https://wa.me/?text={{ share_url|urlencode }}" rel="noopener noreferrer" target="_blank">WhatsApp</a><a href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}" rel="noopener noreferrer" target="_blank">Facebook</a></div></section>
-    {% if not doctor.owner_id %}<section class="panel"><h2>{% label "এটি কি আপনার প্রোফাইল?" "Is this your profile?" %}</h2><a href="claim/">{% label "মালিকানা যাচাইয়ের আবেদন করুন" "Request profile ownership" %}</a></section>{% endif %}
-  </aside>
+</section>
+
+<div class="wrap section">
+  <!-- Profile Information Summary Cards -->
+  <div class="doc-summary-cards">
+    <div class="panel doc-stat-card">
+      <small>{% if lang == "bn" %}মোট অভিজ্ঞতা{% else %}Total Experience{% endif %}</small>
+      <strong>{% if doctor.experience != None %}{{ doctor.experience }} {% if lang == "bn" %}বছর{% else %}Years{% endif %}{% else %}—{% endif %}</strong>
+    </div>
+    <div class="panel doc-stat-card">
+      <small>{% if lang == "bn" %}উপলভ্য চেম্বার{% else %}Available Chambers{% endif %}</small>
+      <strong>{{ chambers|length }}</strong>
+    </div>
+    <div class="panel doc-stat-card">
+      <small>{{ "Consultation fee"|appointment_label:lang }}</small>
+      <strong>{% if doctor.min_fee != None %}৳{{ doctor.min_fee }}{% if doctor.max_fee and doctor.max_fee > doctor.min_fee %} – ৳{{ doctor.max_fee }}{% endif %}{% else %}—{% endif %}</strong>
+    </div>
+    <div class="panel doc-stat-card">
+      <small>{% if lang == "bn" %}পরামর্শের ধরন{% else %}Consultation Type{% endif %}</small>
+      <strong>{% for c in doctor.consultation_types %}{{ c|appointment_label:lang }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</strong>
+    </div>
+  </div>
+
+  <!-- Profile Navigation Tabs -->
+  <nav class="doc-profile-tabs" aria-label="Doctor profile sections">
+    <a href="#overview" class="doc-tab active">{% if lang == "bn" %}সংক্ষিপ্ত বিবরণ{% else %}Overview{% endif %}</a>
+    <a href="#locations" class="doc-tab">{% if lang == "bn" %}চেম্বার ও অবস্থান{% else %}Locations{% endif %}</a>
+    <a href="#reviews" class="doc-tab">{% if lang == "bn" %}রেটিং ও মতামত{% else %}Ratings &amp; Reviews{% endif %}</a>
+    <a href="#experience" class="doc-tab">{% if lang == "bn" %}অভিজ্ঞতা{% else %}Experience{% endif %}</a>
+    <a href="#credentials" class="doc-tab">{% if lang == "bn" %}যোগ্যতা ও সনদ{% else %}Credentials{% endif %}</a>
+    <a href="#insurance" class="doc-tab">{% if lang == "bn" %}ফি ও ইন্স্যুরেন্স{% else %}Insurance{% endif %}</a>
+  </nav>
+  <style>
+    .doc-summary-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-bottom: 1.25rem; }
+    .doc-stat-card { padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .25rem; margin: 0; }
+    .doc-stat-card small { font-size: .8rem; color: var(--ink-soft); font-weight: 600; }
+    .doc-stat-card strong { font-size: 1.15rem; color: var(--teal-dark); }
+    .doc-profile-tabs { display: flex; gap: .5rem; overflow-x: auto; border-bottom: 2px solid var(--border); padding-bottom: .5rem; margin-bottom: 1.35rem; }
+    .doc-tab { padding: .48rem .9rem; border-radius: .5rem; font-weight: 600; font-size: .9rem; color: var(--ink-mid); text-decoration: none; white-space: nowrap; }
+    .doc-tab:hover { background: var(--teal-light); color: var(--teal-dark); }
+    .doc-tab.active { background: var(--teal); color: var(--white); }
+    @media (max-width: 760px) { .doc-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+
+  <div class="profile-grid">
+    <!-- Left column: main info -->
+    <div>
+
+      <!-- Identity card -->
+      <div class="panel" id="overview">
+        <div class="line" style="margin-bottom:.8rem">
+          <h2 style="margin:0">{{ "About"|appointment_label:lang }}</h2>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            {% if doctor.website %}<a href="{{ doctor.website }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener">{% if lang == "bn" %}ওয়েবসাইট{% else %}Website{% endif %}</a>{% endif %}
+            <form action="favorite/" method="post" style="display:inline">{% csrf_token %}
+              <button class="btn btn-outline btn-sm">{% if saved %}❤ {% if lang == "bn" %}সংরক্ষিত{% else %}Saved{% endif %}{% else %}🤍 {% if lang == "bn" %}সংরক্ষণ করুন{% else %}Save{% endif %}{% endif %}</button>
+            </form>
+          </div>
+        </div>
+        {% if doctor.about %}{{ doctor.about|linebreaks }}{% endif %}
+        <dl class="info-list" style="margin-top:.8rem">
+          <dt>{{ "Specialization"|appointment_label:lang }}</dt><dd>{{ doctor.specialty|directory_name:lang }}{% for s in doctor.additional_specialties.all %}, <a href="/specialties/{{ s.slug }}/">{{ s|directory_name:lang }}</a>{% endfor %}</dd>
+          {% if doctor.department %}<dt>{% if lang == "bn" %}বিভাগ{% else %}Department{% endif %}</dt><dd>{{ doctor.department|directory_name:lang }}</dd>{% endif %}
+          {% if doctor.designation %}<dt>{% if lang == "bn" %}পদবি{% else %}Designation{% endif %}</dt><dd>{{ doctor.designation }}</dd>{% endif %}
+          <dt>{% if lang == "bn" %}পরামর্শ{% else %}Consultation{% endif %}</dt><dd>{% for consultation in doctor.consultation_types %}{{ consultation|appointment_label:lang }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+          <dt>{{ "Consultation fee"|appointment_label:lang }}</dt>
+          <dd>{% if doctor.min_fee != None %}৳{{ doctor.min_fee }}{% if doctor.max_fee %} – ৳{{ doctor.max_fee }}{% endif %}{% else %}{{ "Contact for fee"|appointment_label:lang }}{% endif %}</dd>
+          {% if doctor.languages %}<dt>{% if lang == "bn" %}ভাষা{% else %}Languages{% endif %}</dt><dd>{{ doctor.languages }}</dd>{% endif %}
+          {% if doctor.hospital %}<dt>{% if lang == "bn" %}হাসপাতাল{% else %}Hospital{% endif %}</dt><dd>{{ doctor.hospital|directory_name:lang }}</dd>{% endif %}
+          {% if doctor.location %}<dt>{% if lang == "bn" %}অবস্থান{% else %}Location{% endif %}</dt><dd>{{ doctor.location|directory_name:lang }}, {{ doctor.location.district|directory_name:lang }}, {{ doctor.location.district.division|directory_name:lang }}</dd>{% endif %}
+        </dl>
+      </div>
+
+      {% if doctor.qualifications or doctor.sub_specialty or doctor.career and 'enhanced_profile' in rights %}
+      <div class="panel" id="credentials">
+        <h2>{{ "Qualifications"|appointment_label:lang }}</h2>
+        {% if doctor.sub_specialty %}<p><strong>{{ "Sub-specialty"|appointment_label:lang }}</strong> · {{ doctor.sub_specialty }}</p>{% endif %}
+        {{ doctor.qualifications|linebreaks }}
+        {% if doctor.registration_id %}<p><strong>{% if lang == "bn" %}নিবন্ধন নম্বর{% else %}Registration ID{% endif %}:</strong> {{ doctor.registration_id }}</p>{% endif %}
+        {% if doctor.career and 'enhanced_profile' in rights %}<h3 id="experience">{{ "Career"|appointment_label:lang }}</h3>{{ doctor.career|linebreaks }}{% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Specializations & Services -->
+      {% if doctor.tags or doctor.services %}
+      <div class="panel">
+        <h2>{{ "Specializations and services"|appointment_label:lang }}</h2>
+        {% if doctor.tags %}
+        <div class="tags" style="margin-bottom:.7rem">
+          {% for tag in doctor.tags|split:"," %}<span class="pill">{{ tag|strip }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        {{ doctor.services|linebreaks }}
+      </div>
+      {% endif %}
+
+      <!-- Chambers -->
+      <div class="panel" id="locations">
+        <h2>{{ "Chambers and appointments"|appointment_label:lang }}</h2>
+        {% for c in chambers %}
+        <div class="chamber-card">
+          <div class="line" style="margin-bottom:.4rem">
+            <h3>{{ c }}</h3>
+            {% if c.open_now %}<span class="open-pill">{{ ui.open_now }}</span>{% else %}<span class="closed-pill">{{ ui.closed }}</span>{% endif %}
+          </div>
+          <p style="font-size:.85rem;color:var(--ink-soft)"><i class="bi bi-hospital"></i> {% if c.clinic_name %}{{ c.clinic_name }}{% elif c.hospital %}{{ c.hospital|directory_name:lang }}{% else %}{{ c.name }}{% endif %}</p>
+          <p style="font-size:.88rem">{{ c.address }}</p>
+          {% with location=c.effective_location %}{% if location %}<p><i class="bi bi-geo-alt"></i> {{ location|directory_name:lang }}, {{ location.district|directory_name:lang }}{% if c.area %}, {{ c.area|directory_name:lang }}{% endif %}</p>{% endif %}{% endwith %}
+          {% if c.consultation_fee != None %}<p><strong>৳{{ c.consultation_fee }}</strong> · {{ "Consultation fee"|appointment_label:lang }}</p>{% endif %}
+          {% if c.instructions %}<p style="font-size:.82rem;color:var(--ink-soft)">{{ c.instructions }}</p>{% endif %}
+
+          <div style="margin:.5rem 0">
+            {% for schedule in c.schedules.all %}
+              <span class="pill pill-aqua">{{ schedule.weekday|weekday_label:lang }} · {{ schedule.opens|time:"H:i" }}–{{ schedule.closes|time:"H:i" }}</span>
+            {% empty %}<span>{% if lang == "bn" %}সাক্ষাতের সময়সূচি প্রকাশিত হয়নি।{% else %}Visiting hours have not been published.{% endif %}</span>{% endfor %}
+          </div>
+          {% if c.next_opening %}<p><strong>{{ "Next available"|appointment_label:lang }}</strong> · {{ c.next_opening }}</p>{% endif %}
+
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
+            {% if c.bookable %}<a href="{% url 'book-appointment' doctor.slug %}?chamber={{ c.pk|stringformat:'d' }}" class="btn btn-primary btn-sm">{{ ui.book_appointment }}</a>{% endif %}
+            {% if c.phone %}<a href="tel:{{ c.phone }}" class="btn btn-outline btn-sm"><i class="bi bi-telephone"></i> {{ c.phone }}</a>{% endif %}
+            {% if c.map_url %}<a href="{{ c.map_url }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> {{ "Map"|appointment_label:lang }}</a>{% elif c.address %}<a href="https://www.google.com/maps/search/?api=1&query={{ c.address|urlencode }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i> {{ "Map"|appointment_label:lang }}</a>{% endif %}
+            {% if c.chat_url %}<a href="{{ c.chat_url }}" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <p>{{ "No published chambers for this doctor."|appointment_label:lang }}</p>
+        {% endfor %}
+      </div>
+
+      <!-- Ratings & Reviews -->
+      <div class="panel" id="reviews">
+        <h2>{{ "Ratings and reviews"|appointment_label:lang }}
+          <small style="font-weight:400;font-size:.7em;color:var(--ink-soft)">({{ reviews|length }})</small>
+        </h2>
+        {% if rating %}
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem">
+          <div style="text-align:center">
+            <strong style="font-size:3rem;color:var(--teal)">{{ rating|floatformat:1 }}</strong>
+            <div class="rating-stars">{% for i in "12345" %}{% if forloop.counter <= rating %}★{% else %}☆{% endif %}{% endfor %}</div>
+            <small>{% if lang == "bn" %}৫ এর মধ্যে{% else %}out of 5{% endif %}</small>
+          </div>
+          <div style="flex:1">
+            {% for row in distribution %}
+            <div class="rating-bar">
+              <span style="width:1.4rem;text-align:right;font-size:.8rem">{{ row.rating }}★</span>
+              <div class="rating-bar-bg"><div class="rating-bar-fill" style="width:{{ row.total }}0%;max-width:100%"></div></div>
+              <span style="font-size:.78rem;color:var(--ink-soft);width:1.5rem">{{ row.total }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        {% for r in reviews %}
+        <div style="border-bottom:1px solid var(--border);padding:.8rem 0">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem">
+            <span class="rating-stars">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+            <span style="font-size:.8rem;color:var(--ink-soft)">{{ r.created|date }}</span>
+            {% if r.verified_visit %}<span class="pill badge-verified" style="font-size:.7rem">{{ "Verified patient"|appointment_label:lang }}</span>{% endif %}
+          </div>
+          <p style="margin:0;font-size:.9rem">{{ r.body }}</p>
+          {% if r.communication or r.professionalism or r.waiting_time %}
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem;font-size:.75rem;color:var(--ink-soft)">
+            {% if r.communication %}<span>{% if lang == "bn" %}যোগাযোগ{% else %}Communication{% endif %} {{ r.communication }}/5</span>{% endif %}
+            {% if r.professionalism %}<span>{% if lang == "bn" %}পেশাদারিত্ব{% else %}Professionalism{% endif %} {{ r.professionalism }}/5</span>{% endif %}
+            {% if r.waiting_time %}<span>{% if lang == "bn" %}অপেক্ষার সময়{% else %}Wait{% endif %} {{ r.waiting_time }}/5</span>{% endif %}
+            {% if r.visit_cost %}<span>{% if lang == "bn" %}খরচ{% else %}Cost{% endif %} {{ r.visit_cost }}/5</span>{% endif %}
+          </div>
+          {% endif %}
+          <form method="post" action="/reviews/{{ r.pk }}/report/" style="margin-top:.3rem">{% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm" style="font-size:.75rem">{% if lang == "bn" %}রিপোর্ট করুন{% else %}Report{% endif %}</button>
+          </form>
+        </div>
+        {% empty %}
+        <p style="color:var(--ink-soft)">{{ "No published reviews yet."|appointment_label:lang }}</p>
+        {% endfor %}
+        {% if can_review %}<a href="review/" class="btn btn-outline" style="margin-top:.8rem">{{ "Write a review"|appointment_label:lang }}</a>{% endif %}
+      </div>
+
+      <!-- Claim profile -->
+      {% if not doctor.owner_id %}
+      <div class="panel" style="border:1.5px dashed var(--border)">
+        <h2>{% if lang == "bn" %}এটি কি আপনার প্রোফাইল?{% else %}Is this your profile?{% endif %}</h2>
+        <p>{% if lang == "bn" %}আপনার বেস্ট ডক্টর্স প্রোফাইলের দাবি করে বিনামূল্যে পরিচালনা করুন।{% else %}Claim and manage your BEST DOCTORS listing — it's free.{% endif %}</p>
+        <a href="claim/" class="btn btn-primary btn-sm">{% if lang == "bn" %}প্রোফাইলের দাবি করুন{% else %}Claim This Profile{% endif %}</a>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- Right sidebar -->
+    <aside>
+
+      <!-- Booking widget -->
+      <div class="panel" id="booking" style="position:sticky;top:5rem">
+        <h2>{{ "Book an appointment"|appointment_label:lang }}</h2>
+        {% if can_book %}
+          {% url "book-appointment" doctor.slug as booking_path %}
+          <a href="{{ booking_path }}" class="btn btn-primary btn-block">{{ ui.book_appointment }}</a>
+        {% else %}
+          <p>{{ "Online booking is unavailable for this profile."|appointment_label:lang }}</p>
+        {% endif %}
+
+        <!-- Contact options -->
+        <div style="margin-top:1rem;display:flex;flex-direction:column;gap:.5rem">
+          {% if doctor.phone %}<a href="tel:{{ doctor.phone }}" class="btn btn-outline btn-block"><i class="bi bi-telephone"></i> {% if lang == "bn" %}এখনই কল করুন{% else %}Call Now{% endif %}</a>{% endif %}
+          {% if doctor_chat %}<a href="{{ doctor_chat }}" class="btn btn-whatsapp btn-block" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
+        </div>
+      </div>
+
+      <!-- Verification -->
+      <div class="panel">
+        <h2>{% if lang == "bn" %}যাচাইকরণ{% else %}Verification{% endif %}</h2>
+        {% if doctor.verified %}
+        <p><span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span></p>
+        <p style="font-size:.88rem">{% if lang == "bn" %}বেস্ট ডক্টর্সের দল এই প্রোফাইলটি যাচাই করেছে।{% else %}Profile verified by the BEST DOCTORS directory team.{% endif %}</p>
+        {% else %}
+        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == "bn" %}এই প্রোফাইলের যাচাইয়ের তথ্য নেই।{% else %}Verification has not been recorded for this profile.{% endif %}</p>
+        {% endif %}
+        {% if doctor.registration_id %}<p style="font-size:.82rem">{{ "Registration number"|appointment_label:lang }} · {{ doctor.registration_id }}</p>{% endif %}
+        {% if doctor.profile_completion.bmdc_number %}<p>{{ "BMDC registration number"|appointment_label:lang }} · {{ doctor.profile_completion.bmdc_number }}</p>{% endif %}
+      </div>
+
+      <!-- Related doctors -->
+      <div class="panel">
+        <h2>{% if lang == "bn" %}সংশ্লিষ্ট ডাক্তার{% else %}Related Doctors{% endif %}</h2>
+        {% for d in related %}
+        <div style="display:flex;gap:.7rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border)">
+          {% if d.photo %}<img src="{{ d.photo.url }}" alt="{{ d }}" style="width:40px;height:40px;object-fit:cover;border-radius:50%">{% else %}<div style="width:40px;height:40px;background:var(--teal-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem">🩺</div>{% endif %}
+          <div>
+            <a href="{{ d.get_absolute_url }}" style="font-size:.88rem;font-weight:700">{{ d }}</a><br>
+            <small style="color:var(--ink-soft)">{{ d.specialty }}</small>
+          </div>
+        </div>
+        {% empty %}
+        <p style="color:var(--ink-soft);font-size:.88rem">{% if lang == "bn" %}সংশ্লিষ্ট প্রোফাইল নেই।{% else %}No related listings.{% endif %}</p>
+        {% endfor %}
+      </div>
+
+      <!-- Share -->
+      <div class="panel">
+        <h2>{% if lang == "bn" %}প্রোফাইল শেয়ার করুন{% else %}Share This Profile{% endif %}</h2>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <a href="https://wa.me/?text={{ share_url|urlencode }}" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+          <a href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}" class="btn btn-primary btn-sm" target="_blank" rel="noopener"><i class="bi bi-facebook"></i> Facebook</a>
+        </div>
+      </div>
+
+      <!-- FAQs -->
+      {% if faqs %}
+      <div class="panel">
+        <h2>{% if lang == "bn" %}সাধারণ প্রশ্ন{% else %}Frequently Asked Questions{% endif %}</h2>
+        {% for faq in faqs %}
+        <details style="margin-bottom:.5rem">
+          <summary style="cursor:pointer;font-weight:600;font-size:.9rem">{{ faq }}</summary>
+          <div style="margin-top:.4rem;font-size:.88rem">{{ faq.body|linebreaks }}</div>
+        </details>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="panel">
+        <h2>{% if lang == "bn" %}সহায়তা প্রয়োজন?{% else %}Need Help?{% endif %}</h2>
+        <a href="/contact/" class="btn btn-outline btn-sm">{% if lang == "bn" %}যোগাযোগ করুন{% else %}Contact Us{% endif %}</a>
+      </div>
+
+    </aside>
+  </div>
 </div>
-<a href="#booking" class="mobile-booking-link">{{ ui.book_appointment }}</a>
 {% endblock %}

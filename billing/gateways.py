@@ -9,11 +9,6 @@ from decimal import Decimal
 import hmac
 import hashlib
 import os
-import json
-from decimal import InvalidOperation
-from urllib.parse import urlencode, urlsplit
-from urllib.request import Request, urlopen
-from urllib.error import URLError
 
 
 class GatewayError(Exception):
@@ -69,59 +64,6 @@ class SSLCommerzGateway(BaseGateway):
 
     def is_configured(self) -> bool:
         return bool(self.store_id and self.store_password)
-
-
-    @property
-    def host(self):
-        return "sandbox.sslcommerz.com" if self.sandbox else "securepay.sslcommerz.com"
-
-    def _request(self, path, params, post=False):
-        if not self.is_configured():
-            raise GatewayError("Configure the SSLCommerz merchant account first.")
-        data = urlencode(dict(params, store_id=self.store_id, store_passwd=self.store_password))
-        url = "https://" + self.host + path
-        req = Request(url if post else url + "?" + data, data=data.encode() if post else None)
-        try:
-            with urlopen(req, timeout=12) as response:
-                result = json.load(response)
-            if not isinstance(result, dict):
-                raise ValueError
-            return result
-        except (ValueError, TimeoutError, URLError) as exc:
-            raise GatewayError("SSLCommerz did not return a valid response.") from exc
-
-    def initiate(self, payment, callback_url, cancel_url):
-        customer = payment.patient
-        if not (customer.email and customer.phone):
-            raise GatewayError("Add an email and mobile number to your billing profile before checkout.")
-        result = self._request("/gwprocess/v4/api.php", {
-            "total_amount": str(payment.amount), "currency": "BDT", "tran_id": payment.reference,
-            "success_url":callback_url, "ipn_url":callback_url, "fail_url":cancel_url, "cancel_url":cancel_url,
-            "cus_name":customer.get_full_name() or customer.username, "cus_email":customer.email,
-            "cus_phone":customer.phone, "cus_country":"Bangladesh", "shipping_method":"NO",
-            "product_name":str(payment.plan), "product_category":"Subscription", "product_profile":"non-physical-goods",
-        }, post=True)
-        target = result.get("GatewayPageURL", "")
-        parsed = urlsplit(target)
-        if result.get("status") != "SUCCESS" or parsed.scheme != "https" or parsed.hostname != self.host:
-            raise GatewayError("SSLCommerz could not open this checkout.")
-        return GatewayInitResult(target, str(result.get("sessionkey", "")))
-
-    def verify_callback(self, payload, signature=""):
-        val_id = payload.get("val_id", "")
-        if not val_id or len(val_id) > 100:
-            raise GatewayError("Missing validation identifier.")
-        result = self._request("/validator/api/validationserverAPI.php", {"val_id": val_id, "format":"json"})
-        try:
-            amount = Decimal(str(result["amount"]))
-            if not amount.is_finite() or amount <= 0:
-                raise ValueError
-        except (InvalidOperation, KeyError, ValueError) as exc:
-            raise GatewayError("Invalid settlement amount.") from exc
-        verified = (result.get("status") in ("VALID", "VALIDATED") and result.get("currency") == "BDT"
-                    and result.get("tran_id") == payload.get("tran_id") and bool(result.get("tran_id"))
-                    and str(result.get("risk_level")) == "0")
-        return GatewayVerifyResult(verified, amount, result.get("tran_id",""), result.get("status",""))
 
 
 class BkashGateway(BaseGateway):

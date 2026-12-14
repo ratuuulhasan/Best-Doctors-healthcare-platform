@@ -81,22 +81,7 @@ DoctorResource = public_resource(
 )
 
 
-class ProfileContactFields:
-    def contact_rights(self, obj):
-        from billing.permissions import doctor_rights
-        doctor = obj if isinstance(obj, Doctor) else obj.doctor
-        return self.context.get("rights", set()) | doctor_rights(doctor)
-
-    def get_phone(self, obj) -> str:
-        return obj.phone if "direct_contact" in self.contact_rights(obj) else ""
-
-    def get_whatsapp(self, obj) -> str:
-        rights = self.contact_rights(obj)
-        return phone_digits(obj.whatsapp) if "direct_contact" in rights and whatsapp_link(obj, rights) else ""
-
-
-class PublicDoctorSerializer(ProfileContactFields, DoctorResource.serializer_class):
-    phone = serializers.SerializerMethodField()
+class PublicDoctorSerializer(DoctorResource.serializer_class):
     whatsapp = serializers.SerializerMethodField()
     average_rating = serializers.FloatField(read_only=True, default=None)
     review_count = serializers.IntegerField(read_only=True, default=0)
@@ -107,7 +92,9 @@ class PublicDoctorSerializer(ProfileContactFields, DoctorResource.serializer_cla
             "review_count",
         ]
 
-
+    def get_whatsapp(self, obj) -> str:
+        rights = self.context.get("rights", set())
+        return phone_digits(obj.whatsapp) if whatsapp_link(obj, rights) else ""
 
 
 class DoctorViewSet(DoctorResource):
@@ -117,15 +104,24 @@ class DoctorViewSet(DoctorResource):
         return {**super().get_serializer_context(), "rights": features(self.request.user)}
 
     def get_queryset(self):
-        from django.db.models import Avg, Count, Q
+        from django.db.models import F
 
-        return search(self.request.query_params).annotate(
-            average_rating=Avg("reviews__rating", filter=Q(reviews__approved=True)),
-            review_count=Count("reviews", filter=Q(reviews__approved=True), distinct=True),
-        )
+        return search(self.request.query_params).annotate(average_rating=F("score"))
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
+    age = serializers.IntegerField(min_value=0, max_value=120, required=True)
+    gender = serializers.ChoiceField(choices=("Female", "Male", "Other", "Prefer not to say"), required=True)
+    payment_status = serializers.CharField(source="payment.status", read_only=True, default=None)
+    checkout_url = serializers.SerializerMethodField()
+
+    def get_checkout_url(self, booking):
+        from django.urls import reverse
+        request = self.context["request"]
+        if booking.patient_id == request.user.pk and hasattr(booking, "payment"):
+            return reverse("appointment-checkout", args=[booking.pk])
+        return None
+
     class Meta:
         model = Appointment
         fields = [
@@ -136,15 +132,20 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "visit",
             "name",
             "phone",
+            "email",
+            "age",
+            "gender",
             "message",
             "status",
             "fee",
+            "payment_status",
+            "checkout_url",
         ]
         read_only_fields = ["status", "fee"]
 
     def validate(self, attrs):
         doctor = attrs["chamber"].doctor
-        if doctor.status != "approved" or not doctor.active:
+        if not Doctor.public().filter(pk=doctor.pk).exists():
             raise serializers.ValidationError("This doctor is unavailable.")
         data = dict(attrs, chamber=attrs["chamber"].pk)
         form = BookingForm(data, doctor=doctor)
@@ -299,7 +300,7 @@ class ReviewViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     serializer_class = ReviewSerializer
     queryset = Review.objects.filter(
-        approved=True, doctor__status="approved", doctor__active=True
+        approved=True, doctor__in=Doctor.public()
     ).order_by("pk")
     search_fields = ["body"]
     ordering_fields = ["id", "rating"]
@@ -362,7 +363,7 @@ class FavoriteViewSet(mixins.CreateModelMixin, mixins.DestroyModelMixin, Private
 class NotificationViewSet(PrivateRows):
     owner_field = "user_id"
     queryset = Notification.objects.none()
-    serializer_class = public_resource(Notification, ["id","message","created"]).serializer_class
+    serializer_class = public_resource(Notification, ["id", "event", "message", "message_bn", "created", "read_at"]).serializer_class
 
 
 class MembershipViewSet(PrivateRows):
@@ -391,8 +392,7 @@ router.register("accounts", AccountViewSet)
 router.register("appointments", AppointmentViewSet)
 router.register("subscriptions", SubscriptionViewSet, "api-subscription")
 router.register("contact", ContactViewSet, "api-contact")
-class ChamberResourceSerializer(ProfileContactFields, serializers.ModelSerializer):
-    phone = serializers.SerializerMethodField()
+class ChamberResourceSerializer(serializers.ModelSerializer):
     whatsapp = serializers.SerializerMethodField()
 
     class Meta:
@@ -411,14 +411,16 @@ class ChamberResourceSerializer(ProfileContactFields, serializers.ModelSerialize
             "instructions",
         ]
 
-
+    def get_whatsapp(self, obj) -> str:
+        rights = self.context.get("rights", set())
+        return phone_digits(obj.whatsapp) if whatsapp_link(obj, rights) else ""
 
 
 class ChamberViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.AllowAny]
     serializer_class = ChamberResourceSerializer
     queryset = Chamber.objects.filter(
-        active=True, doctor__status="approved", doctor__active=True
+        active=True, doctor__in=Doctor.public()
     ).order_by("pk")
     search_fields = ("name", "address")
     ordering_fields = ["id", "doctor", "name", "fee"]

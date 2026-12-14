@@ -9,43 +9,40 @@ from directory.models import Doctor, Hospital
 
 register = template.Library()
 
-
-SPECIALTY_ICONS = {
-    "heart": ("cardio", "heart", "হৃদ", "হার্ট"),
-    "brain-surgery": ("neurosurg", "neuro surg", "নিউরোসার্জ", "নিউরো সার্জ"),
-    "brain": ("neuro", "নিউরো", "স্নায়ু"),
-    "breast": ("breast", "ব্রেস্ট", "স্তন"),
-    "maternal": ("gynec", "gynae", "obste", "গাইনি", "প্রসূতি", "স্ত্রীরোগ"),
-    "stomach": ("gastro", "গ্যাস্ট্র", "পরিপাক"),
-    "bone": ("orthop", "অর্থোপ", "হাড়"),
-    "kidney": ("nephr", "kidney", "কিডনি", "নেফ্র"),
-    "bladder": ("urolog", "ইউরোল", "মূত্র"),
-    "child": ("pediatr", "paediatr", "child", "শিশু"),
-    "skin": ("dermat", "skin", "চর্ম", "ত্বক"),
-    "ear": ("ear", "otolaryng", "নাক", "কান", "ইএনটি"),
-    "eye": ("ophthalm", "eye", "চক্ষু", "চোখ"),
-    "tooth": ("dental", "dentist", "oral", "ডেন্টাল", "দন্ত"),
-    "hormone": ("endocr", "diabet", "hormon", "ডায়াবেট", "হরমোন"),
-    "mind": ("psych", "mental", "মানসিক", "মনোরোগ"),
-    "surgery": ("surg", "সার্জ", "শল্য"),
-    "medicine": ("medicine", "মেডিসিন"),
+HOSPITAL_TYPES_BN = {
+    "Government Hospital": "সরকারি হাসপাতাল",
+    "Private Hospital": "বেসরকারি হাসপাতাল",
+    "Medical College Hospital": "মেডিকেল কলেজ হাসপাতাল",
+    "Specialized Hospital": "বিশেষায়িত হাসপাতাল",
+    "Diagnostic Center": "ডায়াগনস্টিক সেন্টার",
+    "Clinic": "ক্লিনিক",
+    "Community Hospital": "কমিউনিটি হাসপাতাল",
+    "Eye Hospital": "চক্ষু হাসপাতাল",
+    "Cardiac Hospital": "হৃদরোগ হাসপাতাল",
+    "Cancer Hospital": "ক্যান্সার হাসপাতাল",
+    "Dental Hospital": "দন্ত হাসপাতাল",
+    "Other Specialized Center": "অন্যান্য বিশেষায়িত কেন্দ্র",
 }
 
 
 @register.filter
-def specialty_icon(specialty):
-    label = f"{specialty.name} {specialty.name_bn} {specialty.slug}".lower().replace("-", " ")
-    if "ent" in label.split():
-        return "ear"
-    return next(
-        (icon for icon, terms in SPECIALTY_ICONS.items() if any(term in label for term in terms)),
-        "general",
-    )
+def hospital_type(value, lang):
+    labels = {
+        "government": "Government Hospital",
+        "private": "Private Hospital",
+        "medical_college": "Medical College Hospital",
+        "specialized": "Specialized Hospital",
+    }
+    name = labels.get(value, value)
+    return HOSPITAL_TYPES_BN.get(name, name) if lang == "bn" else name
 
 
 @register.filter
-def bn_digits(value):
-    return str(value).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
+def directory_name(item, lang):
+    label = getattr(item, "name", str(item))
+    if lang != "bn":
+        return label
+    return getattr(item, "name_bn", "") or label
 
 
 @register.simple_tag(takes_context=True)
@@ -62,7 +59,37 @@ def weekday(value):
 def split(value, sep=","):
     if not value:
         return []
-    return [item for item in str(value).split(sep) if item.strip()]
+    return [part.strip() for part in str(value).split(sep) if part.strip()]
+
+
+SPECIALTY_ICON_RULES = (
+    (("cardio", "heart"), "bi-heart-pulse"),
+    (("neuro", "brain", "nerve"), "bi-activity"),
+    (("ophthalm", "eye"), "bi-eye"),
+    (("ent", "ear", "nose", "throat"), "bi-ear"),
+    (("dent", "oral", "tooth"), "bi-emoji-smile"),
+    (("pediatr", "child"), "bi-person-hearts"),
+    (("gyne", "obstet", "women"), "bi-gender-female"),
+    (("orthoped", "bone", "spine"), "bi-universal-access"),
+    (("dermat", "skin"), "bi-bandaid"),
+    (("nephr", "kidney", "urol"), "bi-droplet-half"),
+    (("gastro", "hepato", "stomach", "liver"), "bi-capsule"),
+    (("pulmon", "chest", "respirat"), "bi-lungs"),
+    (("surg", "breast"), "bi-scissors"),
+    (("psych", "mental"), "bi-emoji-neutral"),
+    (("endocrin", "diabet", "hormone"), "bi-thermometer-half"),
+    (("oncol", "cancer"), "bi-shield-plus"),
+    (("medicine", "general"), "bi-capsule-pill"),
+)
+
+
+@register.filter
+def specialty_icon(item):
+    text = f"{getattr(item, 'slug', '')} {getattr(item, 'name', str(item))}".lower()
+    for keywords, icon in SPECIALTY_ICON_RULES:
+        if any(kw in text for kw in keywords):
+            return icon
+    return "bi-heart-pulse"
 
 
 @register.filter

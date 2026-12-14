@@ -22,7 +22,3 @@ Visual inspection of screenshots from the desktop homepage and mobile registrati
 ## Scope
 
 These checks cover Chromium rendering, DOM geometry and the listed interactions. Production email delivery, gateway processing, clinical review and assistive-technology testing require separate validation. The initial pass also found generic home-page document titles on several public routes, which was reported for correction.
-
-## 3 December redesign
-
-Chrome device emulation checked the homepage, doctor profile, guest calendar, filtered directory and pricing page at 1440 × 900 and 390 × 844. All ten page/viewport combinations rendered an expected heading and fit the viewport. The mobile filter dialog opened, applied a minimum rating, and preserved it in the query string. The fixture database contained six local reference profiles. Screenshots from the prior Git revision and the current build are in docs/qa. The local SQLite database used by the operator was not modified.

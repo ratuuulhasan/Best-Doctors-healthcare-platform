@@ -4,7 +4,7 @@ A server-rendered Django and PostgreSQL rebuild of bestdoctor.com.bd. The direct
 
 ## Local setup on Windows
 
-Run `.\start.ps1 -LocalSQLite` in PowerShell to start the local SQLite site at http://127.0.0.1:8000/. The script uses .venv on a fresh setup and falls back to the working .venv-old environment in this checkout. Running without the switch uses the configured PostgreSQL connection.
+In this workspace run `.\start.ps1 -LocalSQLite` in PowerShell to launch the independently migrated development database at http://127.0.0.1:8000/. The script selects .venv-local when available. The copied .pgdata was initialized with PostgreSQL 19. The PostgreSQL 18 executable on this machine cannot open it. Use a matching PostgreSQL 19 server and a verified backup for that cluster. Running without the switch uses the configured PostgreSQL connection.
 
 Install Python 3.13 and PostgreSQL. Create an application database and a database login that owns it. Copy .env.example to .env and configure its PG variables and secret. The current checkout has an isolated development database on 127.0.0.1 port 55439, with credentials in its local .env. Keep .env and .pgdata private.
 
@@ -53,4 +53,20 @@ Visit /diseases/ for bilingual symptom and specialist search, /plans/ for patien
 
 After reviewing the merchant statement, staff open Operations → Patient payments, enter the verified BDT amount and confirm the decision. A receipt, reference or client-side status cannot grant access. A renewal follows the last unexpired settled term. Mark a refund only after the provider has refunded the patient. Each decision is recorded. Disabling a plan stops new orders and existing paid terms continue to expiry.
 
-Configure CANCELLATION_HOURS for the patient cancellation deadline and schedule `python manage.py notify_patients` hourly in the deployment scheduler. Email uses the existing SMTP settings. /api/docs/ shows the versioned API and /api/v1/auth/token/ accepts credentials over HTTPS. The local repository has no live card checkout or merchant secrets.
+### Doctor profile checkout
+
+Apply the Django migrations and set the `WOO_*` variables in `.env.example`. Use a WooCommerce REST API key with read and write access, and create virtual products for Standard and Pro. Their checkout totals must match the Django USD quotes. Set `WOO_DOCTOR_PAYMENT_METHODS` to the IDs of online gateways that report a settled transaction ID and payment date. In WooCommerce, create an active **Order updated** webhook pointing to `/payments/woocommerce/webhook/` on the public Django HTTPS origin and use the same webhook secret.
+
+Use a persistent, non-public `PRIVATE_UPLOAD_ROOT` for profile drafts and certificates. Admin can open the submitted profile and its attachments from the review queue. The paid profile enters that queue after payment confirmation. The subscription starts after Admin approval.
+
+### Appointment checkout
+
+Set `WOO_APPOINTMENT_PRODUCT_ID` to a WooCommerce virtual product that can be paid in BDT using the configured online gateway. The Django consultation fee sets the order total. Reuse the **Order updated** webhook above. A positive-fee booking holds the time for up to 15 minutes. The webhook confirms the booking only after checking the WooCommerce order and exact amount. Admin can review late or cancelled payments under Operations → Payments and issue refunds in WooCommerce.
+
+### Notifications
+
+Apply the Django migrations before using the notification inbox. Run `python manage.py notify_patients` from a scheduled worker using the same database and provider environment as the web app. Run it every few minutes for timely delivery. Each run queues appointment reminders within 24 hours, subscription reminders within seven days, and expiration notices, including doctor terms that ended in the past seven days. It processes up to 200 queued external deliveries. The website inbox updates immediately. Admin → Notifications shows recipient preferences, English and Bangla templates, and each channel's delivery state. “Sent” means the provider accepted the message. An interrupted delivery with no provider acknowledgment is marked “Unknown” for review. The Render blueprint does not provision a scheduled worker.
+
+Configure the existing SMTP, SMS and WhatsApp variables in `.env.example`. For WhatsApp notifications outside an open conversation, configure approved English and Bangla utility templates with one body text parameter via `WHATSAPP_NOTIFICATION_TEMPLATE_EN` and `WHATSAPP_NOTIFICATION_TEMPLATE_BN`. SMS and WhatsApp delivery require a verified phone number.
+
+Configure CANCELLATION_HOURS for the patient cancellation deadline. /api/docs/ shows the versioned API and /api/v1/auth/token/ accepts credentials over HTTPS. The local repository has no live card checkout or merchant secrets.

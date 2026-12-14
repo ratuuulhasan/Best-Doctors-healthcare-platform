@@ -9,9 +9,10 @@ class BookingForm(forms.ModelForm):
     phone = forms.CharField(validators=[phone_validator])
     start = forms.DateTimeField(
         label="Date and time (Bangladesh)",
-        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": "60"}),
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": "1800"}),
     )
     consultation = forms.ChoiceField()
+    email = forms.EmailField(required=False)
 
     class Meta:
         model = Appointment
@@ -22,6 +23,9 @@ class BookingForm(forms.ModelForm):
             "start",
             "name",
             "phone",
+            "email",
+            "age",
+            "gender",
             "message",
         ]
 
@@ -42,26 +46,6 @@ class BookingForm(forms.ModelForm):
 
 
 class ReviewForm(forms.ModelForm):
-    def __init__(self, *args, lang="en", **kwargs):
-        super().__init__(*args, **kwargs)
-        from .feedback_questions import REVIEW_TOPICS
-        if lang == "bn":
-            labels = {"rating": "সামগ্রিক রেটিং (১–৫)", "communication": "যোগাযোগ (১–৫)", "professionalism": "পেশাদারত্ব (১–৫)",
-                      "waiting_time": "অপেক্ষার অভিজ্ঞতা (১–৫)", "visit_cost": "ভিজিটের খরচ (১–৫)", "availability": "সময়ের প্রাপ্যতা (১–৫)", "body": "লিখিত রিভিউ"}
-            for key, label in labels.items():
-                self.fields[key].label = label
-        choices = [("", "—"), ("positive", "ভালো" if lang == "bn" else "Did well"),
-                   ("improve", "উন্নতি প্রয়োজন" if lang == "bn" else "Needs improvement"),
-                   ("na", "প্রযোজ্য নয়" if lang == "bn" else "Not applicable")]
-        for key, names in REVIEW_TOPICS.items():
-            self.fields[key] = forms.ChoiceField(required=False, choices=choices, label=names[lang == "en"])
-
-    def clean(self):
-        from .feedback_questions import REVIEW_TOPICS
-        data = super().clean()
-        data["feedback"] = {key: answer for key in REVIEW_TOPICS if (answer := data.pop(key, None))}
-        return data
-
     class Meta:
         model = Review
         fields = ["rating", "communication", "professionalism", "waiting_time", "visit_cost", "availability", "body"]

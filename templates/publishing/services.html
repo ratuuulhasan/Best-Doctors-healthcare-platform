@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load promotions %}
 {% block title %}{{ ui.services }} · BEST DOCTORS{% endblock %}
 {% block body %}
 
@@ -13,11 +12,7 @@
 
 <div class="wrap section">
 
-  <div class="access-links">
-  <a href="{% url 'support-service' 'surgery' %}">{% if lang == 'bn' %}সার্জারি সাপোর্ট{% else %}Surgery support{% endif %}</a>
-  <a href="{% url 'support-service' 'emergency' %}">{% if lang == 'bn' %}ইমার্জেন্সি সাপোর্ট{% else %}Emergency support{% endif %}</a>
-  <a href="{% url 'support-service' 'cardiac' %}">{% if lang == 'bn' %}কার্ডিয়াক সাপোর্ট{% else %}Cardiac support{% endif %}</a>
-  </div>
+  <!-- Two Service Cards -->
   <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin-bottom:3rem">
 
     <!-- Physical Chamber Consultation -->
@@ -102,7 +97,6 @@
   </div>
 
   <!-- How It Works -->
-  {% advertisement 'service' %}
   <div class="panel" style="margin-bottom:2rem">
     <h2 style="margin-bottom:1.5rem">{% if lang == 'bn' %}কীভাবে কাজ করে{% else %}How It Works{% endif %}</h2>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem">

@@ -8,6 +8,8 @@ from .models import (
     Plan,
     PlanRequest,
     Subscription,
+    WooDoctorOrder,
+    WooDoctorPaymentEvent,
 )
 
 
@@ -51,18 +53,29 @@ class PaymentTransactionAdmin(admin.ModelAdmin):
 admin.site.register([Subscription, Payment, Plan, PlanRequest])
 
 
-from .models import CommerceOrder
+@admin.register(WooDoctorOrder)
+class WooDoctorOrderAdmin(admin.ModelAdmin):
+    list_display = ("request", "order_id", "status", "amount", "currency", "transaction_id", "paid_at")
+    list_filter = ("status", "currency", "payment_method")
+    search_fields = ("transaction_id", "order_id", "request__doctor__name", "request__doctor__review_email")
+    readonly_fields = tuple(field.name for field in WooDoctorOrder._meta.fields)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
-@admin.register(CommerceOrder)
-class CommerceOrderAdmin(admin.ModelAdmin):
-    list_display = ("reference", "customer", "purpose", "amount", "status", "created")
-    list_filter = ("status", "purpose")
+@admin.register(WooDoctorPaymentEvent)
+class WooDoctorPaymentEventAdmin(admin.ModelAdmin):
+    list_display = ("order", "status", "amount", "currency", "transaction_id", "occurred_at")
+    list_filter = ("status", "currency")
+    search_fields = ("order__transaction_id", "transaction_id", "order__request__doctor__name")
+    readonly_fields = tuple(field.name for field in WooDoctorPaymentEvent._meta.fields)
 
-    def get_readonly_fields(self, request, obj=None):
-        if obj:
-            return tuple(field.name for field in CommerceOrder._meta.fields)
-        return ("reference", "status", "settled_at", "created")
+    def has_add_permission(self, request):
+        return False
 
     def has_delete_permission(self, request, obj=None):
         return False

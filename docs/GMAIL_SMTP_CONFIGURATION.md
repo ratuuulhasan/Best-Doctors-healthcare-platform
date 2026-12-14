@@ -50,9 +50,9 @@ Updated `config/settings.py` to read all email settings from `.env`:
 ## 4. Testing Email Delivery
 Use the new management command:
 ```powershell
-python manage.py test_email
+.\.venv-local\Scripts\python.exe manage.py test_email
 # Or specify a custom recipient:
-python manage.py test_email --to your@email.com
+.\.venv-local\Scripts\python.exe manage.py test_email --to your@email.com
 ```
 
 ---

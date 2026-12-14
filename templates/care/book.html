@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load static appointment_copy directory_tags %}
+{% block title %}{{ "Book an appointment"|appointment_label:lang }} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'appointment.css' %}">{% endblock %}
+{% block body %}
+<section class="wrap section appointment-workspace">
+  <a href="{{ doctor.get_absolute_url }}">{{ doctor|directory_name:lang }}</a>
+  <h1>{{ "Book an appointment"|appointment_label:lang }}</h1>
+  <p id="booking-progress">{% if lang == "bn" %}ধাপ {{ step }} / ৬{% else %}Step {{ step }} of 6{% endif %}</p>
+  <progress value="{{ step }}" max="6" aria-labelledby="booking-progress"></progress>
+  {% if slot_unavailable %}<p role="alert">{% if lang == "bn" %}এই সময়টি আর উপলভ্য নয়। অন্য সময় বেছে নিন।{% else %}This time is no longer available. Choose another slot.{% endif %}</p>{% endif %}
+  {% if step == 1 %}
+    <h2>{{ "Choose a chamber"|appointment_label:lang }}</h2>
+    {% if chambers %}
+    <form method="get" class="chamber-select-form">
+      <div class="chamber-select-grid">
+        {% for chamber in chambers %}
+        <label class="panel chamber-select-card">
+          <div class="chamber-card-head">
+            <div>
+              <strong class="chamber-card-title"><i class="bi bi-building" aria-hidden="true"></i> {{ chamber.name }}</strong>
+              {% if chamber.clinic_name %}
+                <div class="chamber-card-sub">{{ chamber.clinic_name }}</div>
+              {% elif chamber.hospital %}
+                <div class="chamber-card-sub"><i class="bi bi-hospital" aria-hidden="true"></i> {{ chamber.hospital|directory_name:lang }}</div>
+              {% endif %}
+            </div>
+            <input type="radio" name="chamber" value="{{ chamber.pk }}"{% if chambers|length == 1 %} checked{% endif %} required>
+          </div>
+          <div class="chamber-card-meta">
+            {% if chamber.address %}<span><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ chamber.address }}</span>{% endif %}
+            {% if chamber.location %}<span><i class="bi bi-pin-map" aria-hidden="true"></i> {% if chamber.area %}{{ chamber.area }}, {% endif %}{{ chamber.location }}</span>{% endif %}
+            {% if chamber.schedules.all %}
+              <span><i class="bi bi-clock" aria-hidden="true"></i>
+                {% for s in chamber.schedules.all|slice:":3" %}{{ s.get_weekday_display|default:s.weekday }} {{ s.opens|time:"H:i" }}–{{ s.closes|time:"H:i" }}{% if not forloop.last %}, {% endif %}{% endfor %}
+              </span>
+            {% endif %}
+          </div>
+          <div class="chamber-card-fee">৳{{ chamber.consultation_fee }}</div>
+        </label>
+        {% endfor %}
+      </div>
+      <div style="margin-top:1.25rem">
+        <button type="submit" class="btn btn-primary">{% if lang == "bn" %}পরবর্তী ধাপে যান{% else %}Continue{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+      </div>
+    </form>
+    <style>
+      .chamber-select-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+      .chamber-select-card { display: flex; flex-direction: column; gap: .65rem; padding: 1.25rem; border: 2px solid var(--border); border-radius: .9rem; cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
+      .chamber-select-card:hover { border-color: var(--teal); }
+      .chamber-select-card:has(input:checked) { border-color: var(--teal-dark); background: var(--teal-light); box-shadow: var(--shadow-md); }
+      .chamber-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+      .chamber-card-head input { accent-color: var(--teal); width: 1.15rem; height: 1.15rem; flex-shrink: 0; margin-top: .2rem; }
+      .chamber-card-title { font-size: 1.05rem; color: var(--ink); display: block; }
+      .chamber-card-sub { font-size: .9rem; color: var(--teal-dark); font-weight: 600; margin-top: .2rem; }
+      .chamber-card-meta { display: grid; gap: .35rem; font-size: .88rem; color: var(--ink-soft); }
+      .chamber-card-fee { font-weight: 700; color: var(--ink); font-size: 1rem; border-top: 1px solid var(--border); padding-top: .5rem; margin-top: auto; }
+      @media (max-width: 680px) { .chamber-select-grid { grid-template-columns: 1fr; } }
+    </style>
+    {% else %}
+      <p>{{ "No bookable chamber is listed."|appointment_label:lang }}</p>
+    {% endif %}
+  {% elif step == 2 %}
+    <h2>{{ "Choose a date"|appointment_label:lang }} &amp; {% if lang == "bn" %}সময়{% else %}Time{% endif %}</h2>
+    <p>{{ selected.name }} · {{ selected.address }}</p>
+    {% if selected.schedules.all %}
+      <p style="font-size:.9rem;color:var(--ink-soft)">
+        <i class="bi bi-clock" aria-hidden="true"></i>
+        {% for s in selected.schedules.all %}{{ s.get_weekday_display|default:s.weekday }} {{ s.opens|time:"H:i" }}–{{ s.closes|time:"H:i" }}{% if not forloop.last %} · {% endif %}{% endfor %}
+      </p>
+    {% endif %}
+    {% if calendar_days %}
+      {{ calendar_slots|json_script:"chamber-calendar-data" }}
+      <form method="get" class="panel dt-picker-panel" id="step2-datetime-form">
+        <input type="hidden" name="chamber" value="{{ selected.pk }}">
+        <input type="hidden" name="date" id="id_date" value="{{ calendar_days.0.iso }}">
+        <input type="hidden" name="time" id="id_selected_time" value="">
+
+        <div class="dt-section-label">{% if lang == "bn" %}উপলভ্য তারিখ নির্বাচন করুন{% else %}Select Available Date{% endif %}</div>
+        <div class="dt-date-strip" role="listbox" aria-label="{% if lang == 'bn' %}তারিখ{% else %}Available dates{% endif %}">
+          {% for d in calendar_days %}
+            <button type="button" class="dt-date-card{% if forloop.first %} active{% endif %}" data-date="{{ d.iso }}" role="option" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">
+              <span class="dt-weekday">{{ d.weekday }}</span>
+              <strong class="dt-daynum">{{ d.day_num }} {{ d.month }}</strong>
+              <span class="dt-count">{{ d.count }} {% if lang == "bn" %}টি স্লট{% else %}slot{{ d.count|pluralize }}{% endif %}</span>
+            </button>
+          {% endfor %}
+        </div>
+
+        <div id="time-slot-container" style="margin-top:1.25rem">
+          <div class="dt-section-label">{% if lang == "bn" %}উপলভ্য সময় নির্বাচন করুন{% else %}Select Available Time{% endif %}</div>
+          <div id="time-slot-grid" class="dt-time-grid"></div>
+          <button type="button" id="dt-show-more-btn" class="btn btn-outline btn-sm" style="display:none;margin-top:.75rem">
+            {% if lang == "bn" %}আরও দেখুন{% else %}Show More{% endif %}
+          </button>
+        </div>
+
+        <button type="submit" id="step2-submit-btn" class="btn btn-primary" style="margin-top:1.25rem" disabled>
+          {% if lang == "bn" %}পরবর্তী ধাপে যান{% else %}Continue{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </form>
+      <style>
+        .dt-picker-panel { max-width: 720px; margin-top: 1rem; padding: 1.35rem; }
+        .dt-section-label { font-weight: 700; font-size: .92rem; color: var(--ink); margin-bottom: .65rem; }
+        .dt-date-strip { display: flex; gap: .65rem; overflow-x: auto; padding-bottom: .4rem; }
+        .dt-date-card { min-width: 96px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .7rem .75rem; border: 2px solid var(--border); border-radius: .75rem; background: var(--white); cursor: pointer; transition: border-color .15s, background .15s; text-align: center; }
+        .dt-date-card:hover { border-color: var(--teal); }
+        .dt-date-card.active { border-color: var(--teal-dark); background: var(--teal-light); }
+        .dt-weekday { font-size: .78rem; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; }
+        .dt-daynum { font-size: .98rem; color: var(--ink); }
+        .dt-count { font-size: .75rem; color: var(--teal-dark); font-weight: 600; }
+        .dt-time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: .55rem; }
+        .time-slot-btn { padding: .6rem .5rem; border: 2px solid var(--border); border-radius: .55rem; background: var(--white); cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--ink); transition: border-color .15s, background .15s; }
+        .time-slot-btn:hover { border-color: var(--teal); }
+        .time-slot-btn.active { border-color: var(--teal-dark); background: var(--teal); color: var(--white); }
+      </style>
+      <script>
+        (function () {
+          const dataEl = document.getElementById('chamber-calendar-data');
+          const cal = dataEl ? JSON.parse(dataEl.textContent) : {};
+          const dateInp = document.getElementById('id_date');
+          const timeInp = document.getElementById('id_selected_time');
+          const slotGrid = document.getElementById('time-slot-grid');
+          const showMoreBtn = document.getElementById('dt-show-more-btn');
+          const submitBtn = document.getElementById('step2-submit-btn');
+          const dateCards = document.querySelectorAll('.dt-date-card');
+          let expanded = false;
+
+          function formatTime12(hhmm) {
+            const parts = hhmm.split(':');
+            let h = parseInt(parts[0], 10);
+            const m = parts[1];
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            h = h % 12 || 12;
+            return h + ':' + m + ' ' + ampm;
+          }
+
+          function renderSlots(dateIso) {
+            const slots = cal[dateIso] || [];
+            timeInp.value = '';
+            submitBtn.disabled = true;
+            slotGrid.innerHTML = '';
+            const limit = expanded ? slots.length : Math.min(slots.length, 8);
+            slots.slice(0, limit).forEach(function (t) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'time-slot-btn';
+              btn.textContent = formatTime12(t);
+              btn.dataset.value = t;
+              btn.addEventListener('click', function () {
+                slotGrid.querySelectorAll('.time-slot-btn').forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                timeInp.value = t;
+                submitBtn.disabled = false;
+              });
+              slotGrid.appendChild(btn);
+            });
+            showMoreBtn.style.display = (!expanded && slots.length > 8) ? 'inline-flex' : 'none';
+          }
+
+          dateCards.forEach(function (card) {
+            card.addEventListener('click', function () {
+              dateCards.forEach(function (c) { c.classList.remove('active'); c.setAttribute('aria-selected', 'false'); });
+              card.classList.add('active');
+              card.setAttribute('aria-selected', 'true');
+              dateInp.value = card.dataset.date;
+              expanded = false;
+              renderSlots(card.dataset.date);
+            });
+          });
+
+          showMoreBtn.addEventListener('click', function () {
+            expanded = true;
+            renderSlots(dateInp.value);
+          });
+
+          if (dateInp.value) { renderSlots(dateInp.value); }
+        })();
+      </script>
+    {% else %}
+      <p class="alert alert-warn" role="alert">{{ "No appointments available in the next 30 days."|appointment_label:lang }}</p>
+    {% endif %}
+  {% elif step == 3 %}
+    <h2>{{ "Choose an available time"|appointment_label:lang }}</h2>
+    <p>{{ selected.name }} · {{ day|date }} · {{ "Bangladesh local time"|appointment_label:lang }}</p>
+    <div class="appointment-grid">{% for time in slots %}
+      <a class="panel" href="?chamber={{ selected.pk }}&amp;date={{ day|date:'Y-m-d' }}&amp;time={{ time|urlencode }}">{{ time }}</a>
+    {% endfor %}</div>
+  {% elif step == 4 %}
+    <div class="panel">
+      {% if selection_start %}{% include "care/booking_summary.html" with chamber=selected start=selection_start %}{% endif %}
+      {% if fee_changed %}<p role="alert">{% if lang == "bn" %}পরামর্শ ফি বদলেছে। এগোনোর আগে নতুন ফি দেখে নিন।{% else %}The consultation fee changed. Review the updated fee before continuing.{% endif %}</p>{% endif %}
+      {% if form %}
+      <h2>{{ "Patient information"|appointment_label:lang }}</h2>
+      <form method="post">{% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary" name="action" value="review">{{ "Review your appointment"|appointment_label:lang }}</button>
+      </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="panel">
+      <h2>{{ "Review your appointment"|appointment_label:lang }}</h2>
+      {% include "care/booking_summary.html" with chamber=summary.chamber start=summary.start fee=fee %}
+      <dl class="info-list">
+        <dt>{{ "Patient"|appointment_label:lang }}</dt><dd>{{ summary.name }}</dd>
+        <dt>{{ "Phone"|appointment_label:lang }}</dt><dd>{{ summary.phone }}</dd>
+        <dt>{{ "Email"|appointment_label:lang }}</dt><dd>{{ summary.email|default:"?" }}</dd>
+        <dt>{{ "Age"|appointment_label:lang }}</dt><dd>{{ summary.age }}</dd>
+        <dt>{{ "Gender"|appointment_label:lang }}</dt><dd>{{ summary.gender }}</dd>
+      </dl>
+      <form method="post">{% csrf_token %}
+        {% for field in form %}{{ field.as_hidden }}{% endfor %}
+        <input type="hidden" name="quote" value="{{ quote }}">
+        <button class="btn btn-primary" name="action" value="pay">{% if fee %}{{ "Proceed to payment"|appointment_label:lang }}{% else %}{{ "Confirm free appointment"|appointment_label:lang }}{% endif %}</button>
+      </form>
+    </div>
+  {% endif %}
+  {% if step > 1 %}<p><a href="{% url 'book-appointment' doctor.slug %}">{{ "Change chamber or time"|appointment_label:lang }}</a></p>{% endif %}
+</section>
+{% endblock %}
