@@ -1,0 +1,3 @@
+<span{% if a.payment.status == "unpaid" %} data-unpaid-booking="{{ a.pk|stringformat:'d' }}" aria-live="polite"{% endif %}>
+  {% include "care/payment_badge.html" with p=a.payment %} · {% include "care/payment_link.html" %}
+</span>

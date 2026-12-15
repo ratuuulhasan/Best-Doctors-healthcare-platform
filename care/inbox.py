@@ -14,13 +14,15 @@ from .models import Notification, NotificationPreference, NotificationTemplate
 from .notifications import CHANNELS, DEFAULTS
 
 
-DELIVERY_STATES = ("queued", "sending", "sent", "failed", "skipped", "unknown")
+DELIVERY_STATES = ("queued", "sending", "submitted", "sent", "delivered", "failed", "skipped", "unknown")
 
 
 @login_required
 @never_cache
 def inbox(request):
-    rows = Notification.objects.filter(user=request.user).order_by("-created", "-pk")
+    rows = Notification.objects.filter(user=request.user).select_related(
+        "admin_booking__chamber__doctor", "admin_booking__payment"
+    ).order_by("-created", "-pk")
     return render(request, "care/inbox.html", {
         "page": Paginator(rows, 25).get_page(request.GET.get("page")),
     })
@@ -29,7 +31,9 @@ def inbox(request):
 @admin_required("care.view_notification")
 @never_cache
 def admin_inbox(request):
-    rows = Notification.objects.select_related("user").prefetch_related("deliveries").order_by("-created", "-pk")
+    rows = Notification.objects.select_related(
+        "user", "admin_booking__chamber__doctor", "admin_booking__payment"
+    ).prefetch_related("deliveries").order_by("-created", "-pk")
     event = request.GET.get("event")
     state = request.GET.get("state")
     channel = request.GET.get("channel")
@@ -80,9 +84,34 @@ class PreferenceForm(forms.ModelForm):
 def edit_preferences(request, user, operations):
     preference = NotificationPreference.objects.filter(user=user).first() or NotificationPreference(user=user)
     form = PreferenceForm(request.POST if request.method == "POST" else None, instance=preference)
+    if not operations and user.role == "doctor" and hasattr(user, "doctor"):
+        from .doctor_whatsapp import destination
+        number, key = destination(user.doctor)
+        bn = request.COOKIES.get("bd_lang") == "bn"
+        if number:
+            label = (f"{number} নম্বরে নতুন অ্যাপয়েন্টমেন্টের WhatsApp বার্তা পেতে সম্মতি দিচ্ছি।"
+                     if bn else f"I agree to receive new appointment alerts on WhatsApp at {number}.")
+            form.fields["alerts"] = forms.BooleanField(required=False, label=label,
+                                                      initial=preference.booking_consent == key)
+            form.fields["recipient"] = forms.CharField(widget=forms.HiddenInput, initial=key, required=False)
+        else:
+            form.fields["alerts"] = forms.BooleanField(
+                required=False, disabled=True,
+                label="প্রোফাইলে WhatsApp নম্বর যোগ করুন।" if bn else "Add a valid WhatsApp number in your doctor profile.",
+            )
     if form.is_valid():
-        NotificationPreference.objects.update_or_create(user=user, defaults=form.cleaned_data)
-        return redirect("notification-admin" if operations else "notification-inbox")
+        values = form.cleaned_data.copy()
+        if "alerts" in values:
+            consent = values.pop("alerts")
+            recipient = values.pop("recipient", "")
+            if consent and (not values["whatsapp"] or recipient != key):
+                form.add_error("alerts", "WhatsApp চালু করে নম্বর যাচাই করুন।" if bn else "Enable WhatsApp and confirm the current number.")
+            values["booking_consent"] = key if consent else ""
+        if not values["whatsapp"]:
+            values["booking_consent"] = ""
+        if not form.errors:
+            NotificationPreference.objects.update_or_create(user=user, defaults=values)
+            return redirect("notification-admin" if operations else "notification-inbox")
     return render(request, "care/notification_settings.html", {
         "form": form, "recipient": user, "operations": operations,
     })

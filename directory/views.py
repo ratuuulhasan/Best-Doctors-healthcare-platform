@@ -255,18 +255,26 @@ def apply(request):
     )
 
 
+MEDICINE_SLUGS = ("general-medicine", "medicine")
+
+
+def medicine_doctors():
+    return Doctor.public().filter(
+        Q(specialty__slug__in=MEDICINE_SLUGS) | Q(additional_specialties__slug__in=MEDICINE_SLUGS)
+    ).distinct()
+
+
 def browse(request, kind, slug=None):
     model = Hospital if kind == "hospitals" else Specialty
     if slug:
         item = get_object_or_404(model, slug=slug)
-        doctors = listing_cards(Doctor.public())
-        doctors = (
-            doctors.filter(Q(hospital=item) | Q(chambers__hospital=item, chambers__active=True)).distinct()
-            if kind == "hospitals"
-            else doctors.filter(
-                Q(specialty=item) | Q(additional_specialties=item)
-            ).distinct()
-        )
+        if kind == "hospitals":
+            doctors = Doctor.public().filter(Q(hospital=item) | Q(chambers__hospital=item, chambers__active=True))
+        elif slug in MEDICINE_SLUGS:
+            doctors = medicine_doctors()
+        else:
+            doctors = Doctor.public().filter(Q(specialty=item) | Q(additional_specialties=item))
+        doctors = listing_cards(doctors.distinct())
         return render(
             request,
             "directory/browse.html",
@@ -276,16 +284,36 @@ def browse(request, kind, slug=None):
         return hospital_directory(request)
 
     rows = model.objects.all()
+    suggestions = []
     if kind == "specialties":
+        suggestions = list(rows.values("slug", "name", "name_bn"))
+        slugs = {s["slug"] for s in suggestions}
+        if set(MEDICINE_SLUGS) <= slugs:
+            rows = rows.exclude(slug="medicine")
+            suggestions = [s for s in suggestions if s["slug"] != "medicine"]
         eligible = Doctor.public().order_by().values("pk")
         rows = rows.annotate(
             doctor_count=Count("doctor", filter=Q(doctor__in=eligible), distinct=True)
+            + Count(
+                "additional_doctors",
+                filter=Q(additional_doctors__in=eligible) & ~Q(additional_doctors__specialty=F("pk")),
+                distinct=True,
+            )
         )
+        if set(MEDICINE_SLUGS) <= slugs:
+            rows = rows.annotate(doctor_count=Case(
+                When(slug="general-medicine", then=medicine_doctors().count()),
+                default=F("doctor_count"),
+            ))
     if request.GET.get("q"):
         q = request.GET["q"].strip()
         if kind == "specialties":
             from .conditions import SPECIALIST_ALIASES
             alias_slug = SPECIALIST_ALIASES.get(q.casefold(), "")
+            if q.casefold() in ("general medicine", *MEDICINE_SLUGS) or alias_slug in MEDICINE_SLUGS:
+                alias_slug = "general-medicine" if "general-medicine" in slugs else "medicine"
+            elif q.casefold() in ("dental", "chest medicine", "diabetes"):
+                alias_slug = {"dental": "dentistry", "chest medicine": "pulmonology", "diabetes": "endocrinology"}[q.casefold()]
             q_filter = (
                 Q(name__icontains=q)
                 | Q(name_bn__icontains=q)
@@ -313,6 +341,7 @@ def browse(request, kind, slug=None):
         "directory/browse.html",
         {
             "items": rows.distinct(),
+            "specialty_suggestions": suggestions,
             "specialist_ads": specialist_ads,
             "kind": kind,
             "divisions": Division.objects.all(),

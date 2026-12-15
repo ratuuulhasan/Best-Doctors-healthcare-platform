@@ -9,6 +9,20 @@
     <form action="/accounts/logout/" method="post">{% csrf_token %}<button class="btn btn-outline">{{ "Log out"|ops_label:lang }}</button></form>
   </div>
 </div>
+{% if appointment_totals %}
+  <div class="admin-heading">
+    <h2><a href="/operations/appointments/">{% if lang == "bn" %}অ্যাপয়েন্টমেন্ট পেমেন্ট{% else %}Appointment payments{% endif %}</a></h2>
+    <a href="{% url 'notification-inbox' %}">{% if lang == "bn" %}অপঠিত বুকিং বার্তা{% else %}Unread booking alerts{% endif %} <span class="pill">{{ booking_unread }}</span></a>
+  </div>
+  {% include "admin_workspace/appointment_filters.html" %}
+  <div class="stats-grid">
+    <div class="stat-tile"><strong>{{ appointment_totals.online }}</strong><span>{% if lang == "bn" %}মোট সফল অনলাইন পেমেন্ট{% else %}Total Online Payments{% endif %}</span></div>
+    <div class="stat-tile"><strong>{{ appointment_totals.chamber }}</strong><span>{% if lang == "bn" %}চেম্বারে পেমেন্টের বুকিং{% else %}Total Pay at Chamber Bookings{% endif %}</span></div>
+    <div class="stat-tile"><strong>{{ appointment_totals.collected }}</strong><span>{% if lang == "bn" %}চেম্বারে আদায় হয়েছে{% else %}Total Chamber Payments Collected{% endif %}</span></div>
+    <div class="stat-tile"><strong>{{ appointment_totals.pending }}</strong><span>{% if lang == "bn" %}চেম্বারে আদায় বাকি{% else %}Total Pending Chamber Payments{% endif %}</span></div>
+    <div class="stat-tile"><strong>৳{{ appointment_totals.revenue|floatformat:2 }}</strong><span>{% if lang == "bn" %}মোট আদায়কৃত ফি{% else %}Total Collected Revenue{% endif %}</span></div>
+  </div>
+{% endif %}
 {% if metrics %}<div class="stats-grid">
   {% for key, value in metrics.items %}<div class="stat-tile"><strong>{{ value }}</strong><span>{{ key|ops_label:lang }}</span></div>{% endfor %}
 </div>{% endif %}

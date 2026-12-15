@@ -78,7 +78,7 @@ def validate_slot(chamber, start, exclude=None):
         raise ValidationError("The doctor is already booked during this time.")
 
 
-def record(booking, actor):
+def record(booking, actor, *, new_booking=False):
     history = AppointmentStatusHistory.objects.create(appointment=booking, actor=actor, status=booking.status, start=booking.start)
     event = {
         "pending": "appointment_booked", "confirmed": "appointment_confirmed", "cancelled": "appointment_cancelled",
@@ -99,13 +99,17 @@ def record(booking, actor):
         ))
     owner = booking.chamber.doctor.owner
     if owner:
-        notify(owner, event=event, **values)
+        notify(owner, event=event, doctor_booking=booking if new_booking else None, **values)
     if event == "appointment_cancelled" and actor and actor.role == "doctor":
         notify_admins("doctor_cancelled", **values)
 
 
 @transaction.atomic
 def reserve(user, data, *, expected_fee=None, require_plan=True, guest_access_key=""):
+    data = data.copy()
+    method = data.pop("payment_method", "online")
+    if method not in dict(AppointmentPayment.OPTIONS):
+        raise ValidationError("Invalid payment method.")
     rights = features(user)
     if ((user is None and not guest_access_key) or
             (user is not None and user.role != "patient") or
@@ -129,22 +133,25 @@ def reserve(user, data, *, expected_fee=None, require_plan=True, guest_access_ke
             booking = Appointment.objects.create(
                 **{**data, "chamber": chamber, "email": data.get("email") or (user.email if user else "")},
                 patient=user, fee=fee, priority="priority" in rights,
-                status="pending" if fee else "confirmed",
+                status="pending" if fee and method == "online" else "confirmed",
                 guest_access_hash=hashlib.sha256(guest_access_key.encode()).hexdigest() if guest_access_key else None,
             )
             if fee:
                 payment = AppointmentPayment.objects.create(
-                    appointment=booking, amount=fee, hold_until=min(timezone.now() + PAYMENT_HOLD, booking.start),
+                    appointment=booking, amount=fee, payment_method=method,
+                    status="unpaid" if method == "chamber" else "pending",
+                    hold_until=min(timezone.now() + PAYMENT_HOLD, booking.start) if method == "online" else None,
                 )
-                payment_notice("appointment", payment.pk, "payment_new")
+                if method == "online":
+                    payment_notice("appointment", payment.pk, "payment_new")
     except IntegrityError as exc:
         raise ValidationError("This time has already been reserved.") from exc
-    record(booking, user)
+    record(booking, user, new_booking=True)
     values = {"key": f"new-appointment:{booking.pk}", "reference": booking.pk,
               "when": timezone.localtime(booking.start).strftime("%d %b %Y %H:%M")}
     if booking.status == "confirmed" and booking.patient_id:
         notify(booking.patient, event="appointment_booked", **values)
-    notify_admins("appointment_booked", **values)
+    notify_admins("appointment_booked", admin_booking=booking, **values)
     return booking
 
 
@@ -161,7 +168,7 @@ def update_booking(booking_id, actor, status, start=None):
     if booking.status not in ("pending","confirmed"):
         raise ValidationError("This appointment is closed.")
     payment = getattr(booking, "payment", None)
-    if payment and payment.status != "settled" and status in ("confirmed", "rescheduled"):
+    if payment and payment.payment_method == "online" and payment.status != "settled" and status in ("confirmed", "rescheduled"):
         raise ValidationError("Payment must be verified before confirming or rescheduling this appointment.")
     if status == "cancelled":
         if not manager and booking.start <= timezone.now() + timedelta(hours=settings.CANCELLATION_HOURS):
@@ -176,7 +183,7 @@ def update_booking(booking_id, actor, status, start=None):
         raise ValidationError("The appointment has not started yet.")
     booking.status = status
     booking.save(update_fields=["start","status","reminder_sent"])
-    if payment and status in RELEASED:
+    if payment and (status in RELEASED or (status == "no_show" and payment.status == "unpaid")):
         payment.status = "refund_required" if payment.status == "settled" else "cancelled"
         payment.save(update_fields=["status"])
     record(booking, actor)

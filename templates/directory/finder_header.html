@@ -1,0 +1,44 @@
+<section class="home-hero specialist-finder{% if not disease_search %} specialty-search{% endif %}" aria-labelledby="finder-title">
+  <div class="wrap">
+    <h1 id="finder-title">{% if lang == 'bn' %}সঠিক <span>বিশেষজ্ঞ ডাক্তার</span> খুঁজুন{% else %}Find the <span>Right Specialist</span>{% endif %}</h1>
+    <div class="finder-toolbar">
+    <nav class="finder-tabs" aria-label="{% if lang == 'bn' %}খোঁজার পদ্ধতি{% else %}Find a specialist by{% endif %}">
+      <a href="/specialties/"{% if not disease_search %} aria-current="page"{% endif %}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 3H3v5a5 5 0 0 0 10 0V3h-2M5 2v2m6-2v2M8 13v2a5.5 5.5 0 0 0 11 0v-3"/>
+          <circle cx="19" cy="9.5" r="2.5"/>
+        </svg>
+        <span>{% if lang == 'bn' %}বিশেষজ্ঞতা অনুযায়ী{% else %}By Specialty{% endif %}</span>
+      </a>
+      <a href="{% url 'disease-search' %}"{% if disease_search %} aria-current="page"{% endif %}>
+        <i class="bi bi-activity" aria-hidden="true"></i>
+        <span>{% if lang == 'bn' %}রোগ ও লক্ষণ অনুযায়ী{% else %}By Disease / Symptom{% endif %}</span>
+      </a>
+    </nav>
+    <form method="get" role="search" class="finder-search {% if disease_search %}hero-search{% else %}searchline{% endif %}">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" name="q" value="{{ term }}"
+        {% if disease_search %}id="condition-input" maxlength="150" autocomplete="off" aria-label="{{ ui.symptom_search }}"
+        placeholder="{% if lang == 'bn' %}রোগ বা লক্ষণের নাম লিখুন...{% else %}Search by disease or symptom...{% endif %}"
+        {% else %}list="specialty-options" autocomplete="off" aria-label="{{ ui.specialization_search }}"
+        placeholder="{% if lang == 'bn' %}বিশেষজ্ঞতা বা বিভাগের নাম লিখুন...{% else %}Search specialties by name...{% endif %}"{% endif %}>
+      <button type="submit">{{ ui.search }}</button>
+    </form>
+    </div>
+    {% if not disease_search %}
+      <datalist id="specialty-options">
+        {% for entry in specialty_suggestions %}
+          <option value="{{ entry.name }}"></option>
+          {% if entry.name_bn %}<option value="{{ entry.name_bn }}"></option>{% endif %}
+        {% endfor %}
+      </datalist>
+    {% endif %}
+    {% if term %}<a class="finder-clear" href="{{ request.path }}"><i class="bi bi-x-circle" aria-hidden="true"></i> {% if lang == 'bn' %}অনুসন্ধান মুছুন{% else %}Clear search{% endif %}</a>{% endif %}
+    {% if disease_search %}
+      <div class="symptom-shortcuts">
+        <h2><i class="bi bi-lightning-charge" aria-hidden="true"></i>{% if lang == 'bn' %}দ্রুত খুঁজুন{% else %}Quick searches{% endif %}</h2>
+        {% include "directory/hero_tags.html" %}
+      </div>
+    {% endif %}
+  </div>
+</section>

@@ -3,7 +3,7 @@ from django.contrib.admin.models import LogEntry
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import CharField, DateTimeField, F, IntegerField, Q, Value
+from django.db.models import Case, CharField, DateTimeField, F, IntegerField, Q, Value, When
 from django.db.models.functions import Coalesce, NullIf
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,7 +14,7 @@ from accounts.activity import record_admin_action
 from accounts.rbac import admin_required
 from billing.models import PatientPayment, Payment, PaymentGatewaySetting, PlanRequest, WooDoctorOrder
 from billing.reconciliation import reconcile
-from care.models import AppointmentPayment
+from care.models import Appointment, AppointmentPayment, AppointmentPaymentHistory
 from care.notifications import payment_notice
 from directory.models import Doctor
 from directory.moderation import finish_review
@@ -25,7 +25,41 @@ PAYMENT_COLUMNS = (
     "transaction_ref", "method_label", "value", "unit", "state", "occurred",
     "registered_at", "term_start", "term_end", "request_status", "doctor_pk", "doctor_status",
 )
-PAYMENT_STATES = ("settled", "pending", "failed", "on-hold", "cancelled", "expired", "refund_required", "refunded")
+PAYMENT_STATES = ("settled", "unpaid", "pending", "failed", "on-hold", "cancelled", "expired", "refund_required", "refunded")
+
+
+def appointment_filters(request, rows):
+    from datetime import date
+    method = request.GET.get("payment_method")
+    state = request.GET.get("payment_status")
+    doctor = request.GET.get("doctor_id", "")
+    day = request.GET.get("appointment_date")
+    if method in dict(AppointmentPayment.OPTIONS):
+        rows = rows.filter(payment__payment_method=method)
+    if state in PAYMENT_STATES:
+        rows = rows.filter(payment__status=state)
+    if doctor.isascii() and doctor.isdigit() and len(doctor) < 19:
+        rows = rows.filter(chamber__doctor_id=int(doctor))
+    if day:
+        try:
+            rows = rows.filter(start__date=date.fromisoformat(day))
+        except ValueError:
+            rows = rows.none()
+    return rows, {"payment_states": PAYMENT_STATES, "booking_doctors": Doctor.objects.filter(
+        chambers__appointment__isnull=False).distinct().order_by("name")}
+
+
+def appointment_metrics(rows):
+    from django.db.models import Count, Sum
+    chamber = Q(payment__payment_method="chamber")
+    paid = Q(payment__status="settled")
+    return rows.aggregate(
+        online=Count("pk", filter=paid & Q(payment__payment_method="online")),
+        chamber=Count("pk", filter=chamber),
+        collected=Count("pk", filter=chamber & paid),
+        pending=Count("pk", filter=chamber & Q(payment__status="unpaid")),
+        revenue=Sum("payment__amount", filter=paid & Q(payment__currency="BDT"), default=0),
+    )
 
 
 def project_payments(rows, *, status="", query="", entry_id=None, **columns):
@@ -113,10 +147,14 @@ def payments(request):
         appointments = project_payments(
             AppointmentPayment.objects.all(), status=status, query=query, kind=Value("appointment"),
             payer=F("appointment__name"), plan_name=Value("Appointment"), transaction_ref=F("transaction_id"),
-            method_label=Coalesce(NullIf("method", Value("")), Value("WooCommerce")),
+            method_label=Case(
+                When(payment_method="chamber", then=Value("Pay at Chamber")),
+                default=Coalesce(NullIf("method", Value("")), Value("WooCommerce")),
+                output_field=CharField(),
+            ),
             value=Coalesce("received_amount", "amount"),
             unit=Coalesce(NullIf("received_currency", Value("")), "currency"),
-            occurred=Coalesce("paid_at", "hold_until"),
+            occurred=Coalesce("paid_at", "hold_until", "appointment__start"),
             term_start=Value(None, output_field=DateTimeField()),
             term_end=Value(None, output_field=DateTimeField()),
             entry_id=F("appointment_id"),
@@ -201,7 +239,7 @@ def patient_payments(request):
     paid_date = request.GET.get("date", "").strip()
 
     rows = AppointmentPayment.objects.select_related(
-        "appointment", "appointment__chamber__doctor", "appointment__chamber__hospital"
+        "appointment", "appointment__chamber__doctor", "appointment__chamber__hospital", "collected_by"
     ).order_by("-paid_at", "-hold_until", "-pk")
 
     if query:
@@ -210,10 +248,16 @@ def patient_payments(request):
         )
     if status:
         rows = rows.filter(status=status)
-    if method:
+    if method in ("online", "chamber"):
+        rows = rows.filter(payment_method=method)
+    elif method:
         rows = rows.filter(method__iexact=method)
     if paid_date:
-        rows = rows.filter(Q(paid_at__date=paid_date) | Q(paid_at__isnull=True, hold_until__date=paid_date))
+        try:
+            rows = rows.filter(Q(paid_at__date=paid_date) | Q(paid_at__isnull=True, hold_until__date=paid_date)
+                               | Q(payment_method="chamber", paid_at__isnull=True, appointment__start__date=paid_date))
+        except ValidationError:
+            rows = rows.none()
 
     page = Paginator(rows, 30).get_page(request.GET.get("page"))
     return render(request, "admin_workspace/patient_payments.html", {
@@ -289,14 +333,42 @@ def payment_settings(request):
 @admin_required("care.change_appointment")
 @transaction.atomic
 def verify_patient_payment(request, pk, decision):
+    from care.services import expire_holds
+    from billing import woocommerce
+    doctor_id, booking_id = get_object_or_404(
+        AppointmentPayment.objects.values_list("appointment__chamber__doctor_id", "appointment_id"), pk=pk
+    )
+    Doctor.objects.select_for_update().get(pk=doctor_id)
+    expire_holds(doctor_id)
+    appt = Appointment.objects.select_for_update().get(pk=booking_id)
     payment = get_object_or_404(AppointmentPayment.objects.select_for_update(), pk=pk)
-    appt = payment.appointment
+    payment.appointment = appt
+    if decision == "collect":
+        if not request.user.has_perm("care.view_appointment"):
+            raise PermissionDenied
+        if not payment.can_collect:
+            return redirect("admin-appointment-detail", pk=booking_id)
+        now = timezone.now()
+        changed = AppointmentPayment.objects.filter(pk=pk, status="unpaid", payment_method="chamber").update(
+            status="settled", paid_at=now, collected_by=request.user,
+            received_amount=payment.amount, received_currency=payment.currency,
+        )
+        if changed:
+            AppointmentPaymentHistory.objects.create(payment=payment, status="settled", amount=payment.amount,
+                                                     currency=payment.currency)
+            record_admin_action(request.user, payment, "chamber_payment_collected")
+            payment_notice("appointment", pk, "payment_success", appt.patient, admin_booking=appt)
+            messages.success(request, f"Payment collected for appointment #{booking_id}.")
+        return redirect("admin-appointment-detail", pk=booking_id)
+    # Only an offline manual-review submission may use the legacy accept/reject path.
+    if not payment.can_review_manual or woocommerce.is_configured() or appt.status != "pending":
+        raise PermissionDenied
     if decision == "accept":
         if payment.status not in ("pending", "on-hold"):
             messages.error(request, "This patient payment cannot be confirmed in its current state.")
             return redirect("admin-patient-payments")
         payment.status = "settled"
-        payment.paid_at = payment.paid_at or timezone.now()
+        payment.paid_at = timezone.now()
         payment.received_amount = payment.received_amount or payment.amount
         payment.received_currency = payment.received_currency or payment.currency
         payment.save(update_fields=["status", "paid_at", "received_amount", "received_currency"])
@@ -304,6 +376,7 @@ def verify_patient_payment(request, pk, decision):
             appt.status = "confirmed"
             appt.save(update_fields=["status"])
         record_admin_action(request.user, payment, "patient_payment_accepted")
+        payment_notice("appointment", pk, "payment_success", appt.patient, admin_booking=appt)
         messages.success(request, f"Payment confirmed and Appointment #{appt.pk} approved.")
     elif decision == "reject":
         if payment.status not in ("pending", "on-hold"):

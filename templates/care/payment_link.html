@@ -1,0 +1,6 @@
+{% load appointment_copy %}
+<a href="{% url 'appointment-checkout' a.pk %}">
+  {% if a.payment.status == "settled" %}{% if lang == "bn" %}পেমেন্ট রসিদ{% else %}Payment receipt{% endif %}
+  {% elif a.payment.payment_method == "chamber" %}{% if lang == "bn" %}বুকিংয়ের বিবরণ{% else %}Booking details{% endif %}
+  {% else %}{{ "Payment"|appointment_label:lang }}{% endif %}
+</a>

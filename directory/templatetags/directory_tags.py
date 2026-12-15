@@ -66,7 +66,7 @@ SPECIALTY_ICON_RULES = (
     (("cardio", "heart"), "bi-heart-pulse"),
     (("neuro", "brain", "nerve"), "bi-activity"),
     (("ophthalm", "eye"), "bi-eye"),
-    (("ent", "ear", "nose", "throat"), "bi-ear"),
+    ((" ent ", " ear ", "nose", "throat"), "bi-ear"),
     (("dent", "oral", "tooth"), "bi-emoji-smile"),
     (("pediatr", "child"), "bi-person-hearts"),
     (("gyne", "obstet", "women"), "bi-gender-female"),
@@ -87,7 +87,7 @@ SPECIALTY_ICON_RULES = (
 def specialty_icon(item):
     text = f"{getattr(item, 'slug', '')} {getattr(item, 'name', str(item))}".lower()
     for keywords, icon in SPECIALTY_ICON_RULES:
-        if any(kw in text for kw in keywords):
+        if any(kw in f" {text} " for kw in keywords):
             return icon
     return "bi-heart-pulse"
 

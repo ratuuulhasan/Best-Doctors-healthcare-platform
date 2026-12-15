@@ -1,0 +1,6 @@
+{% if p.can_collect and perms.care.change_appointment and perms.care.view_appointment %}
+  <form method="post" action="{% url 'admin-patient-payment-verify' p.pk 'collect' %}">
+    {% csrf_token %}
+    <button class="btn btn-primary btn-sm" type="submit">{% if lang == "bn" %}পরিশোধ নিশ্চিত করুন{% else %}Mark as Paid{% endif %} · ৳{{ p.amount }}</button>
+  </form>
+{% endif %}

@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% load static directory_tags %}
 {% block title %}{% firstof item kind|title %} · BEST DOCTORS{% endblock %}
+{% block head %}
+{% if kind == 'specialties' and not item %}
+<link rel="stylesheet" href="{% static 'home.css' %}">
+<link rel="stylesheet" href="{% static 'conditions.css' %}">
+{% endif %}
+{% endblock %}
 {% block body %}
 {% structured_data item %}
 
@@ -86,6 +92,12 @@
 </div>
 
 {% else %}
+{% if kind == 'specialties' %}
+  {% include "directory/finder_header.html" with term=request.GET.q %}
+  <div class="wrap finder-results specialty-directory">
+    <h2>{% if lang == 'bn' %}চিকিৎসা বিশেষজ্ঞতা{% else %}Medical Specialties{% endif %} <small>{{ items|length }}</small></h2>
+    {% include "directory/finder_cards.html" with entries=items directory_grid=True %}
+{% else %}
 <section class="disease-hero">
   <div class="wrap">
     <h1>{% if kind == 'hospitals' %}{{ ui.hospitals }}{% else %}{{ ui.specialists }}{% endif %}</h1>
@@ -96,12 +108,7 @@
       {% if lang == 'bn' %}রোগ বা লক্ষণ দিয়ে খুঁজুন, অথবা চিকিৎসার বিশেষজ্ঞতা ও বিভাগ দেখুন।{% else %}Search by disease or symptom, or browse medical specialties and departments.{% endif %}
       {% endif %}
     </p>
-    {% if kind == 'specialties' %}
-    <div style="margin-top:1rem;display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
-      <a href="/diseases/" class="btn btn-gold btn-sm">🔍 {{ ui.symptom_search }}</a>
-      <span class="btn btn-outline btn-sm" style="color:white!important;border-color:rgba(255,255,255,.5)">📋 {{ ui.specialization_search }}</span>
-    </div>
-    {% endif %}
+
   </div>
 </section>
 
@@ -135,32 +142,6 @@
     {% endif %}
   </form>
 
-  {% if kind == 'specialties' %}
-  <div class="specialty-icon-grid">
-    {% for obj in items %}
-    <a href="/{{ kind }}/{{ obj.slug }}/" class="specialty-icon-card">
-      <span class="specialty-circle" aria-hidden="true">
-        <i class="bi {{ obj|specialty_icon }}"></i>
-      </span>
-      <strong class="specialty-card-name">{{ obj|directory_name:lang }}</strong>
-      <small class="specialty-card-count">{{ obj.doctor_count }} {% if lang == 'bn' %}জন ডাক্তার{% else %}doctor{{ obj.doctor_count|pluralize }}{% endif %}</small>
-    </a>
-    {% empty %}
-    <p style="grid-column:1/-1;text-align:center;color:var(--ink-soft)">{% if lang == 'bn' %}কোনো বিশেষজ্ঞ পাওয়া যায়নি।{% else %}No Specialist Found.{% endif %}</p>
-    {% endfor %}
-  </div>
-  <style>
-    .specialty-icon-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
-    .specialty-icon-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .55rem; padding: 1.15rem .75rem; background: var(--white); border: 1px solid var(--border); border-radius: .9rem; text-decoration: none; color: var(--ink); transition: transform .15s, border-color .15s, box-shadow .15s; }
-    .specialty-icon-card:hover { transform: translateY(-2px); border-color: var(--teal); box-shadow: 0 6px 16px rgba(10, 125, 108, 0.08); }
-    .specialty-circle { width: 64px; height: 64px; border-radius: 50%; background: var(--teal-light); color: var(--teal-dark); display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-3xl); flex-shrink: 0; }
-    .specialty-card-name { font-size: var(--text-md); font-weight: 700; line-height: 1.3; color: var(--ink); }
-    .specialty-card-count { font-size: var(--text-xs); color: var(--ink-soft); }
-    @media (max-width: 1024px) { .specialty-icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-    @media (max-width: 760px) { .specialty-icon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 520px) { .specialty-icon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } }
-  </style>
-  {% else %}
   <div class="tiles">
     {% for obj in items %}
     <a href="/{{ kind }}/{{ obj.slug }}/" style="text-align:left">

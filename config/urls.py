@@ -24,8 +24,9 @@ from billing.views import doctor_checkout, review_request
 from billing.woocommerce import order_webhook
 from care.availability import slots
 from care import inbox
+from care.doctor_whatsapp import webhook as whatsapp_webhook
 from care.booking import book
-from care.payments import checkout as appointment_checkout
+from care.payments import checkout as appointment_checkout, payment_updates
 from directory.claims import claim, decide
 from billing.catalog import cart, catalog, checkout
 from django.views.generic import RedirectView
@@ -109,6 +110,7 @@ urlpatterns = [
     path("doctor/<str:slug>/claim/", claim),
     path("dashboard/claims/<int:pk>/<slug:decision>/", decide),
     path("notifications/", inbox.inbox, name="notification-inbox"),
+    path("webhooks/whatsapp/", whatsapp_webhook, name="doctor-whatsapp-webhook"),
     path("notifications/read/", inbox.mark_read, name="notification-read-all"),
     path("notifications/<int:pk>/read/", inbox.mark_read, name="notification-read"),
     path("notifications/preferences/", inbox.preferences, name="notification-preferences"),
@@ -132,6 +134,7 @@ urlpatterns = [
     path("operations/doctor-payments/<int:pk>/<slug:decision>/", payment_admin.verify_doctor_payment, name="admin-doctor-payment-verify"),
     path("operations/activity/", payment_admin.activity, name="admin-activity"),
     path("operations/<slug:resource>/", operations, name="ops-list"),
+    path("operations/appointments/<int:pk>/", operations, {"resource": "appointments"}, name="admin-appointment-detail"),
     path("operations/<slug:resource>/new/", operations, {"new": True}),
     path("operations/<slug:resource>/<int:pk>/", operations),
     path("dashboard/subscription/", manage_subscription),
@@ -143,6 +146,7 @@ urlpatterns = [
     path("doctor/<str:slug>/review/", care.review),
     path("doctor/<str:slug>/favorite/", care.favorite),
     path("reviews/<int:pk>/report/", care.report),
+    path("appointments/payment-status/", payment_updates, name="appointment-payment-updates"),
     path("appointments/<int:pk>/payment/", appointment_checkout, name="appointment-checkout"),
     path("appointments/<int:pk>/session/", care.consultation_session, name="consultation-session"),
     path("appointments/<int:pk>/<str:state>/", care.transition),

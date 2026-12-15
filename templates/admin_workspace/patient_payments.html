@@ -24,6 +24,8 @@
   <label>{% if lang == "bn" %}পেমেন্ট মাধ্যম{% else %}Payment Method{% endif %}
     <select name="method">
       <option value="">{% if lang == "bn" %}সব মাধ্যম{% else %}All Methods{% endif %}</option>
+      <option value="online" {% if selected_method == "online" %}selected{% endif %}>{% if lang == "bn" %}অনলাইন পেমেন্ট{% else %}Online Payment{% endif %}</option>
+      <option value="chamber" {% if selected_method == "chamber" %}selected{% endif %}>{% if lang == "bn" %}চেম্বারে পেমেন্ট{% else %}Pay at Chamber{% endif %}</option>
       <option value="visa" {% if selected_method == "visa" %}selected{% endif %}>Visa Card</option>
       <option value="bkash" {% if selected_method == "bkash" %}selected{% endif %}>bKash</option>
       <option value="nagad" {% if selected_method == "nagad" %}selected{% endif %}>Nagad</option>
@@ -65,13 +67,14 @@
           {{ p.appointment.chamber.doctor.name }}
           {% if p.appointment.chamber.hospital %}<br><small>{{ p.appointment.chamber.hospital.name }}</small>{% endif %}
         </td>
-        <td>{{ p.method|default:"WooCommerce" }}</td>
+        <td>{{ p.get_payment_method_display }}{% if p.method %} · {{ p.method }}{% endif %}</td>
         <td>{{ p.transaction_id|default:"—" }}</td>
         <td>{{ p.received_currency|default:p.currency }} {{ p.received_amount|default:p.amount|floatformat:2 }}</td>
-        <td>{{ p.paid_at|default:p.hold_until|date }}</td>
-        <td><span class="pill">{{ p.status|appointment_label:lang }}</span></td>
+        <td>{{ p.paid_at|date:"DATETIME_FORMAT"|default:"—" }}{% if p.collected_by %}<br>{{ p.collected_by }}{% endif %}</td>
+        <td>{% include "care/payment_badge.html" %}</td>
         <td><a href="/operations/appointments/{{ p.appointment_id|unlocalize }}/">{% if lang == "bn" %}বিস্তারিত{% else %}Details{% endif %}</a>
-          {% if p.status == "on-hold" or p.status == "pending" %}
+          {% include "admin_workspace/collect_payment.html" %}
+          {% if p.can_review_manual %}
             {% if perms.care.change_appointment %}
               <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem">
                 <form method="post" action="{% url 'admin-patient-payment-verify' p.pk 'accept' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{{ "Accept"|ops_label:lang }}</button></form>

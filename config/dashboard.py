@@ -127,6 +127,12 @@ def admin_dashboard(request):
     if user.has_perm("directory.view_hospital"):
         metrics["Total hospitals"] = Hospital.objects.count()
     if user.has_perm("care.view_appointment"):
+        from .payment_admin import appointment_filters, appointment_metrics
+        selected, filters = appointment_filters(request, Appointment.objects.all())
+        context.update(filters, appointment_totals=appointment_metrics(selected))
+        context["booking_unread"] = Notification.objects.filter(
+            user=user, admin_booking__isnull=False, read_at__isnull=True
+        ).count()
         totals = Appointment.objects.aggregate(
             total=Count("pk"), completed=Count("pk", filter=Q(status="completed")),
             pending=Count("pk", filter=Q(status="pending")),

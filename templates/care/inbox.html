@@ -58,6 +58,19 @@
         {% endif %}
       </div>
       <p>{% if lang == "bn" %}{{ notification.message_bn|default:notification.message }}{% else %}{{ notification.message }}{% endif %}</p>
+      {% if notification.admin_booking and user.role == "admin" and user.is_staff and perms.care.view_appointment %}
+        {% with a=notification.admin_booking %}
+          {% if a.payment_method == "chamber" and a.payment.status == "unpaid" %}
+            <p>{% if lang == "bn" %}চেম্বারে পেমেন্টের জন্য বুকিং হয়েছে। ফি আদায় বাকি।{% else %}A new appointment has been booked with Pay at Chamber. Payment collection is pending.{% endif %}</p>
+          {% elif a.payment_method == "online" and a.payment.status == "settled" %}
+            <p>{% if lang == "bn" %}অ্যাপয়েন্টমেন্ট বুক হয়েছে এবং অনলাইনে ফি পরিশোধ হয়েছে।{% else %}A new appointment has been booked and paid online.{% endif %}</p>
+          {% endif %}
+          <p>{{ a.name }} · {{ a.phone }} · {{ a.chamber.doctor }} · {{ a.start|date:"DATETIME_FORMAT" }} · ৳{{ a.fee }}
+            {% include "care/payment_badge.html" with p=a.payment %}
+          </p>
+          <a href="{% url 'admin-appointment-detail' a.pk %}">{% if lang == "bn" %}অ্যাপয়েন্টমেন্ট দেখুন{% else %}View appointment{% endif %} #{{ a.pk }}</a>
+        {% endwith %}
+      {% endif %}
       {% if operations %}
         <ul>
           {% for delivery in notification.deliveries.all %}

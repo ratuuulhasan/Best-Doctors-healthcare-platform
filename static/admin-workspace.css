@@ -162,6 +162,8 @@
 .admin-filters { align-items: end; margin-bottom: 1.35rem; padding: 1.25rem 1.4rem; gap: 1rem 1.15rem; }
 .admin-filters label { display: grid; gap: .35rem; font-size: var(--text-sm); font-weight: 600; color: var(--ink-mid); }
 .admin-filters label:first-child { flex: 1 1 16rem; }
+.admin-filters:has([name="appointment_date"]) label { flex: 1 1 10rem; min-width: 0; }
+.admin-filters:has([name="appointment_date"]) :is(input,select) { width: 100%; min-width: 0; }
 .admin-filters input, .admin-filters select { min-height: 40px; }
 
 .admin-form { max-width: 54rem; display: grid; gap: 1.1rem; }

@@ -1,0 +1,27 @@
+{% load appointment_copy directory_tags %}
+<form class="panel admin-filters" method="get">
+  <label>{% if lang == "bn" %}পেমেন্ট পদ্ধতি{% else %}Payment method{% endif %}
+    <select name="payment_method">
+      <option value="">{% if lang == "bn" %}সব{% else %}All{% endif %}</option>
+      <option value="online" {% if request.GET.payment_method == "online" %}selected{% endif %}>{% if lang == "bn" %}অনলাইন{% else %}Online Payment{% endif %}</option>
+      <option value="chamber" {% if request.GET.payment_method == "chamber" %}selected{% endif %}>{% if lang == "bn" %}চেম্বারে{% else %}Pay at Chamber{% endif %}</option>
+    </select>
+  </label>
+  <label>{{ "Payment status"|appointment_label:lang }}
+    <select name="payment_status"><option value="">{% if lang == "bn" %}সব{% else %}All{% endif %}</option>
+      {% for state in payment_states %}<option value="{{ state }}" {% if request.GET.payment_status == state %}selected{% endif %}>
+        {% if state == "unpaid" %}{% if lang == "bn" %}অপরিশোধিত{% else %}Unpaid{% endif %}
+        {% elif state == "settled" %}{% if lang == "bn" %}পরিশোধিত{% else %}Paid{% endif %}
+        {% else %}{{ state|appointment_label:lang }}{% endif %}
+      </option>{% endfor %}
+    </select>
+  </label>
+  <label>{{ "Doctor"|appointment_label:lang }}
+    <select name="doctor_id"><option value="">{% if lang == "bn" %}সব{% else %}All{% endif %}</option>
+      {% for d in booking_doctors %}<option value="{{ d.pk|stringformat:'d' }}" {% if request.GET.doctor_id == d.pk|stringformat:"d" %}selected{% endif %}>{{ d|directory_name:lang }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>{% if lang == "bn" %}অ্যাপয়েন্টমেন্টের তারিখ{% else %}Appointment date{% endif %}<input type="date" name="appointment_date" value="{{ request.GET.appointment_date }}"></label>
+  <button class="btn btn-primary">{% if lang == "bn" %}ফিল্টার করুন{% else %}Filter{% endif %}</button>
+  <a href="{{ request.path }}">{% if lang == "bn" %}রিসেট{% else %}Reset{% endif %}</a>
+</form>

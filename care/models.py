@@ -34,6 +34,10 @@ class Appointment(models.Model):
     def __str__(self):
         return f"#{self.pk} · {self.chamber} · {self.start:%Y-%m-%d}"
 
+    @property
+    def payment_method(self):
+        return self.payment.payment_method if hasattr(self, "payment") else None
+
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -45,10 +49,13 @@ class Appointment(models.Model):
 
 
 class AppointmentPayment(models.Model):
+    OPTIONS = (("online", "Online Payment"), ("chamber", "Pay at Chamber"))
+    payment_method = models.CharField(max_length=12, choices=OPTIONS, default="online", db_index=True)
+    collected_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
     appointment = models.OneToOneField(Appointment, on_delete=models.PROTECT, related_name="payment")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=3, default="BDT")
-    hold_until = models.DateTimeField(db_index=True)
+    hold_until = models.DateTimeField(db_index=True, null=True, blank=True)
     order_id = models.PositiveBigIntegerField(null=True, blank=True, unique=True)
     product_id = models.PositiveBigIntegerField(null=True, blank=True)
     payment_url = models.URLField(max_length=2048, blank=True)
@@ -58,6 +65,16 @@ class AppointmentPayment(models.Model):
     paid_at = models.DateTimeField(null=True, blank=True)
     received_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     received_currency = models.CharField(max_length=3, blank=True)
+
+    @property
+    def can_collect(self):
+        return (self.payment_method == "chamber" and self.status == "unpaid"
+                and self.appointment.status in ("confirmed", "completed")
+                and not self.order_id and not self.transaction_id and not self.paid_at)
+
+    @property
+    def can_review_manual(self):
+        return self.payment_method == "online" and self.status == "on-hold" and not self.order_id and not self.transaction_id
 
 
 class AppointmentPaymentHistory(models.Model):
@@ -117,6 +134,7 @@ class Favorite(models.Model):
 
 
 class Notification(models.Model):
+    admin_booking = models.ForeignKey(Appointment, null=True, blank=True, on_delete=models.SET_NULL)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     message = models.TextField()
     created = models.DateTimeField(auto_now_add=True)
@@ -132,6 +150,12 @@ class Notification(models.Model):
 
 
 class NotificationDelivery(models.Model):
+    # Only the initial doctor WhatsApp job is linked to the booking.
+    doctor_booking = models.OneToOneField(Appointment, null=True, blank=True, on_delete=models.CASCADE)
+    recipient_key = models.CharField(max_length=64, blank=True)
+    provider_id = models.CharField(max_length=255, null=True, blank=True, unique=True)
+    attempts = models.JSONField(default=list, blank=True)
+    retry_at = models.DateTimeField(null=True, blank=True)
     notification = models.ForeignKey(Notification, on_delete=models.CASCADE, related_name="deliveries")
     channel = models.CharField(max_length=10)
     status = models.CharField(max_length=12, default="queued", db_index=True)
@@ -145,6 +169,7 @@ class NotificationDelivery(models.Model):
 
 
 class NotificationPreference(models.Model):
+    booking_consent = models.CharField(max_length=64, blank=True, editable=False)
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     email = models.BooleanField(default=True)
     whatsapp = models.BooleanField(default=True)

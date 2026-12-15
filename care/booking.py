@@ -133,6 +133,7 @@ def book(request, slug):
                                 raise signing.BadSignature
                             if received.get("user") != quote["user"]:
                                 raise signing.BadSignature
+                        data["payment_method"] = request.POST.get("payment_method", "online")
                         booking = reserve(request.user if not guest else None, data,
                                           expected_fee=quote["fee"], require_plan=legacy,
                                           guest_access_key=guest_key)

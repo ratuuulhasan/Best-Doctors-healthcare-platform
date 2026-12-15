@@ -20,11 +20,21 @@
   </div>
   {% endif %}
 
+  {% if payment_states %}
+    {% include "admin_workspace/appointment_filters.html" %}
+    {% if not page %}<p>{% if lang == "bn" %}কোনো অ্যাপয়েন্টমেন্ট পাওয়া যায়নি।{% else %}No appointments found.{% endif %}</p>{% endif %}
+  {% endif %}
   {% if page %}
   <div class="tiles">
     {% for obj in page %}
     <a href="{{ obj.pk }}/" style="text-align:left">
       <strong>#{{ obj.pk }} · {{ obj }}</strong>
+      {% if resource == "appointments" %}
+        <br>{{ obj.name }} · {{ obj.chamber.doctor }} · ৳{{ obj.fee|default_if_none:"—" }}
+        <br>{% include "care/payment_badge.html" with p=obj.payment %}
+        {% if obj.payment.paid_at %}<br>{{ obj.payment.paid_at|date:"DATETIME_FORMAT" }}{% endif %}
+        {% if obj.payment.transaction_id %}<br>{{ obj.payment.transaction_id }}{% endif %}
+      {% endif %}
     </a>
     {% endfor %}
   </div>
@@ -43,11 +53,14 @@
     {% elif resource == "appointments" and record %}
     {% if appointment_payment %}
     <dl class="info-list">
-      <dt>{{ "Payment status"|appointment_label:lang }}</dt><dd>{{ appointment_payment.status|appointment_label:lang }}</dd>
-      <dt>{{ "Payment method"|appointment_label:lang }}</dt><dd>{{ appointment_payment.method|default:"—" }}</dd>
+      <dt>{{ "Doctor"|appointment_label:lang }}</dt><dd>{{ record.chamber.doctor }}</dd>
+      <dt>{{ "Payment method"|appointment_label:lang }}</dt><dd>{% include "care/payment_badge.html" with p=appointment_payment %}</dd>
+      <dt>{% if lang == "bn" %}আদায়ের সময়{% else %}Collected at{% endif %}</dt><dd>{{ appointment_payment.paid_at|date:"DATETIME_FORMAT"|default:"—" }}</dd>
+      {% if appointment_payment.collected_by %}<dt>{% if lang == "bn" %}আদায় নিশ্চিত করেছেন{% else %}Collected by{% endif %}</dt><dd>{{ appointment_payment.collected_by }}</dd>{% endif %}
       <dt>{{ "Transaction ID"|appointment_label:lang }}</dt><dd>{{ appointment_payment.transaction_id|default:"—" }}</dd>
       <dt>{{ "Amount received"|appointment_label:lang }}</dt><dd>{{ appointment_payment.received_currency }} {{ appointment_payment.received_amount|default_if_none:"—" }}</dd>
     </dl>
+    {% include "admin_workspace/collect_payment.html" with p=appointment_payment %}
     {% if appointment_payment_history %}<h2>{{ "Payment history"|appointment_label:lang }}</h2><ul>{% for event in appointment_payment_history %}<li>{{ event.created|date:"DATETIME_FORMAT" }} · {{ event.status|appointment_label:lang }} · {{ event.amount|default:"—" }} {{ event.currency }}{% if event.transaction_id %} · {{ event.transaction_id }}{% endif %}</li>{% endfor %}</ul>{% endif %}
     {% endif %}
     {% if perms.care.change_appointment %}<form method="post" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">

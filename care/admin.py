@@ -6,8 +6,8 @@ admin.site.register([Favorite, Notification])
 
 @admin.register(AppointmentPayment)
 class AppointmentPaymentAdmin(admin.ModelAdmin):
-    list_display = ("appointment", "amount", "currency", "status", "order_id", "transaction_id")
-    list_filter = ("status", "currency")
+    list_display = ("appointment", "payment_method", "amount", "currency", "status", "paid_at", "collected_by", "order_id", "transaction_id")
+    list_filter = ("payment_method", "status", "currency", "appointment__start", "appointment__chamber__doctor")
     search_fields = ("transaction_id", "appointment__name", "appointment__phone", "appointment__email")
     readonly_fields = tuple(field.name for field in AppointmentPayment._meta.fields)
 

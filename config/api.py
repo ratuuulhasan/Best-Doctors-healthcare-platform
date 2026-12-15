@@ -14,7 +14,7 @@ from directory.contact import whatsapp_link, phone_digits
 from accounts.models import User
 from billing.models import Subscription
 from care.forms import BookingForm
-from care.models import Appointment, Review
+from care.models import Appointment, AppointmentPayment, Review
 from care.views import alert
 from directory.models import (
     Doctor,
@@ -110,12 +110,14 @@ class DoctorViewSet(DoctorResource):
 
 
 class AppointmentSerializer(serializers.ModelSerializer):
+    payment_method = serializers.ChoiceField(choices=AppointmentPayment.OPTIONS, required=False)
+    paid_at = serializers.DateTimeField(source="payment.paid_at", read_only=True, default=None)
     age = serializers.IntegerField(min_value=0, max_value=120, required=True)
     gender = serializers.ChoiceField(choices=("Female", "Male", "Other", "Prefer not to say"), required=True)
     payment_status = serializers.CharField(source="payment.status", read_only=True, default=None)
     checkout_url = serializers.SerializerMethodField()
 
-    def get_checkout_url(self, booking):
+    def get_checkout_url(self, booking) -> str | None:
         from django.urls import reverse
         request = self.context["request"]
         if booking.patient_id == request.user.pk and hasattr(booking, "payment"):
@@ -139,6 +141,8 @@ class AppointmentSerializer(serializers.ModelSerializer):
             "status",
             "fee",
             "payment_status",
+            "payment_method",
+            "paid_at",
             "checkout_url",
         ]
         read_only_fields = ["status", "fee"]
@@ -163,7 +167,7 @@ class AppointmentViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet)
 
         user = self.request.user
         return (
-            visible_appointments(user, features(user)).order_by("-start")
+            visible_appointments(user, features(user)).select_related("payment").order_by("-start")
             if user.is_authenticated
             else self.queryset
         )

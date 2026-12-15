@@ -1,4 +1,17 @@
 .appointment-workspace { max-width: 52rem; }
+.appointment-workspace .booking-methods { padding: 0; border: 0; margin: 1.25rem 0; }
+.booking-methods legend { float: none; font-size: 1rem; font-weight: 600; }
+.booking-methods .appointment-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.booking-methods .appointment-grid label {
+  display: flex; align-items: center; gap: .7rem; padding: 1rem;
+  border: 1px solid var(--border); border-radius: 12px; cursor: pointer; margin: 0;
+}
+.booking-methods label:has(:checked) { background: var(--teal-light); border-color: var(--teal); }
+.booking-methods label:focus-within { outline: 2px solid var(--teal); outline-offset: 2px; }
+.booking-methods input[type=radio] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; accent-color: var(--teal); }
+.booking-methods small { display: block; color: var(--ink-mid); font-weight: 400; line-height: 1.45; }
+.booking-methods label span { min-width: 0; overflow-wrap: anywhere; }
+.booking-methods b { color: var(--teal-dark); margin-left: auto; white-space: nowrap; flex: none; }
 .appointment-workspace progress { width: 100%; accent-color: var(--teal); margin-bottom: 1rem; }
 .appointment-workspace > .panel { margin: 1rem 0; }
 .appointment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }

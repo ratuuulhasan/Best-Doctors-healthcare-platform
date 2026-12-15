@@ -1,0 +1,10 @@
+<div class="panel finder-empty">
+  <i class="bi bi-search" aria-hidden="true"></i>
+  {% if disease_search %}
+    <h3>{% if lang == 'bn' %}“{{ term }}”-এর জন্য কোনো ডাক্তার পাওয়া যায়নি।{% else %}No published doctors found for “{{ term }}”.{% endif %}</h3>
+    <p>{% if lang == 'bn' %}অন্য শব্দ দিয়ে খুঁজুন, অথবা <a href="/specialties/">বিশেষজ্ঞতা দেখুন</a>।{% else %}Try different terms, or <a href="/specialties/">browse by specialty</a>.{% endif %}</p>
+  {% else %}
+    <h3>{% if lang == 'bn' %}কোনো বিশেষজ্ঞ পাওয়া যায়নি।{% else %}No Specialist Found{% endif %}</h3>
+    {% if term %}<p>{% if lang == 'bn' %}অন্য নাম দিয়ে খুঁজুন অথবা <a href="/specialties/">সব বিশেষজ্ঞতা দেখুন</a>।{% else %}Try a different name or <a href="/specialties/">view all specialties</a>.{% endif %}</p>{% endif %}
+  {% endif %}
+</div>

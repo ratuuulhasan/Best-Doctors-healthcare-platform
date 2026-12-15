@@ -212,7 +212,26 @@
       <form method="post">{% csrf_token %}
         {% for field in form %}{{ field.as_hidden }}{% endfor %}
         <input type="hidden" name="quote" value="{{ quote }}">
-        <button class="btn btn-primary" name="action" value="pay">{% if fee %}{{ "Proceed to payment"|appointment_label:lang }}{% else %}{{ "Confirm free appointment"|appointment_label:lang }}{% endif %}</button>
+        {% if fee %}
+        <fieldset class="booking-methods">
+          <legend>{% if lang == "bn" %}কীভাবে ফি দেবেন?{% else %}Choose a payment method{% endif %}</legend>
+          <div class="appointment-grid">
+            <label>
+              <input type="radio" name="payment_method" value="online" required checked>
+              <span><strong>{% if lang == "bn" %}অনলাইনে পেমেন্ট{% else %}Pay Online{% endif %}</strong>
+                <small>{% if lang == "bn" %}পরবর্তী ধাপে অনলাইনে ফি দিন।{% else %}Pay securely on the next step.{% endif %}</small>
+              </span><b>৳{{ fee }}</b>
+            </label>
+            <label>
+              <input type="radio" name="payment_method" value="chamber" required>
+              <span><strong>{% if lang == "bn" %}চেম্বারে পেমেন্ট{% else %}Pay at Chamber{% endif %}</strong>
+                <small>{% if lang == "bn" %}এখন বুক করুন, ভিজিটের সময় ফি দিন।{% else %}Book now and pay during your visit.{% endif %}</small>
+              </span><b>৳{{ fee }}</b>
+            </label>
+          </div>
+        </fieldset>
+        {% endif %}
+        <button class="btn btn-primary" name="action" value="pay">{% if fee %}{% if lang == 'bn' %}বুকিং সম্পন্ন করুন{% else %}Book appointment{% endif %}{% else %}{{ "Confirm free appointment"|appointment_label:lang }}{% endif %}</button>
       </form>
     </div>
   {% endif %}

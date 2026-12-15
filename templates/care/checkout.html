@@ -11,7 +11,16 @@
     <dl class="info-list"><dt>{{ "Patient"|appointment_label:lang }}</dt><dd>{{ booking.name }}{% if booking.age != None %} · {{ booking.age }}{% endif %}{% if booking.gender %} · {{ booking.gender }}{% endif %}</dd><dt>{{ "Phone"|appointment_label:lang }}</dt><dd>{{ booking.phone }}</dd>{% if booking.email %}<dt>{{ "Email"|appointment_label:lang }}</dt><dd>{{ booking.email }}</dd>{% endif %}{% if booking.message %}<dt>{{ "Problem description"|appointment_label:lang }}</dt><dd>{{ booking.message }}</dd>{% endif %}</dl>
     {% if error %}<p class="alert alert-danger" role="alert">{{ "Payment could not start. Please try again."|appointment_label:lang }}</p>{% endif %}
     {% if status_error %}<p class="alert alert-danger" role="alert">{% if lang == "bn" %}এখন পেমেন্ট যাচাই করা যাচ্ছে না। আবার চেষ্টা করুন।{% else %}Payment status could not be checked. Please try again.{% endif %}</p>{% endif %}
-    {% if payment.status == "refund_required" %}
+    {% include "care/payment_badge.html" with p=payment %}
+    {% if payment.status == "settled" %}
+      <section class="panel">
+        <h2>{% if lang == "bn" %}পেমেন্ট রসিদ{% else %}Payment receipt{% endif %} #{{ payment.pk }}</h2>
+        <p>{{ payment.received_currency|default:payment.currency }} {{ payment.received_amount|default_if_none:payment.amount }} · {{ payment.paid_at|date:"DATETIME_FORMAT" }}</p>
+      </section>
+    {% endif %}
+    {% if payment.payment_method == "chamber" and payment.status == "unpaid" and booking.status == "confirmed" %}
+      <p role="status">{% if lang == "bn" %}আপনার অ্যাপয়েন্টমেন্ট সফলভাবে বুক হয়েছে। ভিজিটের সময় চেম্বারে পরামর্শ ফি পরিশোধ করুন।{% else %}Your appointment has been successfully booked. Please pay your consultation fee at the chamber during your visit.{% endif %}</p>
+    {% elif payment.status == "refund_required" %}
       <p role="status">{{ "Payment was received and needs refund review."|appointment_label:lang }}</p>
     {% elif payment.status == "refunded" %}
       <p role="status">{{ "Payment was refunded."|appointment_label:lang }}</p>

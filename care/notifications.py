@@ -35,22 +35,29 @@ DEFAULTS = {
 
 
 @transaction.atomic
-def notify(user, message=None, *, event="general", key=None, reference="", when=""):
+def notify(user, message=None, *, event="general", key=None, reference="", when="", doctor_booking=None, admin_booking=None):
+    if doctor_booking is not None:
+        existing = Notification.objects.filter(deliveries__doctor_booking=doctor_booking, user=user).first()
+        if existing:
+            return existing
     default_en, default_bn = DEFAULTS[event]
     custom = NotificationTemplate.objects.filter(event=event).first()
     values = {"reference": reference, "when": when}
     english = Template(custom.message if custom else default_en).safe_substitute(values)
     bangla = Template(custom.message_bn if custom else default_bn).safe_substitute(values)
     fields = {"event": event, "message": message or english, "message_bn": bangla if message is None else ""}
+    fields["admin_booking"] = admin_booking
     if key:
         row, created = Notification.objects.get_or_create(user=user, event_key=key, defaults=fields)
         if not created:
             return row
     else:
         row = Notification.objects.create(user=user, **fields)
-    NotificationDelivery.objects.bulk_create([
-        NotificationDelivery(notification=row, channel=channel) for channel in CHANNELS
-    ])
+    jobs = [NotificationDelivery(notification=row, channel=channel) for channel in CHANNELS]
+    if doctor_booking is not None:
+        from .doctor_whatsapp import prepare
+        prepare(next(job for job in jobs if job.channel == "whatsapp"), doctor_booking)
+    NotificationDelivery.objects.bulk_create(jobs)
     return row
 
 
@@ -65,11 +72,11 @@ def profile_submitted(doctor):
     notify_admins("profile_submitted", **values)
 
 
-def payment_notice(kind, record_id, event, user=None):
+def payment_notice(kind, record_id, event, user=None, *, admin_booking=None):
     values = {"key": f"{kind}:{record_id}:{event}", "reference": record_id}
     if user:
         notify(user, event=event, **values)
-    notify_admins(event, **values)
+    notify_admins(event, admin_booking=admin_booking, **values)
 
 
 def deliver_one(row):
@@ -104,14 +111,20 @@ def dispatch_queued(limit=200):
     NotificationDelivery.objects.filter(status="sending", updated__lt=now-timedelta(minutes=15)).update(
         status="unknown", error="Delivery interrupted before provider acknowledgment.", updated=now,
     )
-    pending = list(NotificationDelivery.objects.filter(status="queued").order_by("pk").values_list("pk", flat=True)[:limit])
+    from django.db.models import Q
+    due = Q(retry_at__isnull=True) | Q(retry_at__lte=now)
+    pending = list(NotificationDelivery.objects.filter(due, status="queued").order_by("pk").values_list("pk", flat=True)[:limit])
     for pk in pending:
-        if not NotificationDelivery.objects.filter(pk=pk, status="queued").update(status="sending", updated=timezone.now()):
+        if not NotificationDelivery.objects.filter(due, pk=pk, status="queued").update(status="sending", updated=timezone.now()):
             continue
         row = NotificationDelivery.objects.select_related("notification__user__notificationpreference").filter(pk=pk).first()
         if row is None:
             continue
         try:
+            if row.doctor_booking_id:
+                from .doctor_whatsapp import submit
+                submit(row)
+                continue
             status, error = deliver_one(row)
         except Exception:
             status, error = "failed", "Provider connection or delivery error."

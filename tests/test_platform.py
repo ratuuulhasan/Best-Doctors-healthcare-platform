@@ -437,6 +437,111 @@ class PlatformTests(TestCase):
             self.chamber.available((self.start + timedelta(days=1)).replace(hour=1))
         )
 
+    def payment_booking_data(self):
+        return {"chamber": self.chamber.pk, "start": self.start.isoformat(), "name": "Test visitor",
+                "phone": "01712345678", "email": self.patient.email, "age": 32, "gender": "Male",
+                "consultation": "In-Clinic Visit", "visit": "New patient", "payment_method": "chamber"}
+
+    def test_chamber_collection_and_receipt(self):
+        from unittest.mock import patch
+        from care.models import Notification
+        self.client.force_login(self.patient)
+        self.client.get("/language/en/")
+        path = self.doctor.get_absolute_url() + "book/"
+        data = self.payment_booking_data()
+        review = self.client.post(path, {**data, "action": "review"})
+        self.assertContains(review, "Pay at Chamber")
+        self.assertContains(review, "Pay Online")
+        data.update(action="pay", quote=review.context["quote"])
+        with patch("care.payments.woocommerce.request_order") as gateway:
+            checkout = self.client.post(path, data)["Location"]
+            self.client.post(path, data)
+            self.assertContains(self.client.post(checkout), "Please pay your consultation fee at the chamber")
+            gateway.assert_not_called()
+        booking = Appointment.objects.get()
+        p = booking.payment
+        self.assertEqual((booking.status, p.payment_method, p.status, p.hold_until), ("confirmed", "chamber", "unpaid", None))
+        collect = f"/operations/patient-payments/{p.pk}/collect/"
+        self.assertEqual(self.client.post(collect).status_code, 403)
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(collect).status_code, 405)
+        self.assertEqual(self.client.get(checkout).status_code, 404)
+        self.assertEqual(self.client.post(f"/operations/patient-payments/{p.pk}/accept/").status_code, 403)
+        self.assertTrue(Notification.objects.filter(admin_booking=booking, user=self.staff, read_at=None).exists())
+        self.assertContains(self.client.get("/notifications/"), "01712345678")
+        self.assertContains(self.client.get("/operations/notifications/"), f"/operations/appointments/{booking.pk}/")
+        self.assertContains(self.client.get(f"/operations/appointments/{booking.pk}/"), "Mark as Paid")
+        filters = {"payment_method":"chamber", "doctor_id":self.doctor.pk, "payment_status":"unpaid",
+                   "appointment_date":self.start.date().isoformat()}
+        self.assertEqual(self.client.get("/operations/appointments/", filters).context["page"].paginator.count, 1)
+        self.assertEqual(self.client.get("/operations/appointments/", {"payment_method":"online"}).context["page"].paginator.count, 0)
+        totals = self.client.get("/dashboard/", filters).context["appointment_totals"]
+        self.assertEqual((totals["revenue"], totals["pending"]), (0, 1))
+        self.assertEqual(self.client.post(collect).status_code, 302)
+        p.refresh_from_db()
+        paid = p.paid_at
+        self.client.post(collect)
+        p.refresh_from_db()
+        self.assertEqual((p.status, p.collected_by, p.paid_at, p.history.count()), ("settled", self.staff, paid, 1))
+        totals = self.client.get("/dashboard/").context["appointment_totals"]
+        self.assertEqual((totals["revenue"], totals["collected"], totals["pending"]), (100, 1, 0))
+        self.assertContains(self.client.get("/operations/payments/patients/"), "Paid")
+        updates = f"/appointments/payment-status/?id={booking.pk}"
+        self.assertEqual(self.client.get(updates).json(), {})
+        self.client.force_login(self.patient)
+        self.assertIn("Payment receipt", self.client.get(updates).json()[str(booking.pk)])
+        self.assertContains(self.client.get("/dashboard/"), "Payment receipt")
+        self.assertContains(self.client.get(checkout), "Payment receipt")
+
+    def test_chamber_api_and_cancellation(self):
+        from care.services import update_booking
+        self.activate_plan()
+        self.client.force_login(self.patient)
+        path = "/api/v1/appointments/"
+        data = self.payment_booking_data()
+        self.assertEqual(self.client.post(path, {**data, "payment_method":"invalid"}).status_code, 400)
+        result = self.client.post(path, {**data, "payment_status":"settled"})
+        self.assertEqual(result.status_code, 201, result.content[:300])
+        self.assertEqual(result.json()["payment_status"], "unpaid")
+        self.assertEqual(result.json()["payment_method"], "chamber")
+        booking = Appointment.objects.get()
+        update_booking(booking.pk, self.staff, "cancelled")
+        self.client.force_login(self.staff)
+        self.client.post(f"/operations/patient-payments/{booking.payment.pk}/collect/")
+        booking.payment.refresh_from_db()
+        self.assertEqual(booking.payment.status, "cancelled")
+        self.assertIsNone(booking.payment.paid_at)
+
+    def test_online_verification_and_payment_metrics(self):
+        from care.services import reserve
+        from care.models import Notification
+        data = self.payment_booking_data()
+        data.update(chamber=self.chamber, start=self.start, payment_method="online")
+        booking = reserve(self.patient, data, require_plan=False)
+        self.client.force_login(self.staff)
+        self.client.get("/language/en/")
+        for decision in ("accept", "collect"):
+            self.client.post(f"/operations/patient-payments/{booking.payment.pk}/{decision}/")
+        booking.payment.refresh_from_db()
+        self.assertEqual(booking.payment.status, "pending")
+        self.assertEqual(self.client.get("/dashboard/").context["appointment_totals"]["revenue"], 0)
+        self.settle_appointment(booking)
+        totals = self.client.get("/dashboard/").context["appointment_totals"]
+        self.assertEqual((totals["online"], totals["revenue"], totals["chamber"]), (1, 100, 0))
+        self.assertTrue(Notification.objects.filter(user=self.staff, admin_booking=booking, event="payment_success").exists())
+        self.assertContains(self.client.get("/notifications/"), "booked and paid online")
+        self.client.force_login(self.patient)
+        self.assertContains(self.client.get(f"/appointments/{booking.pk}/payment/"), "Payment receipt")
+
+    def test_chamber_guest(self):
+        data = self.payment_booking_data()
+        path = self.doctor.get_absolute_url() + "book/"
+        review = self.client.post(path, {**data, "action":"review"})
+        url = self.client.post(path, {**data, "action":"pay", "quote":review.context["quote"]})["Location"]
+        self.assertEqual(self.client.get(url.split("?")[0]).status_code, 404)
+        self.client.get("/language/bn/")
+        self.assertContains(self.client.get(url), "চেম্বারে পরামর্শ ফি")
+
     def test_appointments_and_ownership(self):
         self.activate_plan()
         self.client.force_login(self.patient)
@@ -897,12 +1002,30 @@ class PlatformTests(TestCase):
         Review.objects.update(approved=True)
         self.assertEqual(self.client.get("/api/v1/reviews/").json()["count"], 1)
 
+    def test_specialty_directory_medicine_aliases(self):
+        from django.core.management import call_command
+
+        general, _ = Specialty.objects.get_or_create(slug="general-medicine", defaults={"name": "General Medicine"})
+        call_command("seed_specialties")
+        ids = set(Specialty.objects.values_list("pk", flat=True))
+        call_command("seed_specialties")
+        self.assertEqual(ids, set(Specialty.objects.values_list("pk", flat=True)))
+        legacy, _ = Specialty.objects.get_or_create(slug="medicine", defaults={"name": "Medicine"})
+        self.doctor.additional_specialties.add(legacy, general)
+        items = self.client.get("/specialties/", {"q": "medicine"}).context["items"]
+        self.assertFalse(items.filter(pk=legacy.pk).exists())
+        for item in (general, legacy):
+            doctors = self.client.get(f"/specialties/{item.slug}/").context["doctors"]
+            self.assertIn(self.doctor, doctors)
+            self.assertEqual(items.get(pk=general.pk).doctor_count, len(doctors))
+
     def test_additional_specialty_is_discoverable(self):
         other = Specialty.objects.create(name="Second specialty", slug="second")
         self.doctor.additional_specialties.add(other)
         response = self.client.get("/", {"specialty": other.pk})
         self.assertEqual(response.context["page"].paginator.count, 1)
         self.assertEqual(response.context["specialties"].get(pk=other.pk).total, 1)
+        self.assertEqual(self.client.get("/specialties/").context["items"].get(pk=other.pk).doctor_count, 1)
         self.assertContains(
             self.client.get("/specialties/second/"), self.doctor.name_bn
         )

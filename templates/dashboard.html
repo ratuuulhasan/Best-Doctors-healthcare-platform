@@ -1,7 +1,10 @@
 {% extends "base.html" %}
-{% load appointment_copy admin_copy %}
+{% load static appointment_copy admin_copy %}
 {% block title %}{{ ui.dashboard }} · BEST DOCTORS{% endblock %}
 {% block body %}
+{% if user.role == "patient" %}
+<script defer src="{% static 'appointment-payments.js' %}" data-updates="{% url 'appointment-payment-updates' %}"></script>
+{% endif %}
 {% if has_doctor_checkout %}
 <div class="wrap"><a class="btn btn-outline" href="{% url 'doctor-checkout' %}">{% if lang == "bn" %}ডাক্তার প্ল্যানের পেমেন্ট{% else %}Doctor Plan Checkout{% endif %}</a></div>
 {% endif %}
@@ -156,7 +159,7 @@
       <div style="flex:1">
         <strong>{% if doctor.pk == a.chamber.doctor_id %}{{ a.name }}{% else %}{{ a.chamber.doctor }}{% endif %}</strong> · {{ a.chamber }} · #{{ a.pk }}
         <p style="font-size:var(--text-sm);margin:.2rem 0">{{ a.start }} · {{ a.consultation|appointment_label:lang }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>{% if a.priority %} · <span class="pill pill-gold">{% if lang == "bn" %}অগ্রাধিকার{% else %}Priority{% endif %}</span>{% endif %}</p>
-        {% if a.payment and a.patient_id == user.pk %}<a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}
+        {% if a.payment and a.patient_id == user.pk %}৳{{ a.fee }} · {% include "care/dashboard_payment.html" %}{% endif %}
       </div>
       {% if a.status == 'pending' or a.status == 'confirmed' %}
       <form method="post">{% csrf_token %}
@@ -183,7 +186,7 @@
       <div style="margin-top:.4rem;font-size:var(--text-sm)">
         #{{ a.pk }} · {{ a.name }} · {{ a.phone }}{% if a.email %} · {{ a.email }}{% endif %}{% if a.age != None %} · {{ a.age }}{% endif %}{% if a.gender %} · {{ a.gender }}{% endif %} · {{ a.consultation|appointment_label:lang }} · {{ a.visit|appointment_label:lang }} · {{ a.chamber.name }}{% if a.chamber.clinic_name %} · {{ a.chamber.clinic_name }}{% elif a.chamber.hospital %} · {{ a.chamber.hospital }}{% endif %} · {{ a.start|date:"DATETIME_FORMAT" }} · ৳{{ a.fee }}
         {% if a.payment %}
-          <p>{{ "Payment status"|appointment_label:lang }} · {{ a.payment.status|appointment_label:lang }}{% if a.patient_id == user.pk %} · <a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}</p>
+          <p>{% if a.patient_id == user.pk %}{% include "care/dashboard_payment.html" %}{% else %}{% include "care/payment_badge.html" with p=a.payment %}{% endif %}</p>
         {% endif %}
         {% if a.message %}<p>{{ a.message }}</p>{% endif %}
         {% if "history" in rights %}

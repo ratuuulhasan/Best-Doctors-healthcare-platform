@@ -1,0 +1,12 @@
+{% load appointment_copy %}
+{% if p %}
+  {% if p.payment_method == "chamber" %}{% if lang == "bn" %}চেম্বারে পেমেন্ট{% else %}Pay at Chamber{% endif %}
+  {% else %}{% if lang == "bn" %}অনলাইন পেমেন্ট{% else %}Online Payment{% endif %}{% if p.method %} · {{ p.method }}{% endif %}{% endif %}
+  {% if p.status == "settled" %}
+    <span class="pill" style="background:#dcfce7;color:#166534">{% if lang == "bn" %}পরিশোধিত{% else %}Paid{% endif %}</span>
+  {% elif p.status == "unpaid" %}
+    <span class="pill" style="background:#ffedd5;color:#9a3412">{% if lang == "bn" %}অপরিশোধিত{% else %}Unpaid{% endif %}</span>
+  {% elif p.status == "failed" %}
+    <span class="pill" style="background:#fee2e2;color:#991b1b">{% if lang == "bn" %}পেমেন্ট ব্যর্থ{% else %}Failed Payment{% endif %}</span>
+  {% else %}<span class="pill">{{ p.status|appointment_label:lang }}</span>{% endif %}
+{% endif %}

@@ -140,6 +140,10 @@ def operations(request, resource=None, pk=None, new=False):
     )
     if pk is None and not new:
         rows = model.objects.order_by("-pk")
+        filters = {}
+        if resource == "appointments":
+            from .payment_admin import appointment_filters
+            rows, filters = appointment_filters(request, rows.select_related("payment", "chamber__doctor"))
         if resource == "accounts" and request.GET.get("role") == "patient":
             rows = rows.filter(role="patient")
         page = Paginator(rows, 30).get_page(
@@ -148,7 +152,7 @@ def operations(request, resource=None, pk=None, new=False):
         return render(
             request,
             "operations.html",
-            {"page": page, "resource": resource, "can_add": can_add},
+            {"page": page, "resource": resource, "can_add": can_add, **filters},
         )
     if new and not can_add:
         raise PermissionDenied

@@ -1,0 +1,16 @@
+{% load directory_tags %}
+<div class="finder-grid">
+  {% for specialty in entries %}
+    <a class="finder-card" href="/specialties/{{ specialty.slug }}/">
+      <span class="finder-icon" aria-hidden="true"><i class="bi {{ specialty|specialty_icon }}"></i></span>
+      <span class="finder-name">{{ specialty|directory_name:lang }}
+        {% if specialty.doctor_count != None %}
+          <small>{{ specialty.doctor_count }} {% if lang == 'bn' %}জন ডাক্তার{% else %}doctor{{ specialty.doctor_count|pluralize }}{% endif %}</small>
+        {% endif %}
+      </span>
+      {% if not directory_grid %}<i class="bi bi-chevron-right" aria-hidden="true"></i>{% endif %}
+    </a>
+  {% empty %}
+    {% include "directory/finder_empty.html" %}
+  {% endfor %}
+</div>

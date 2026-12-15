@@ -9,6 +9,10 @@ from decimal import Decimal, InvalidOperation
 import hashlib
 import hmac
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.template.loader import render_to_string
 
 from billing import woocommerce
 from billing.models import active_payment_methods
@@ -17,6 +21,20 @@ from publishing.i18n import get_lang
 from .models import Appointment, AppointmentPayment, AppointmentPaymentHistory
 from .notifications import payment_notice
 from .services import expire_holds, record, validate_slot
+
+
+@login_required
+@require_GET
+@never_cache
+def payment_updates(request):
+    ids = [int(pk) for pk in request.GET.getlist("id")[:50]
+           if pk.isascii() and pk.isdigit() and len(pk) <= 18]
+    bookings = Appointment.objects.filter(
+        patient=request.user, pk__in=ids, payment__payment_method="chamber",
+    ).exclude(payment__status="unpaid").select_related("payment")
+    return JsonResponse({str(a.pk): render_to_string(
+        "care/dashboard_payment.html", {"a": a, "lang": get_lang(request)}
+    ) for a in bookings})
 
 
 def guest_payment_notice(booking, status):
@@ -107,7 +125,7 @@ def checkout(request, pk):
         booking.refresh_from_db()
     payment = getattr(booking, "payment", None)
     can_check_payment = bool(
-        payment and payment.order_id and not payment.transaction_id
+        payment and payment.payment_method == "online" and payment.order_id and not payment.transaction_id
         and payment.status in ("pending", "failed", "on-hold", "expired", "cancelled")
     )
     if refresh and can_check_payment:
@@ -118,7 +136,7 @@ def checkout(request, pk):
         except (woocommerce.WooCommerceError, IntegrityError):
             status_error = True
     elif (request.method == "POST" and not refresh and payment and booking.status == "pending"
-            and payment.status in ("pending", "failed") and payment.hold_until > timezone.now()):
+            and payment.payment_method == "online" and payment.status in ("pending", "failed") and payment.hold_until > timezone.now()):
         selected_method = request.POST.get("payment_method", "").strip()
         methods = active_payment_methods()
         valid_methods = {m["code"] for m in methods}
@@ -128,8 +146,7 @@ def checkout(request, pk):
         if not woocommerce.is_configured():
             with transaction.atomic():
                 payment.status = "on-hold"
-                payment.paid_at = timezone.now()
-                payment.save(update_fields=["status", "paid_at"])
+                payment.save(update_fields=["status"])
                 record_payment_event(payment, "on-hold")
                 payment_notice("appointment", payment.pk, "payment_new")
             return redirect("appointment-checkout", pk=pk)
@@ -147,7 +164,7 @@ def checkout(request, pk):
             "can_check_payment": can_check_payment,
             "woo_configured": woocommerce.is_configured(),
             "payment_methods": active_payment_methods(),
-            "hold_open": bool(payment and payment.hold_until > timezone.now()),
+            "hold_open": bool(payment and payment.hold_until and payment.hold_until > timezone.now()),
         })
     response["Referrer-Policy"] = "same-origin"
     response["X-Content-Type-Options"] = "nosniff"
@@ -156,7 +173,7 @@ def checkout(request, pk):
 
 @transaction.atomic
 def record_appointment_order(order_id, remote):
-    linked = AppointmentPayment.objects.filter(order_id=order_id).values_list(
+    linked = AppointmentPayment.objects.filter(payment_method="online", order_id=order_id).values_list(
         "appointment_id", "appointment__chamber__doctor_id"
     ).first()
     if not linked or remote.get("id") != order_id:
@@ -222,7 +239,8 @@ def record_appointment_order(order_id, remote):
         payment.save(update_fields=[
             "transaction_id", "method", "paid_at", "received_amount", "received_currency", "status",
         ])
-        payment_notice("appointment", payment.pk, "payment_success" if can_confirm else "payment_failed", booking.patient)
+        payment_notice("appointment", payment.pk, "payment_success" if can_confirm else "payment_failed",
+                       booking.patient, admin_booking=booking)
         if not can_confirm:
             guest_payment_notice(booking, "received and requires review or refund")
         if can_confirm or booking.status == "pending":
