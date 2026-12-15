@@ -310,7 +310,12 @@
   background: var(--teal-dark); color: white; padding: clamp(1.25rem,4vw,3rem); border-radius: var(--r-md);
 }
 .home-doctor-join h2, .home-doctor-join p {color: inherit; margin: 0;}
-.home-doctor-join .btn {background: white; color: var(--teal-dark);}
+.home-doctor-join .btn {
+  --primary-bg: white;
+  --primary-fg: var(--teal-dark);
+  --primary-hover: var(--teal-light);
+}
+.home-doctor-join .btn:focus-visible {outline-color: white;}
 @media (max-width: 900px) {
   .home-index-grid,.home-doctor-grid {grid-template-columns: repeat(2,minmax(0,1fr));}
 }

@@ -41,9 +41,9 @@ body :is(.btn,.button,.btn-profile,.btn-book,.btn-icon,
   transition: background-color var(--ease), border-color var(--ease), box-shadow var(--ease);
 }
 body :is(.btn-primary,.button,form button:not([class]),input[type=submit]) {
-  background: var(--teal); color: white;
+  background: var(--primary-bg, var(--teal)); color: var(--primary-fg, white);
 }
-body :is(.btn-primary,.button,form button:not([class]),input[type=submit]):hover { background: var(--teal-dark); }
+body :is(.button,form button:not([class]),input[type=submit]):hover { background: var(--teal-dark); color: white; }
 body .btn-secondary { background: var(--teal-light); color: var(--teal-dark); }
 body :is(.btn,.button) {
   border: 1px solid transparent;
@@ -54,9 +54,7 @@ body :is(.btn,.button) {
   text-decoration: none;
 }
 body :is(.btn,.button):hover { text-decoration: none; }
-body .btn-secondary:hover { background: #d2eee8; border-color: #9bd5c9; }
 body .btn-outline { background: transparent; color: var(--teal-dark); border-color: var(--teal); }
-body .btn-outline:hover { background: var(--teal-light); }
 body .btn-link { color: var(--teal-dark); background: transparent; padding-inline: 6px; }
 body .btn-link:hover { text-decoration: underline; }
 body .btn.btn-sm { min-height: 42px; padding-inline: 14px; font-size: var(--text-sm); }
@@ -94,7 +92,23 @@ body :is(.btn-primary,.btn-danger,.button):is(.btn-loading,[aria-busy=true])::af
   body .btn.btn-sm { min-height: 44px; }
 }
 body .btn-danger { background: var(--danger-control); color: white; }
-body .btn-danger:hover { background: #861b29; }
+/* Keep Bootstrap interaction states from switching branded buttons to blue. */
+body .btn:is(.btn-primary,.btn-secondary,.btn-outline,.btn-danger,.btn-gold,.btn-whatsapp) {
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-focus-shadow-rgb: 10,125,108;
+}
+body .btn:is(.btn-primary,.btn-danger):not([aria-busy=true],.btn-loading):is(:hover,:focus,:active,:visited) {
+  color: var(--primary-fg, white);
+}
+body .btn.btn-primary:is(:hover,:focus-visible,:active) { background: var(--primary-hover, var(--teal-dark)); }
+body .btn.btn-danger:is(:hover,:focus-visible,:active) { background: #861b29; }
+body .btn.btn-secondary:is(:hover,:focus-visible,:active) {
+  background: #d2eee8; border-color: #9bd5c9; color: var(--teal-dark);
+}
+body .btn.btn-outline:is(:hover,:focus-visible,:active) {
+  background: var(--teal-light); border-color: var(--teal); color: var(--teal-dark);
+}
 body a.doctor-filter-reset {
   display: inline-flex;
   align-items: center;

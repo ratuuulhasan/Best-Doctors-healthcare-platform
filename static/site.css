@@ -81,9 +81,9 @@ header{background:var(--white);border-bottom:1px solid var(--border);position:st
 
 /* Nav */
 #main-menu{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.25rem;min-width:0}
-#main-menu a{color:var(--ink-mid);font-weight:500;font-size:var(--nav-size);padding:.45rem .75rem;border-radius:var(--r-sm);transition:background var(--ease),color var(--ease)}
-#main-menu a:hover{background:var(--teal-light);color:var(--teal);text-decoration:none}
-#main-menu a.active{color:var(--teal)}
+#main-menu a:where(:not(.btn)){color:var(--ink-mid);font-weight:500;font-size:var(--nav-size);padding:.45rem .75rem;border-radius:var(--r-sm);transition:background var(--ease),color var(--ease)}
+#main-menu a:where(:not(.btn)):hover{background:var(--teal-light);color:var(--teal);text-decoration:none}
+#main-menu a:where(:not(.btn)).active{color:var(--teal)}
 #main-menu .lang-switch {
   position: relative; flex: none; width: 110px; margin-inline: 14px 8px;
   box-sizing: border-box;
@@ -116,7 +116,8 @@ header{background:var(--white);border-bottom:1px solid var(--border);position:st
   clip-path: polygon(4% 51%, 12% 43%, 38% 69%, 88% 19%, 96% 27%, 38% 85%);
 }
 #main-menu .doctor-cta {
-  height: 38px; gap: 7px; padding-inline: 15px; font-weight: 500;
+  height: 38px; min-height: 38px; gap: 7px; padding: 4px 15px; font-weight: 500;
+  color: white;
   background: var(--teal);
 }
 #main-menu .doctor-cta svg { width: 16px; height: 16px; flex: none; }
@@ -259,10 +260,10 @@ textarea{max-height:10rem;resize:vertical}
    BUTTONS
    ========================================================= */
 .btn,.button,button{display:inline-flex;align-items:center;gap:.45rem;padding:.65rem 1.3rem;border-radius:var(--r-md);font:inherit;font-size:var(--button-size);font-weight:600;cursor:pointer;transition:all var(--ease);border:0;text-decoration:none;line-height:1.3}
-.btn-gold{background:linear-gradient(135deg,var(--gold) 0%,#e6a812 100%);color:var(--white)!important}
-.btn-gold:hover{background:var(--gold-dark);text-decoration:none}
-.btn-whatsapp{background:#25d366;color:var(--white)!important}
-.btn-whatsapp:hover{background:#1da851;text-decoration:none}
+.btn.btn-gold{background:#e6a812;color:#192b30}
+.btn.btn-gold:hover{background:#d99d0a;color:#192b30;text-decoration:none}
+.btn.btn-whatsapp{background:#147847;color:white}
+.btn.btn-whatsapp:hover{background:#11633b;color:white;text-decoration:none}
 
 /* =========================================================
    PILLS / BADGES / TAGS
