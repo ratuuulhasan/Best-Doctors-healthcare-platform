@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="{{ lang|default:'bn' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="{% static 'site.css' %}">
+  <link rel="stylesheet" href="{% static 'typography.css' %}">
+  <title>{{ message }} · BEST DOCTORS</title>
+</head>
+<body>
+  <main class="wrap section narrow">
+    <h1>{{ message }}</h1>
+    <a href="/">{% if lang == 'en' %}Return to BEST DOCTORS{% else %}BEST DOCTORS-এ ফিরে যান{% endif %}</a>
+  </main>
+</body>
+</html>

@@ -27,7 +27,6 @@ def public_menu_links(items, lang):
         "/doctor-registration",
         "/accounts/join/doctor",
         "/accounts/register/doctor",
-        "/blog",
     }
     return [
         {
@@ -49,6 +48,9 @@ def site(request):
     menus = {"header": [], "footer": []}
     for item in NavigationLink.objects.filter(active=True):
         menus[item.placement].append(item)
+    # The compact header omits Blog. Keep its configured link accessible in the footer.
+    if not any(item.path.rstrip("/") == "/blog" for item in menus["footer"]):
+        menus["footer"].extend(item for item in menus["header"] if item.path == "/blog/")
     user = getattr(request, "user", None)
     active_membership = active_subscription(user) if user and user.is_authenticated else None
     patient_rights = features(user) if user and user.is_authenticated else set()

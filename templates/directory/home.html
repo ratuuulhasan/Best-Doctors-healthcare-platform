@@ -3,6 +3,7 @@
 {% block title %}BEST DOCTORS · {% if lang == 'bn' %}বাংলাদেশের ডাক্তার ডিরেক্টরি{% else %}Bangladesh's Premier Doctor Directory{% endif %}{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{% if is_doctor_directory %}{% static 'doctor-directory.css' %}{% else %}{% static 'home.css' %}{% endif %}">
+{% if show_home_results and not is_doctor_directory %}<link rel="stylesheet" href="{% static 'conditions.css' %}">{% endif %}
 {% endblock %}
 {% block body %}
 {% if is_doctor_directory %}

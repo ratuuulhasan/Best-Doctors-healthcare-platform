@@ -126,7 +126,7 @@ body a.doctor-filter-reset {
 }
 .doctor-filter-reset i { font-size: 16px; line-height: 1; }
 body .doctor-filter-reset:hover { background: var(--teal-light); text-decoration: none; }
-body :is(.btn,button) > .bi { font-size: var(--control-icon-size); line-height: 1; }
+body :is(.btn,button) > .bi { color: currentColor; font-size: var(--control-icon-size); line-height: 1; }
 body :is(.btn-icon,.menu-toggle,.pw-toggle) {
   width: var(--control-height); height: var(--control-height); padding: 0;
   justify-content: center; border-radius: var(--control-radius); flex: none;

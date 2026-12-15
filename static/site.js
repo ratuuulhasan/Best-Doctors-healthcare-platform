@@ -1,8 +1,23 @@
 const menu = document.querySelector('.menu-toggle');
-if (menu) {
-  menu.addEventListener('click', () => {
-    const nav = document.querySelector('#main-menu');
-    if (nav) menu.setAttribute('aria-expanded', nav.classList.toggle('open'));
+const mainNav = document.getElementById('main-menu');
+if (menu && mainNav) {
+  const setMenuOpen = open => {
+    mainNav.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', String(open));
+    if (!open) mainNav.querySelectorAll('details[open]').forEach(item => { item.open = false; });
+  };
+  menu.addEventListener('click', () => setMenuOpen(!mainNav.classList.contains('open')));
+  document.addEventListener('click', event => {
+    if (mainNav.classList.contains('open') && !menu.contains(event.target) && !mainNav.contains(event.target)) {
+      setMenuOpen(false);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || mainNav.querySelector('details[open]')) return;
+    if (menu.offsetWidth && mainNav.classList.contains('open')) {
+      setMenuOpen(false);
+      menu.focus();
+    }
   });
 }
 
@@ -12,6 +27,7 @@ if (language) {
   const options = [...language.querySelectorAll('a')];
   language.addEventListener('keydown', event => {
     if (event.key === 'Escape' && language.open) {
+      event.preventDefault();
       language.open = false;
       trigger.focus();
     }

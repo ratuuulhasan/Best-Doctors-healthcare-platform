@@ -4,7 +4,8 @@
 .sv :is(h1,h2,h3) { color:var(--ink); }
 .sv p { color:var(--ink-mid); }
 .sv :is(ul,ol) { list-style:none; }
-.sv i { color:var(--teal); font-size:1.15em; }
+.sv i { font-size:1.15em; }
+.sv :where(i:not(.btn *, button *)) { color:var(--teal); }
 .sv a { text-decoration:none; }
 .sv :is(a,summary):focus-visible { outline:3px solid var(--teal-dark); outline-offset:4px; }
 .sv-intro { background:#f3f9f8; border-bottom:1px solid var(--border); }

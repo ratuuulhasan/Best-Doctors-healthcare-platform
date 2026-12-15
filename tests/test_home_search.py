@@ -46,6 +46,20 @@ class PatientHomeSearchTests(TestCase):
         self.assertContains(resp, "Dr. ENT Approved")
         self.assertNotContains(resp, "Dr. Cardio Approved")
 
+    def test_quick_search_links_keep_language_and_results_layout(self):
+        from urllib.parse import quote
+        for lang, label, heading in (("en", "Heart Problem", "Quick searches"),
+                                     ("bn", "হৃদরোগ", "দ্রুত খুঁজুন")):
+            self.client.get(f"/language/{lang}/")
+            home = self.client.get("/")
+            self.assertContains(home, 'class="home-quick"')
+            self.assertContains(home, heading)
+            self.assertContains(home, f'/?q={quote(label)}#results')
+            result = self.client.get("/", {"q": label})
+            self.assertContains(result, 'class="symptom-shortcuts"')
+            self.assertContains(result, f'aria-current="true">{label}</a>')
+            self.assertIn(self.cardio_doc, result.context["page"])
+
     def test_homepage_counts_match_filtered_directory(self):
         from directory.models import Chamber, Upazila
 

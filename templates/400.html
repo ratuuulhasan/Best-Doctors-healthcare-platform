@@ -1,1 +1,5 @@
-{% load static %}<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="{% static 'typography.css' %}"><title>অনুরোধটি সঠিক নয় · BEST DOCTORS</title><main><h1>অনুরোধটি সঠিক নয়</h1><a href="/">BEST DOCTORS-এ ফিরে যান</a></main></html>
+{% if lang == "en" %}
+  {% include "error_base.html" with message="Invalid request" %}
+{% else %}
+  {% include "error_base.html" with message="অনুরোধটি সঠিক নয়" %}
+{% endif %}

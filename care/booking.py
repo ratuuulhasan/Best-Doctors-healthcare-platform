@@ -22,6 +22,7 @@ from .services import reserve
 
 
 SALT = "appointment-quote"
+SELECTION_SALT = "appointment-selection"
 BOOKING_LABELS = {
     "name": ("Patient name", "রোগীর নাম"),
     "email": ("Email", "ইমেইল"),
@@ -194,7 +195,10 @@ def book(request, slug):
                     "consultation": next(iter(doctor.consultation_types), ""), "visit": "New patient",
                 },
             )
+        if guest and selection:
+            query["selection"] = signing.dumps(selection, salt=SELECTION_SALT)
         return render(request, "care/book.html", {
+            "booking_next": reverse("book-appointment", args=[doctor.slug], query=query) if guest else "",
             "doctor": doctor, "chambers": chambers, "selected": selected, "calendar": calendar,
             "day": day, "slots": slots, "form": form, "step": 4 if selection else 3 if day else 2 if selected else 1,
             "today": timezone.localdate().isoformat(),

@@ -1,9 +1,11 @@
 from django.conf import settings
 from django.conf.urls.static import static
+from django.templatetags.static import static as static_url
 from django.contrib import admin
 from django.contrib.sitemaps import Sitemap
 from django.contrib.sitemaps.views import sitemap
 from django.http import HttpResponse
+from django.template.loader import render_to_string
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from accounts import views as accounts
@@ -72,7 +74,14 @@ from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from billing import patients
 
+def handler500(request):
+    # Avoid database-backed context processors when handling a server failure.
+    lang = "en" if request.COOKIES.get("bd_lang") == "en" else "bn"
+    return HttpResponse(render_to_string("500.html", {"lang": lang}), status=500)
+
+
 urlpatterns = [
+    path("favicon.ico", RedirectView.as_view(url=static_url("images/favicon.svg"))),
     path("diseases/", conditions, name="disease-search"),
     path("language/<str:code>/", publishing.set_language, name="set-language"),
     path("api/v1/search/suggest/", suggest, name="search-suggest"),

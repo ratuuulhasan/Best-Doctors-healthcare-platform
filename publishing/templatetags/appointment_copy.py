@@ -3,6 +3,8 @@ from django import template
 register = template.Library()
 
 COPY = {
+    "Text Chat": "চ্যাট", "Video Call": "ভিডিও কল", "Audio Call": "অডিও কল",
+    "Online Meeting": "অনলাইন মিটিং",
     "About": "পরিচিতি", "Qualifications": "যোগ্যতা", "Specialization": "বিশেষজ্ঞতা",
     "Designation": "পদবি", "Consultation": "পরামর্শ", "Languages": "ভাষা",
     "Hospital": "হাসপাতাল", "Location": "অবস্থান", "Website": "ওয়েবসাইট",

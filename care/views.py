@@ -11,6 +11,8 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
+from publishing.i18n import get_lang
 from directory.models import Doctor
 from .forms import ReviewForm
 from .models import Appointment, Favorite, Review, Notification
@@ -83,6 +85,7 @@ def transition(request, pk, state):
     return redirect("dashboard")
 
 
+@never_cache
 @login_required
 def consultation_session(request, pk):
     """Authorized online consultation session (text chat, WhatsApp, or configured meeting)."""
@@ -91,7 +94,7 @@ def consultation_session(request, pk):
     from .models import ConsultationMessage, ConsultationSession
 
     appointment = get_object_or_404(
-        Appointment.objects.select_related("chamber__doctor", "patient"), pk=pk
+        Appointment.objects.select_related("chamber__doctor", "patient", "payment"), pk=pk
     )
     is_patient = appointment.patient_id == request.user.pk
     from directory.models import Doctor
@@ -100,9 +103,10 @@ def consultation_session(request, pk):
     if not (is_patient or is_doctor or (is_admin(request.user) and request.user.has_perm("care.view_consultationsession"))):
         raise PermissionDenied
     if appointment.status not in ("confirmed", "completed"):
-        messages.error(request, "Online consultation is available once the appointment is confirmed.")
+        messages.error(request, "অ্যাপয়েন্টমেন্ট নিশ্চিত হলে অনলাইন পরামর্শে যোগ দিতে পারবেন।"
+                       if get_lang(request) == "bn" else "Online consultation is available once the appointment is confirmed.")
         return redirect("dashboard")
-    if appointment.consultation in Appointment.ONLINE_TYPES and not appointment.can_join_online:
+    if not appointment.can_join_online:
         raise PermissionDenied
 
     method_map = {

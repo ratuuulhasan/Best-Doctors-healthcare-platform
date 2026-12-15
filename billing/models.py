@@ -59,6 +59,13 @@ class Plan(models.Model):
         return {"quoted_" + self.checkout_currency.lower(): self.checkout_price * months}
 
 
+class SubscriptionNow(Now):
+    def as_sqlite(self, compiler, connection, **extra_context):
+        # SQLite's strftime truncates the microseconds stored by Django.
+        # Bind at SQL compilation so even a reused queryset gets a fresh clock.
+        return compiler.compile(models.Value(timezone.now()))
+
+
 class Subscription(models.Model):
     doctor = models.ForeignKey(Doctor, on_delete=models.PROTECT)
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT)
@@ -67,7 +74,7 @@ class Subscription(models.Model):
 
     @classmethod
     def active(cls):
-        now = Now()
+        now = SubscriptionNow()
         settled = Payment.objects.filter(
             subscription_id=models.OuterRef("pk"), status="settled"
         )

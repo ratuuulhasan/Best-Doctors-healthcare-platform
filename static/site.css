@@ -5,7 +5,7 @@
 /* ---- CSS Custom Properties ---- */
 :root {
   /* Brand palette */
-  --teal:        #0a7d6c;
+  --teal:        #097665;
   --teal-dark:   #075e51;
   --teal-light:  #e6f4f1;
   --teal-mid:    #c0e5de;
@@ -18,7 +18,7 @@
   /* Neutrals */
   --ink:         #1a2733;
   --ink-mid:     #3d5a68;
-  --ink-soft:    #627d8d;
+  --ink-soft:    #506b79;
   --border:      #d8e8e5;
   --bg:          #f5f8f7;
   --white:       #ffffff;
@@ -216,7 +216,7 @@ header{background:var(--white);border-bottom:1px solid var(--border);position:st
 .cards.list .doctor-card-img{width:140px;flex-shrink:0;aspect-ratio:3/4}
 
 /* Promo/paid badge */
-.dr-promo{font-size:var(--text-xs);font-weight:700;color:var(--gold);display:flex;align-items:center;gap:.2rem;margin-bottom:.2rem}
+.dr-promo{font-size:var(--text-xs);font-weight:700;color:#815900;display:flex;align-items:center;gap:.2rem;margin-bottom:.2rem}
 
 /* =========================================================
    TILES (specialty / hospital grid)
@@ -269,8 +269,8 @@ textarea{max-height:10rem;resize:vertical}
    PILLS / BADGES / TAGS
    ========================================================= */
 .pill{border-radius:var(--r-pill);background:var(--teal-light);color:var(--teal);padding:.22rem .75rem;font-size:var(--text-xs);font-weight:600;display:inline-flex;align-items:center;gap:.25rem}
-.pill-gold{background:var(--gold-light);color:var(--gold)}
-.pill-aqua{background:var(--aqua-light);color:var(--aqua)}
+.pill-gold{background:var(--gold-light);color:#815900}
+.pill-aqua{background:var(--aqua-light);color:#006679}
 .badge-verified{background:var(--success-bg);color:var(--success)}
 .badge-pending{background:var(--warn-bg);color:var(--warn)}
 .badge-free{background:var(--teal-light);color:var(--teal)}

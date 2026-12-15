@@ -122,6 +122,20 @@ class PlatformTests(TestCase):
                 self.assertEqual(self.client.get(path).status_code, 200)
         self.assertEqual(self.client.get("/doctor/hidden/").status_code, 404)
 
+    def test_localized_error_pages(self):
+        from django.test import RequestFactory
+        from django.template.loader import render_to_string
+        from config.urls import handler500
+
+        for lang in ("en", "bn"):
+            request = RequestFactory().get("/")
+            request.COOKIES["bd_lang"] = lang
+            with self.assertNumQueries(0):
+                response = handler500(request)
+                self.assertContains(response, f'lang="{lang}"', status_code=500)
+            for code in (400, 403, 404):
+                self.assertIn(f'lang="{lang}"', render_to_string(f"{code}.html", {"lang": lang}))
+
     def test_public_header_footer_language_and_patient_access(self):
         for placement in ("header", "footer"):
             NavigationLink.objects.create(
@@ -382,7 +396,10 @@ class PlatformTests(TestCase):
         results = self.client.get("/doctors/", {"name": sponsored.name})
         self.assertEqual(list(results.context["page"]), [sponsored])
         self.assertFalse(results.context["sponsored_doctors"])
-        self.assertNotContains(self.client.get("/"), sponsored.get_absolute_url())
+        home = self.client.get("/")
+        self.assertEqual(home.context["home_doctors"][0], sponsored)
+        self.assertContains(home, sponsored.get_absolute_url())
+        self.assertNotContains(home, self.pending.get_absolute_url())
 
     def test_bilingual_directory_search_and_admin_mapping(self):
         from directory.models import Disease
@@ -675,7 +692,9 @@ class PlatformTests(TestCase):
         self.assertEqual(page.context["step"], 4)
         self.assertFalse(page.context["form"].fields["email"].required)
         self.assertContains(page, "Age")
-        self.assertNotContains(page, "Existing Patient Login")
+        # Account links are optional. Guests still proceed directly to review.
+        self.assertContains(page, 'name="action" value="review"')
+        self.assertFalse(page.wsgi_request.user.is_authenticated)
         data = {
             "chamber": self.chamber.pk, "start": self.start.isoformat(), "name": "Guest Patient",
             "phone": "01712345678", "email": "guest@example.invalid", "age": "34", "gender": "Female",

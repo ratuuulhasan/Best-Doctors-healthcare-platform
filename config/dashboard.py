@@ -43,7 +43,7 @@ def dashboard(request):
     rights = features(user)
     appointments = (
         visible_appointments(user, rights, include_history=True)
-        .select_related("chamber__doctor", "payment")
+        .select_related("chamber__doctor", "payment", "session")
         .order_by("-start")
     )
     if "history" in rights:
@@ -91,7 +91,7 @@ def dashboard(request):
         from django.db.models import Q as _Q
         context["consultation_sessions"] = (
             ConsultationSession.objects
-            .select_related("appointment__chamber__doctor", "appointment__patient")
+            .select_related("appointment__chamber__doctor", "appointment__patient", "appointment__payment")
             .filter(
                 appointment__chamber__doctor=doctor,
                 appointment__status__in=["confirmed"],

@@ -14,7 +14,10 @@
         <button type="submit">{{ ui.search }}</button>
       </form>
       {% if hero_tags %}
-        {% include "directory/hero_tags.html" %}
+        <div class="{% if show_home_results %}symptom-shortcuts{% else %}home-quick{% endif %}">
+          <h2><i class="bi bi-lightning-charge" aria-hidden="true"></i>{% if lang == 'bn' %}দ্রুত খুঁজুন{% else %}Quick searches{% endif %}</h2>
+          {% include "directory/hero_tags.html" %}
+        </div>
       {% endif %}
     </div>
     {% if not show_home_results %}

@@ -27,10 +27,11 @@ def hero_search_options():
     aliases = dict(Specialty.objects.filter(slug__in=SPECIALIST_ALIASES.values()).values_list("slug", "pk"))
     options = []
     for slug, en, bn in HERO_TERMS:
-        for label in (en.casefold(), bn):
-            alias = SPECIALIST_ALIASES.get(label)
-            if alias in aliases:
-                ids[slug].add(aliases[alias])
+        if not ids[slug]:
+            for label in (en.casefold(), bn):
+                alias = SPECIALIST_ALIASES.get(label)
+                if alias in aliases:
+                    ids[slug].add(aliases[alias])
         options.append({"en": en, "bn": bn, "ids": ids[slug], "urgent": slug in urgent})
     return options
 

@@ -86,6 +86,12 @@ def recommendations(term):
     diseases = matches(Disease, term).distinct()
     tokens = _tokens(term) if term else []
     alias_slugs = {SPECIALIST_ALIASES[token.casefold()] for token in tokens if token.casefold() in SPECIALIST_ALIASES}
+    # A configured mapping takes precedence over the fallback for a single search term.
+    if alias_slugs and len(tokens) == 1 and (
+        diseases.filter(specialties__isnull=False).exists()
+        or symptoms.filter(Q(specialties__isnull=False) | Q(disease__specialties__isnull=False)).exists()
+    ):
+        alias_slugs.clear()
     spec_direct = (
         Specialty.objects.filter(
             Q(slug__in=alias_slugs) | reduce(or_, [

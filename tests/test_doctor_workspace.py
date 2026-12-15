@@ -61,6 +61,41 @@ class DoctorWorkspaceTests(TestCase):
             self.assertEqual(self.client.get("/dashboard/chambers/").status_code, 404)
             self.assertEqual(self.client.get("/dashboard/profile/").status_code, 404)
 
+    def test_consultation_uses_dashboard_eligibility_and_private_cache(self):
+        url = reverse("consultation-session", args=[self.visit.pk])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.visit.consultation = "Telehealth"
+        self.visit.save(update_fields=["consultation"])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.payment.payment_method = "online"
+        self.payment.status = "settled"
+        self.payment.save()
+        response = self.client.get(url)
+        self.assertContains(response, 'name="body"')
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertRedirects(self.client.post(url, {"body": "Test message"}), url)
+        self.assertContains(self.client.get(url), "Test message")
+        self.visit.session.is_active = False
+        self.visit.session.save()
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_sqlite_subscription_at_microsecond_boundaries(self):
+        from unittest.mock import patch
+        from django.db import connection
+        from billing.models import Plan, Subscription
+
+        if connection.vendor != "sqlite":
+            self.skipTest("SQLite timestamp precision")
+        start = timezone.now().replace(microsecond=123456)
+        end = start + timedelta(days=1)
+        term = Subscription.objects.create(doctor=self.doctor, plan=Plan.objects.get(code="basic"),
+                                           starts=start, expires=end)
+        active = Subscription.active().filter(pk=term.pk)
+        with patch("billing.models.timezone.now", return_value=start):
+            self.assertTrue(active.exists())
+        with patch("billing.models.timezone.now", return_value=end):
+            self.assertFalse(active.exists())
+
     def test_logout_requires_csrf_and_ends_access(self):
         browser = Client(enforce_csrf_checks=True)
         browser.force_login(self.owner)

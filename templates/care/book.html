@@ -8,6 +8,13 @@
   <h1>{{ "Book an appointment"|appointment_label:lang }}</h1>
   <p id="booking-progress">{% if lang == "bn" %}ধাপ {{ step }} / ৬{% else %}Step {{ step }} of 6{% endif %}</p>
   <progress value="{{ step }}" max="6" aria-labelledby="booking-progress"></progress>
+  {% if booking_next %}
+    <p class="booking-account-links">
+      <a href="{% url 'login' %}?next={{ booking_next|urlencode }}">{% if lang == "bn" %}রোগীর লগইন{% else %}Existing Patient Login{% endif %}</a>
+      <span aria-hidden="true"> · </span>
+      <a href="{% url 'patient-signup' %}?next={{ booking_next|urlencode }}">{% if lang == "bn" %}নতুন রোগীর নিবন্ধন{% else %}New Patient Registration{% endif %}</a>
+    </p>
+  {% endif %}
   {% if slot_unavailable %}<p role="alert">{% if lang == "bn" %}এই সময়টি আর উপলভ্য নয়। অন্য সময় বেছে নিন।{% else %}This time is no longer available. Choose another slot.{% endif %}</p>{% endif %}
   {% if step == 1 %}
     <h2>{{ "Choose a chamber"|appointment_label:lang }}</h2>
