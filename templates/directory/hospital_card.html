@@ -15,9 +15,15 @@
     {% if hospital.kind %}<p class="hospital-card-type">{{ hospital.kind|hospital_type:lang }}</p>{% endif %}
     <h3><a class="stretched-link" href="/hospitals/{{ hospital.slug }}/">{{ hospital|directory_name:lang }}</a></h3>
     {% if hospital.location %}
-      <p class="hospital-card-district"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ hospital.location.district|directory_name:lang }}</p>
+      <p class="hospital-card-district"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ hospital.location|directory_name:lang }}, {{ hospital.location.district|directory_name:lang }}</p>
     {% endif %}
     {% if hospital.address %}<p class="hospital-card-address">{{ hospital.address }}</p>{% endif %}
+    {% if hospital.verified %}<p class="hospital-card-type"><i class="bi bi-patch-check" aria-hidden="true"></i> {% if lang == 'bn' %}যাচাইকৃত{% else %}Verified{% endif %}</p>{% endif %}
+    {% if hospital.departments.all %}
+      <p class="hospital-card-address">{% for specialty in hospital.departments.all %}{{ specialty|directory_name:lang }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+    {% if hospital.phone %}<a class="hospital-contact" href="tel:{{ hospital.phone }}">{{ hospital.phone }}</a>{% endif %}
+    {% if hospital.email %}<a class="hospital-contact" href="mailto:{{ hospital.email }}">{{ hospital.email }}</a>{% endif %}
     {% if photo and not hospital.cover %}
       <p class="hospital-photo-credit">
         <a href="{{ photo.source }}">{{ photo.author }}</a> ·
@@ -25,5 +31,6 @@
         <span>· {% if lang == 'bn' %}আকার পরিবর্তিত{% else %}Resized{% endif %}</span>
       </p>
     {% endif %}
+    <div class="hospital-count"><i class="bi bi-people" aria-hidden="true"></i> {{ ui.doctors }} ({{ hospital.doctor_count }})</div>
   </div>
 </article>

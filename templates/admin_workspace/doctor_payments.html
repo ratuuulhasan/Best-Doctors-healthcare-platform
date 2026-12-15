@@ -34,7 +34,7 @@
     <input type="date" name="date" value="{{ selected_date }}">
   </label>
   <button class="btn btn-primary" type="submit">{{ "Search"|ops_label:lang }}</button>
-  <a href="{% url 'admin-doctor-payments' %}">{{ "Reset"|ops_label:lang }}</a>
+  {% include "directory/filter_reset.html" with reset_route="admin-doctor-payments" %}
 </form>
 
 <div class="panel admin-table">

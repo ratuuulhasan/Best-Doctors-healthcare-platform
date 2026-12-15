@@ -1,0 +1,77 @@
+﻿.home-hero.condition-search {
+  padding-block: clamp(2rem, 4vw, 3rem);
+  text-align: center;
+}
+
+.condition-search .wrap { max-width: 54rem; }
+.home-hero.condition-search h1 {
+  margin: 0 0 .5rem;
+  font-size: clamp(1.625rem, 3vw, 2rem);
+  line-height: var(--heading-leading);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.condition-search p {
+  margin: 0 0 1.25rem;
+  color: var(--ink-mid);
+  font-size: var(--text-base);
+}
+
+.condition-search .home-search {
+  max-width: 45rem;
+  margin-inline: auto;
+}
+
+.condition-search .home-search button { font-size: var(--button-size); }
+.condition-search .hero-term-tags {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-inline-size: 45rem;
+  margin: 1rem auto 0;
+  padding-inline: 0;
+  overflow: visible;
+}
+
+.condition-search .hero-term-tags a {
+  flex: 1 0 auto;
+  min-inline-size: 4.75rem;
+  max-inline-size: 10rem;
+}
+
+.condition-results {
+  padding-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.condition-results .panel {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.condition-guide, .condition-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.condition-results .condition-guide {
+  max-width: 54rem;
+  margin: 0 auto;
+}
+
+.condition-guide p { max-width: 42rem; margin: 0 auto; color: var(--ink-mid); }
+.condition-empty p:last-child { margin-bottom: 0; }
+.condition-actions { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem; }
+@media (max-width: 600px) {
+  .condition-search p { font-size: var(--text-md); }
+  .condition-search .hero-term-tags { max-inline-size: 29rem; }
+  .condition-search .hero-term-tags a {
+    flex-basis: 29%;
+    min-inline-size: max-content;
+  }
+}
+
+@media (max-width: 370px) {
+  .condition-search .hero-term-tags a { flex-basis: 45%; }
+}

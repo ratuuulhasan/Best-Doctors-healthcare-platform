@@ -14,13 +14,7 @@
         <button type="submit">{{ ui.search }}</button>
       </form>
       {% if hero_tags %}
-        <nav class="hero-term-tags" aria-label="{% if lang == 'bn' %}লক্ষণ বা রোগ দিয়ে খুঁজুন{% else %}Search by symptom or disease{% endif %}">
-          {% for tag in hero_tags %}{% if lang == 'bn' %}
-            <a href="{% url 'home' %}?q={{ tag.bn|urlencode }}#results">{{ tag.bn }}</a>
-          {% else %}
-            <a href="{% url 'home' %}?q={{ tag.en|urlencode }}#results">{{ tag.en }}</a>
-          {% endif %}{% endfor %}
-        </nav>
+        {% include "directory/hero_tags.html" %}
       {% endif %}
     </div>
     {% if not show_home_results %}

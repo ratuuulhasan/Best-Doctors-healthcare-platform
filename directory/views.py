@@ -326,7 +326,7 @@ def browse(request, kind, slug=None):
 
 def hospital_directory(request):
     params = request.GET
-    rows = Hospital.objects.select_related("location__district").order_by("name", "pk")
+    rows = Hospital.objects.select_related("location__district").prefetch_related("departments").order_by("name", "pk")
     name_fields = ("name", "name_bn")
     query = params.get("q", "").strip()[:150]
     name = params.get("name", "").strip()[:150]
@@ -366,6 +366,17 @@ def hospital_directory(request):
     else:
         page = Paginator(rows, 9).get_page(params.get("page"))
         items = page
+
+    # Count public affiliations once per doctor, including active chambers as on the profile.
+    items = list(items)
+    if items:
+        counts = Doctor.public().aggregate(**{
+            f"h{item.pk}": Count("pk", distinct=True, filter=(
+                Q(hospital=item) | Q(chambers__hospital=item, chambers__active=True)
+            )) for item in items
+        })
+        for item in items:
+            item.doctor_count = counts[f"h{item.pk}"]
 
     return render(request, "directory/hospital_directory.html", {
         "cards": [(hospital, HOSPITAL_PHOTOS.get(hospital.slug)) for hospital in items],

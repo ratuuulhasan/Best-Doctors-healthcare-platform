@@ -2,21 +2,9 @@ from collections import Counter, defaultdict
 
 from publishing.models import Article
 
-from .conditions import SPECIALIST_ALIASES
+from .conditions import HERO_TERMS, SPECIALIST_ALIASES
 from .models import Chamber, Disease, District, Division, Doctor, Specialty, Symptom
 from .search import search
-
-
-# Display labels and stable catalogue slugs only. Specialty assignments come from the directory.
-HERO_TERMS = (
-    ("headache", "Headache", "মাথাব্যথা"), ("fever", "Fever", "জ্বর"),
-    ("cough", "Cough", "কাশি"), ("chest-pain", "Chest Pain", "বুকে ব্যথা"),
-    ("stomach-pain", "Stomach Pain", "পেট ব্যথা"), ("back-pain", "Back Pain", "কোমর ব্যথা"),
-    ("diabetes", "Diabetes", "ডায়াবেটিস"), ("eye-problems", "Eye Problem", "চোখের সমস্যা"),
-    ("tooth-pain", "Tooth Pain", "দাঁত ব্যথা"), ("skin-problems", "Skin Problem", "চর্মরোগ"),
-    ("joint-pain", "Joint Pain", "জয়েন্টে ব্যথা"), ("heart-problems", "Heart Problem", "হৃদরোগ"),
-    ("ear-pain", "Ear Pain", "কানে ব্যথা"), ("cold", "Cold", "সর্দি"),
-)
 
 
 def hero_search_options():

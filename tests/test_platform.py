@@ -147,13 +147,13 @@ class PlatformTests(TestCase):
             "/accounts/join/doctor/", "/accounts/login/admin/",
             "/language/bn/?next=/", "/language/en/?next=/",
         }
-        for lang, join_label in (("en", "As a Doctor"), ("bn", "ডাক্তার হিসেবে যোগ দিন")):
+        for lang, join_label in (("en", "Join as a Doctor"), ("bn", "ডাক্তার হিসেবে যোগ দিন")):
             self.assertRedirects(self.client.get(f"/language/{lang}/?next=/"), "/")
             response = self.client.get("/")
             self.assertEqual(response.status_code, 200)
             self.assertContains(response, f'<html lang="{lang}">', html=False)
             header, footer = re.findall(r"<header>.*?</header>|<footer>.*?</footer>", response.content.decode(), re.S)
-            self.assertIn(f'class="btn btn-primary btn-sm doctor-cta">{join_label}</a>', header)
+            self.assertRegex(header, rf'(?s)class="btn btn-primary btn-sm doctor-cta">\s*<svg .*?</svg>\s*<span>{join_label}</span>\s*</a>')
             links = re.findall(r'<a href="([^"]+)"', header + footer)
             self.assertEqual(set(links), public_links)
             self.assertEqual(links.count("/accounts/join/doctor/"), 1)

@@ -1,0 +1,5 @@
+<nav class="hero-term-tags" aria-label="{% if lang == 'bn' %}লক্ষণ বা রোগ দিয়ে খুঁজুন{% else %}Search by symptom or disease{% endif %}">
+  {% for tag in hero_tags %}
+    <a href="{% if disease_search %}{% url 'disease-search' %}{% querystring q=tag.en page=None %}{% else %}{% url 'home' %}?q={% if lang == 'bn' %}{{ tag.bn|urlencode }}{% else %}{{ tag.en|urlencode }}{% endif %}#results{% endif %}"{% if tag.selected %} aria-current="true"{% endif %}>{% if lang == 'bn' %}{{ tag.bn }}{% else %}{{ tag.en }}{% endif %}</a>
+  {% endfor %}
+</nav>

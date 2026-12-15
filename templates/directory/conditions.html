@@ -1,37 +1,27 @@
 {% extends "base.html" %}
-{% load directory_tags %}
+{% load static directory_tags %}
 {% block title %}{% if lang == 'bn' %}রোগ ও লক্ষণ খুঁজুন{% else %}Disease &amp; Symptom Search{% endif %} · BEST DOCTORS{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{% static 'home.css' %}">
+<link rel="stylesheet" href="{% static 'conditions.css' %}">
+{% endblock %}
 {% block body %}
-
-<!-- Hero search section -->
-<section class="disease-hero">
+<section class="home-hero condition-search">
   <div class="wrap">
-    <div style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border-radius:var(--r-pill);padding:.35rem 1rem;margin-bottom:.8rem;font-size:var(--text-xs)">
-      🔍 {% if lang == 'bn' %}রোগ ও লক্ষণ খুঁজুন{% else %}Symptom &amp; Disease Search{% endif %}
-    </div>
-    <h1>{% if lang == 'bn' %}সঠিক বিশেষজ্ঞ খুঁজুন{% else %}Find the Right Specialist{% endif %}</h1>
-    <p style="opacity:.88;max-width:600px;margin:.6rem auto 1.5rem;font-size:var(--text-base)">{% if lang == 'bn' %}রোগ, লক্ষণ বা পরিচিত স্বাস্থ্য সমস্যার নাম লিখে উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Search by disease, symptom, or everyday health problem. We'll suggest the right specialists in English or Bengali.{% endif %}</p>
-
-    <form method="get" style="max-width:580px;margin:0 auto">
-      <div class="hero-search">
-        <input type="search" id="condition-input" name="q" maxlength="150" value="{{ term }}"
-          placeholder="{% if lang == 'bn' %}যেমন মাথাব্যথা, জ্বর, বুকে ব্যথা, ডায়াবেটিস…{% else %}e.g. headache, fever, chest pain, diabetes…{% endif %}"
-          autocomplete="off" autofocus>
-        <button type="submit">{{ ui.search }}</button>
-      </div>
+    <h1>{% if lang == 'bn' %}আপনার জন্য <span>সঠিক বিশেষজ্ঞ ডাক্তার</span> খুঁজুন{% else %}Find the <span>Right Specialist</span>{% endif %}</h1>
+    <p>{% if lang == 'bn' %}রোগ বা লক্ষণ দিয়ে আপনার প্রয়োজনীয় ডাক্তার খুঁজুন।{% else %}Search by disease or symptom to find relevant doctors.{% endif %}</p>
+    <form method="get" class="hero-search home-search" role="search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" id="condition-input" name="q" maxlength="150" value="{{ term }}" autocomplete="off"
+        aria-label="{{ ui.symptom_search }}"
+        placeholder="{% if lang == 'bn' %}যেমন মাথাব্যথা, জ্বর, বুকে ব্যথা, ডায়াবেটিস...{% else %}Search by disease or symptom...{% endif %}">
+      <button type="submit">{{ ui.search }}</button>
     </form>
-
-    <!-- Quick symptom chips -->
-    <div class="symptom-chips" style="margin-top:1rem">
-      {% for chip in "Headache,Fever,Cough,Chest Pain,Stomach Pain,Back Pain,Diabetes,Eye Problem,Tooth Pain,Skin Problem,Joint Pain,Heart Problem,Ear Pain,Cold"|split:"," %}
-      <a href="?q={{ chip|urlencode }}" class="symptom-chip">{{ chip }}</a>
-      {% endfor %}
-    </div>
-
+    {% include "directory/hero_tags.html" with disease_search=True %}
   </div>
 </section>
 
-<div class="wrap section">
+<div class="wrap section condition-results">
 
   <!-- Emergency alert for urgent symptoms -->
   {% if urgent %}
@@ -93,7 +83,7 @@
     {% for d in page %}
     {% include "directory/card.html" %}
     {% empty %}
-    <div style="grid-column:1/-1;text-align:center;padding:2.5rem">
+    <div class="panel condition-empty">
       <p style="font-size:var(--text-lg)">{% if lang == 'bn' %}“<strong>{{ term }}</strong>”-এর জন্য কোনো ডাক্তার পাওয়া যায়নি।{% else %}No published doctors found for "<strong>{{ term }}</strong>".{% endif %}</p>
       <p>{% if lang == 'bn' %}অন্য শব্দ দিয়ে খুঁজুন, অথবা <a href="/specialties/">বিশেষজ্ঞতা দেখুন</a>।{% else %}Try different terms, or <a href="/specialties/">browse by specialty</a>.{% endif %}</p>
     </div>
@@ -103,11 +93,10 @@
 
   {% else %}
   <!-- No search term yet — show guide -->
-  <div class="panel" style="text-align:center;padding:3rem 2rem">
-    <div style="font-size:3rem;margin-bottom:1rem">🩺</div>
+  <div class="panel condition-guide">
     <h2>{% if lang == 'bn' %}রোগ ও লক্ষণ খুঁজবেন যেভাবে{% else %}How to use Symptom Search{% endif %}</h2>
-    <p style="max-width:500px;margin:0 auto">{% if lang == 'bn' %}উপরে রোগ, লক্ষণ বা পরিচিত স্বাস্থ্য সমস্যার নাম লিখুন। মিল থাকা বিশেষজ্ঞতা ও ডাক্তার দেখানো হবে।{% else %}Type a disease name, symptom, or everyday health problem above. The system will match it to medical specialties and show you relevant doctors.{% endif %}</p>
-    <div style="margin-top:1.5rem;display:flex;gap:1rem;flex-wrap:wrap;justify-content:center">
+    <p >{% if lang == 'bn' %}উপরে রোগ, লক্ষণ বা পরিচিত স্বাস্থ্য সমস্যার নাম লিখুন। মিল থাকা বিশেষজ্ঞতা ও ডাক্তার দেখানো হবে।{% else %}Type a disease name, symptom, or everyday health problem above. The system will match it to medical specialties and show you relevant doctors.{% endif %}</p>
+    <div class="condition-actions">
       <a href="/specialties/" class="btn btn-outline">{% if lang == 'bn' %}বিশেষজ্ঞতা দেখুন{% else %}Browse Specialties{% endif %}</a>
       <a href="/doctors/" class="btn btn-primary">{% if lang == 'bn' %}সব ডাক্তার দেখুন{% else %}Browse All Doctors{% endif %}</a>
     </div>

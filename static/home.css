@@ -118,7 +118,7 @@
   transition: background-color 200ms, color 200ms, box-shadow 200ms;
 }
 
-.home-hero .hero-term-tags a:is(:hover, :focus-visible) {
+.home-hero .hero-term-tags a:is(:hover, :focus-visible, [aria-current="true"]) {
   background: var(--teal-dark);
   color: white;
   text-decoration: none;

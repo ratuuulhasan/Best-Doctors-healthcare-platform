@@ -6,6 +6,34 @@ if (menu) {
   });
 }
 
+const language = document.querySelector('#main-menu .lang-switch');
+if (language) {
+  const trigger = language.querySelector('summary');
+  const options = [...language.querySelectorAll('a')];
+  language.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && language.open) {
+      language.open = false;
+      trigger.focus();
+    }
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    language.open = true;
+    const index = options.indexOf(document.activeElement);
+    const next = event.key === 'ArrowDown' ? index + 1 : index <= 0 ? options.length - 1 : index - 1;
+    options[next % options.length].focus();
+  });
+  const closeOutside = event => {
+    if (!language.contains(event.target)) language.open = false;
+  };
+  document.addEventListener('click', closeOutside);
+  document.addEventListener('focusin', closeOutside);
+  language.addEventListener('toggle', () => {
+    if (language.open && menu?.offsetWidth) {
+      language.querySelector('.language-options').scrollIntoView({block: 'nearest'});
+    }
+  });
+}
+
 const joinMenu = document.querySelector('#join-menu');
 const joinBtn = document.querySelector('#join-btn');
 if (joinMenu && joinBtn) {

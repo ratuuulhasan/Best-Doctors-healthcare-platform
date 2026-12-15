@@ -23,5 +23,9 @@
       {% endfor %}
       <button type="submit" class="btn btn-primary btn-block">{% if lang == "bn" %}অ্যাকাউন্ট তৈরি করুন{% else %}Create doctor account{% endif %}</button>
     </form>
+    <div class="auth-divider">{% if lang == "bn" %}ইতোমধ্যে অ্যাকাউন্ট আছে?{% else %}Already have an account?{% endif %}</div>
+    <a href="{% url 'doctor-login' %}" class="btn btn-outline btn-block">
+      {% if lang == "bn" %}লগইন করুন{% else %}Login{% endif %}
+    </a>
   {% endif %}
 {% endblock %}

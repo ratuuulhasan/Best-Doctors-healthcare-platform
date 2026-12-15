@@ -108,6 +108,7 @@
 <div class="wrap section">
   <form class="search-panel" method="get">
     <div class="searchline">
+      <i class="bi bi-search" aria-hidden="true"></i>
       <input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% if lang == 'bn' %}নাম দিয়ে খুঁজুন…{% else %}Search {{ kind }} by name…{% endif %}">
       <button type="submit">{{ ui.search }}</button>
     </div>
@@ -129,7 +130,7 @@
     </div>
     <div style="margin-top:.8rem;display:flex;gap:.5rem">
       <button type="submit" class="btn btn-primary btn-sm">{{ ui.apply_filters }}</button>
-      <a href="/hospitals/" class="btn btn-outline btn-sm">{{ ui.reset }}</a>
+      {% include "directory/filter_reset.html" with reset_route="hospitals" %}
     </div>
     {% endif %}
   </form>

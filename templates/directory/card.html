@@ -27,9 +27,11 @@
       {% elif d.has_schedule %}<span>{{ ui.closed }}</span>
       {% else %}<span>{% if lang == 'bn' %}সময়সূচি দেওয়া হয়নি{% else %}Schedule not listed{% endif %}</span>{% endif %}
     </div>
+    {% if is_doctor_directory and d.designation %}<div class="dr-meta">{{ d.designation }}</div>{% endif %}
     {% if chamber or d.hospital %}<div class="dr-meta">
       <span><i class="bi bi-hospital" aria-hidden="true"></i> {% if chamber %}{{ chamber.name }}{% else %}{{ d.hospital|directory_name:lang }}{% endif %}</span>
       {% if chamber.hospital %}<span>{{ chamber.hospital|directory_name:lang }}</span>{% elif chamber and d.hospital %}<span>{{ d.hospital|directory_name:lang }}</span>{% endif %}
+      {% if is_doctor_directory and chamber.address %}<span>{{ chamber.address }}</span>{% endif %}
     </div>{% endif %}
     <div class="dr-fee">
       {% if d.fee != None %}৳{{ d.fee }}{% if d.max_fee != None and d.max_fee > d.fee %} – ৳{{ d.max_fee }}{% endif %}

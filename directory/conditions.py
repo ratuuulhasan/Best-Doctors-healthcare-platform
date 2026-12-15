@@ -9,6 +9,18 @@ from django.shortcuts import render
 from .models import Department, Disease, Doctor, Hospital, Specialty, Symptom, Upazila
 from .search import search
 
+# Display labels and stable catalogue slugs only. Specialty assignments come from the directory.
+HERO_TERMS = (
+    ("headache", "Headache", "মাথাব্যথা"), ("fever", "Fever", "জ্বর"),
+    ("cough", "Cough", "কাশি"), ("chest-pain", "Chest Pain", "বুকে ব্যথা"),
+    ("stomach-pain", "Stomach Pain", "পেট ব্যথা"), ("back-pain", "Back Pain", "কোমর ব্যথা"),
+    ("diabetes", "Diabetes", "ডায়াবেটিস"), ("eye-problems", "Eye Problem", "চোখের সমস্যা"),
+    ("tooth-pain", "Tooth Pain", "দাঁত ব্যথা"), ("skin-problems", "Skin Problem", "চর্মরোগ"),
+    ("joint-pain", "Joint Pain", "জয়েন্টে ব্যথা"), ("heart-problems", "Heart Problem", "হৃদরোগ"),
+    ("ear-pain", "Ear Pain", "কানে ব্যথা"), ("cold", "Cold", "সর্দি"),
+)
+
+
 URGENT_TERMS = (
     "chest pain",
     "difficulty breathing",
@@ -107,6 +119,10 @@ def conditions(request):
         "directory/conditions.html",
         {
             "term": term,
+            "hero_tags": [
+                {"en": en, "bn": bn, "selected": lower in (en.lower(), bn)}
+                for _, en, bn in HERO_TERMS
+            ],
             "specialties": specialties,
             "suggested_departments": Department.objects.filter(specialties__in=specialties).distinct(),
             "symptoms": symptoms,

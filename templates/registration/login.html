@@ -78,11 +78,11 @@
 
       <div class="auth-divider">{% if lang == 'bn' %}BEST DOCTORS-এ নতুন?{% else %}New to BEST DOCTORS?{% endif %}</div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
-        <a href="{% url 'patient-signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn btn-outline btn-block" style="font-size:var(--text-xs)">
+      <div class="auth-choices">
+        <a href="{% url 'patient-signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn btn-outline btn-block">
           🩺 {% if lang == 'bn' %}রোগী নিবন্ধন{% else %}Patient Registration{% endif %}
         </a>
-        <a href="{% url 'doctor-join' %}" class="btn btn-outline btn-block" style="font-size:var(--text-xs)">
+        <a href="{% url 'doctor-join' %}" class="btn btn-outline btn-block">
           {% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}
         </a>
       </div>

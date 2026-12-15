@@ -17,7 +17,7 @@
     <select name="plan"><option value="">{{ "All plans"|ops_label:lang }}</option>{% for plan in plans %}<option value="{{ plan.code }}" {% if selected_plan == plan.code %}selected{% endif %}>{{ plan.label|ops_label:lang }}</option>{% endfor %}</select>
   </label>
   <button class="btn btn-primary">{{ "Search"|ops_label:lang }}</button>
-  <a href="{% url 'admin-doctors' %}">{{ "Reset"|ops_label:lang }}</a>
+  {% include "directory/filter_reset.html" with reset_route="admin-doctors" %}
 </form>
 <div class="panel admin-table">
   <table>
