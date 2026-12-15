@@ -31,7 +31,8 @@ def reconcile(request_id, actor, data, *, verified_woo=False):
     if order:
         if (
             (not verified_woo and (order.requires_profile_review or data.get("decision") != "process"))
-            or order.status != "settled" or order.amount != request.quoted_usd
+            or order.status != "settled" or order.amount != request.quoted_amount
+            or order.currency != request.quoted_currency
         ):
             raise ValidationError("This request requires verified WooCommerce payment and profile approval.")
         data = {
@@ -50,11 +51,11 @@ def reconcile(request_id, actor, data, *, verified_woo=False):
                 "The doctor currently has more chambers than this plan allows."
             )
         paid = plan.code != "basic"
-        usd = request.quoted_usd is not None
-        expected_amount = request.quoted_usd if usd else (
+        quoted = request.quoted_amount is not None
+        expected_amount = request.quoted_amount if quoted else (
             plan.monthly_bdt * request.months if plan.monthly_bdt is not None else None
         )
-        if usd and doctor.status != "approved":
+        if quoted and doctor.status != "approved":
             raise ValidationError("Approve the doctor profile before granting a paid term.")
         if paid and (expected_amount is None or expected_amount <= 0):
             raise ValidationError("Configure the approved price first.")
@@ -88,7 +89,7 @@ def reconcile(request_id, actor, data, *, verified_woo=False):
                         subscription=subscription,
                         reference=data["reference"],
                         amount=data["amount"],
-                        currency="USD" if usd else "BDT",
+                        currency=request.quoted_currency,
                         status="settled",
                     )
             except IntegrityError as exc:

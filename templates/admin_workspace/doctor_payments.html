@@ -63,7 +63,7 @@
         <td>{{ o.request.plan.label }}</td>
         <td>{{ o.payment_method|default:"WooCommerce" }}</td>
         <td>{{ o.transaction_id|default:"—" }}</td>
-        <td>{{ o.currency }} {{ o.amount|default:o.request.quoted_usd|floatformat:2 }}</td>
+        <td>{{ o.currency }} {{ o.amount|default:o.request.quoted_amount|floatformat:2 }}</td>
         <td>{{ o.paid_at|default:o.request.created|date }}</td>
         <td><span class="pill">{{ o.status|appointment_label:lang }}</span></td>
         <td><span class="pill">{{ o.request.doctor.status }}</span></td>

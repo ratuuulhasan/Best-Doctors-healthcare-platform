@@ -380,18 +380,18 @@ def change_doctor_plan(request, pk):
             online = plan.code != "basic" and hasattr(doctor, "profile_completion")
             if plan.chamber_limit is not None and doctor.chambers.filter(active=True).count() > plan.chamber_limit:
                 form.add_error("plan", ops_label("This plan does not cover the doctor's current chambers.", lang))
-            elif online and (not plan.monthly_usd or plan.monthly_usd <= 0):
+            elif online and (not plan.checkout_price or plan.checkout_price <= 0):
                 form.add_error("plan", ops_label("Configure the plan price first.", lang))
             else:
                 record, created = PlanRequest.objects.get_or_create(
                     doctor=doctor, status="pending", defaults={
                         "plan": plan, "months": months,
-                        "quoted_usd": plan.monthly_usd * months if online else None,
+                        **(plan.quote(months) if online else {}),
                     },
                 )
                 if created:
                     if online:
-                        WooDoctorOrder.objects.create(request=record, requires_profile_review=False)
+                        WooDoctorOrder.objects.create(request=record, currency=record.quoted_currency, requires_profile_review=False)
                     record_admin_action(request.user, doctor, "doctor_plan_requested", flag=ADDITION)
                     messages.success(request, ops_label("Plan request saved.", lang))
                     return redirect("admin-doctor-detail", pk=pk)

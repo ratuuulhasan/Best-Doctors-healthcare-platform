@@ -90,8 +90,8 @@ def workspace(request):
     steps = [(0, tr('Account created', 'অ্যাকাউন্ট তৈরি')), (1, tr('Choose plan', 'প্ল্যান নির্বাচন')),
              (2, tr('Profile & documents', 'প্রোফাইল ও নথি'))]
     if menu['verify']:
-        steps.insert(1, (1, tr('Verify email', 'ইমেইল যাচাই')))
-        steps[2:] = [(n + 1, title) for n, title in steps[2:]]
+        steps.insert(2, (2, tr('Verify email', 'ইমেইল যাচাই')))
+        steps[3:] = [(n + 1, title) for n, title in steps[3:]]
     if menu['checkout']:
         steps.append((3, tr('Plan payment', 'প্ল্যানের পেমেন্ট')))
     steps.append((4, tr('Admin approval', 'অ্যাডমিনের অনুমোদন')))
@@ -114,7 +114,7 @@ def workspace(request):
             ctx['expired'] = Subscription.objects.filter(doctor=doctor, expires__lte=timezone.now()).order_by('-expires').first()
             if menu['ready']:
                 plan = listing_plans().filter(code='basic').first()
-        ctx['checkout_link'] = PlanRequest.objects.filter(doctor=doctor, quoted_usd__isnull=False).exists()
+        ctx['checkout_link'] = PlanRequest.quoted().filter(doctor=doctor).exists()
     if plan:
         ctx['plan_info'] = plan_content(plan.code, plan, lang) if plan.code in ('basic','standard','pro') else {'title': plan.label}
     if menu['ready']:

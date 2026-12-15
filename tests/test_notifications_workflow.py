@@ -142,7 +142,17 @@ class NotificationWorkflowTests(TestCase):
         self.assertContains(client.get(reverse("dashboard")), "আপনার প্ল্যান বেছে নিন")
         client.get("/language/en/")
         self.assertContains(client.get(reverse("dashboard")), "Choose Your Plan")
-        self.assertContains(client.get(reverse("doctor-onboarding")), "Verify your email address")
+        page = client.get(plan_url)
+        self.assertContains(page, "Verify your email address")
+        self.assertContains(page, 'name="plan"', count=3)
+        client.get("/language/bn/")
+        for price in ("৳০", "৳১,০০০", "৳১,৫০০"):
+            self.assertContains(client.get(plan_url), price)
+        client.get("/language/en/")
+        self.assertRedirects(client.post(plan_url, {"plan": "pro"}), plan_url)
+        self.assertEqual(client.get(plan_url).context["selected"], Plan.objects.get(code="pro").pk)
+        user.refresh_from_db()
+        self.assertIsNone(user.onboarding_plan_id)
         self.assertFalse(Doctor.objects.filter(owner=user).exists())
         self.assertNotContains(Client().get("/doctors/", {"q": data["full_name"]}), user.email)
 
@@ -203,7 +213,7 @@ class NotificationWorkflowTests(TestCase):
                 client.get("/language/en/")
                 page = client.get(plan_url)
                 self.assertContains(page, 'name="plan"', count=3)
-                for text in ("FREE", "$1,000.00", "$1,500.00", "1 chamber", "2 chambers",
+                for text in ("FREE", "৳1,000", "৳1,500", "1 chamber", "2 chambers",
                              "Unlimited chambers", "Standard listing", "Own number",
                              "Verified badge", "Top placement", "Email alerts", "WhatsApp alerts", "SMS alerts"):
                     self.assertContains(page, text)
@@ -225,7 +235,7 @@ class NotificationWorkflowTests(TestCase):
 
         standard = Plan.objects.get(code="standard")
         response = self.staff.post(f"/operations/plans/{standard.pk}/", {
-            "code": "standard", "label": standard.label, "monthly_usd": "1125.50",
+            "code": "standard", "label": standard.label, "checkout_currency": "USD", "display_currency": "USD", "monthly_usd": "1125.50",
             "chamber_limit": 2, "benefits_en": "Updated English benefit",
             "benefits_bn": "হালনাগাদ বাংলা সুবিধা",
         })
@@ -242,7 +252,7 @@ class NotificationWorkflowTests(TestCase):
         })
         self.assertEqual(response.status_code, 302)
         page = client.get(plan_url)
-        for text in ("Practice Plus", "৳120,000.00", "3-month term", "$3,376.50 USD at checkout"):
+        for text in ("Practice Plus", "৳120,000", "3-month term", "$3,376.50 USD at checkout"):
             self.assertContains(page, text)
         client.get("/language/bn/")
         page = client.get(plan_url)
@@ -280,9 +290,33 @@ class NotificationWorkflowTests(TestCase):
                 else:
                     request = requests.get()
                     self.assertEqual(request.months, months)
-                    self.assertEqual(request.quoted_usd, Decimal(total))
+                    self.assertEqual(request.quoted_bdt, Decimal(total))
                     self.assertEqual(request.woo_order.status, "pending")
                     self.assertContains(dashboard, "Awaiting payment")
+
+    def test_existing_usd_checkout_survives_catalogue_change(self):
+        plan = Plan.objects.get(code="standard")
+        Plan.objects.filter(pk=plan.pk).update(checkout_currency="USD", display_currency="USD")
+        client, doctor = self.create_profile("standard", "legacy-price")
+        Plan.objects.filter(pk=plan.pk).update(checkout_currency="BDT", display_currency="BDT")
+        record = PlanRequest.objects.get(doctor=doctor)
+        self.assertEqual(record.quoted_currency, "USD")
+        self.assertContains(client.get(reverse("doctor-checkout")), "$1,000.00")
+        self.pay(client, reverse("doctor-checkout"), 402, "1000.00", "USD")
+        self.assertEqual(record.woo_order.status, "settled")
+
+    def test_bdt_renewal_preserves_quoted_total(self):
+        client, doctor = self.create_profile("basic", "renew-price")
+        Doctor.objects.filter(pk=doctor.pk).update(status="approved", active=True)
+        plan = Plan.objects.get(code="pro")
+        data = {"plan": plan.pk, "months": 2}
+        for _ in range(2):
+            self.assertRedirects(client.post("/dashboard/subscription/", data), reverse("doctor-checkout"))
+        record = PlanRequest.objects.get(doctor=doctor)
+        self.assertEqual(record.woo_order.currency, "BDT")
+        Plan.objects.filter(pk=plan.pk).update(monthly_bdt=2000)
+        client.get("/language/bn/")
+        self.assertContains(client.get(reverse("doctor-checkout")), "৳৩,০০০")
 
     def test_submission_rechecks_chamber_limit_after_plan_change(self):
         client, _ = self.create_profile("pro", "chamber-downgrade", chamber_count=2, submit=False)
@@ -397,8 +431,12 @@ class NotificationWorkflowTests(TestCase):
                 meta_data=[{"key": "best_doctors_appointment", "value": str(appointment_id)}],
                 line_items=[{"product_id": 6, "quantity": 1, "total": amount}],
             )
-        with patch("billing.woocommerce.request_order", return_value=order):
+        with patch("billing.woocommerce.request_order", return_value=order) as api:
             self.assertEqual(client.post(path)["Location"], order["payment_url"])
+            if path == reverse("doctor-checkout"):
+                payload = api.call_args.kwargs["payload"]
+                self.assertEqual(payload["currency"], currency)
+                self.assertEqual(payload["line_items"][0]["total"], amount)
         raw = json.dumps({"id": order_id}).encode()
         signature = base64.b64encode(hmac.new(b"workflow-test", raw, hashlib.sha256).digest()).decode()
         hook = reverse("woocommerce-webhook")
@@ -417,7 +455,7 @@ class NotificationWorkflowTests(TestCase):
         if mismatch_product:
             remote["line_items"] = [{**remote["line_items"][0], "product_id": 999}]
         if fail_first:
-            with patch("billing.woocommerce.request_order", return_value={**remote, "currency": "BDT"}):
+            with patch("billing.woocommerce.request_order", return_value={**remote, "currency": "USD"}):
                 self.assertRedirects(client.post(path, {"action": "check-status"}), path, fetch_redirect_response=False)
             self.assertEqual(WooDoctorOrder.objects.get(order_id=order_id).status, "failed")
             if order_id == 101:
@@ -453,10 +491,10 @@ class NotificationWorkflowTests(TestCase):
                 self.assertEqual(self.staff.get(reverse("doctor-profile-review", args=[doctor.pk])).status_code, 404)
                 self.assertFalse(submission.exists())
                 self.assertEqual(self.staff.post(approval).status_code, 404)
-                self.pay(doctor_client, reverse("doctor-checkout"), number, price, "USD", fail_first=True)
+                self.pay(doctor_client, reverse("doctor-checkout"), number, price, "BDT", fail_first=True)
                 paid = WooDoctorOrder.objects.get(order_id=number)
                 self.assertEqual((str(paid.amount), paid.currency, paid.status, paid.transaction_id),
-                                 (price, "USD", "settled", f"workflow-{number}"))
+                                 (price, "BDT", "settled", f"workflow-{number}"))
                 self.assertEqual(list(paid.history.values_list("status", flat=True)), ["failed", "processing"])
                 doctor.refresh_from_db()
                 self.assertEqual(doctor.status, "pending")
@@ -533,7 +571,7 @@ class NotificationWorkflowTests(TestCase):
 
     def test_woo_payment_with_wrong_plan_product_is_not_settled(self):
         doctor_client, doctor = self.create_profile("standard", "wrong-product")
-        self.pay(doctor_client, reverse("doctor-checkout"), 301, "1000.00", "USD", mismatch_product=True)
+        self.pay(doctor_client, reverse("doctor-checkout"), 301, "1000.00", "BDT", mismatch_product=True)
         order = WooDoctorOrder.objects.get(order_id=301)
         self.assertEqual(order.status, "pending")
         self.assertFalse(Subscription.active().filter(doctor=doctor).exists())

@@ -16,9 +16,12 @@ class Plan(models.Model):
     monthly_bdt = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
     )
+    checkout_currency = models.CharField(
+        max_length=3, choices=[("USD", "USD"), ("BDT", "BDT")], default="USD",
+    )
     display_currency = models.CharField(
         max_length=3, choices=[("USD", "USD"), ("BDT", "BDT")], default="USD",
-        help_text="Catalogue display currency. WooCommerce checkout charges in USD.",
+        help_text="Catalogue display currency.",
     )
     term_months = models.PositiveSmallIntegerField(
         "Billing duration (months)", default=1,
@@ -38,13 +41,22 @@ class Plan(models.Model):
 
     def clean(self):
         super().clean()
-        if (self.code != "basic" and self.display_currency == "BDT"
+        if (self.code != "basic" and "BDT" in (self.display_currency, self.checkout_currency)
                 and (self.monthly_bdt is None or self.monthly_bdt <= 0)):
             raise ValidationError({"monthly_bdt": "Enter a positive BDT price to display this plan in BDT."})
 
     @property
-    def checkout_total_usd(self):
-        return self.monthly_usd * self.term_months if self.monthly_usd is not None else None
+    def checkout_price(self):
+        return self.monthly_bdt if self.checkout_currency == "BDT" else self.monthly_usd
+
+    @property
+    def checkout_total(self):
+        return self.checkout_price * self.term_months if self.checkout_price is not None else None
+
+    def quote(self, months):
+        if not self.checkout_price or self.checkout_price <= 0:
+            raise ValidationError("Configure a positive checkout price first.")
+        return {"quoted_" + self.checkout_currency.lower(): self.checkout_price * months}
 
 
 class Subscription(models.Model):
@@ -77,6 +89,20 @@ class Payment(models.Model):
 
 
 class PlanRequest(models.Model):
+    quoted_bdt = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+
+    @classmethod
+    def quoted(cls):
+        return cls.objects.exclude(quoted_usd=None, quoted_bdt=None)
+
+    @property
+    def quoted_amount(self):
+        return self.quoted_bdt if self.quoted_bdt is not None else self.quoted_usd
+
+    @property
+    def quoted_currency(self):
+        return "USD" if self.quoted_usd is not None else "BDT"
+
     quoted_usd = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     checkout_reference = models.CharField(max_length=120, blank=True)
     subscription = models.OneToOneField(
@@ -98,6 +124,10 @@ class PlanRequest(models.Model):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quoted_usd=None) | models.Q(quoted_bdt=None),
+                name="single_plan_quote_currency",
+            ),
             models.UniqueConstraint(
                 fields=["doctor"],
                 condition=models.Q(status="pending"),

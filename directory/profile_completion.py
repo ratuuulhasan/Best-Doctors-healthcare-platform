@@ -206,9 +206,9 @@ def submit_profile(draft, plan, validated):
         )
     if paid:
         record = PlanRequest.objects.create(
-            doctor=doctor, plan=plan, months=plan.term_months, quoted_usd=plan.checkout_total_usd,
+            doctor=doctor, plan=plan, months=plan.term_months, **plan.quote(plan.term_months),
         )
-        WooDoctorOrder.objects.create(request=record)
+        WooDoctorOrder.objects.create(request=record, currency=record.quoted_currency)
         payment_notice("doctor", record.pk, "payment_new")
     else:
         profile_submitted(doctor)

@@ -11,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.utils.translation import override
 from django.views.decorators.cache import never_cache
 
+from billing.templatetags.plan_money import plan_money
 from billing.models import Plan
 from care.channels import SMSClient
 from directory.models import Doctor, DoctorProfileCompletion
@@ -60,7 +61,10 @@ def needs_onboarding(user):
 def listing_plans():
     return Plan.objects.filter(
         Q(code="basic", monthly_usd=0)
-        | Q(code__in=("standard", "pro"), monthly_usd__gt=0)
+        | (Q(code__in=("standard", "pro")) & (
+            Q(checkout_currency="BDT", monthly_bdt__gt=0)
+            | Q(checkout_currency="USD", monthly_usd__gt=0)
+        ))
     ).order_by("code")
 
 
@@ -206,19 +210,20 @@ def doctor_onboarding(request):
     if not needs_onboarding(request.user):
         return redirect("dashboard")
 
-    if request.user.awaiting_activation or legacy_doctor_signup(request.user):
-        return render(request, "registration/doctor_onboarding.html", {
-            "verification_required": True,
-            "activation_sent": request.session.pop("doctor_activation_sent", False),
-        })
+    verification_required = request.user.awaiting_activation or legacy_doctor_signup(request.user)
+    preference = f"doctor_plan_{request.user.pk}"
     phone_required = SMSClient().is_configured() and not request.user.phone_verified
     plans = listing_plans()
-    selected = request.user.onboarding_plan_id
+    selected = request.session.get(preference, request.user.onboarding_plan_id)
     invalid_plan = False
-    if request.method == "POST" and not phone_required:
+    if request.method == "POST":
         choices = request.POST.getlist("plan")
         plan = plans.filter(code=choices[0]).first() if len(choices) == 1 else None
         if plan:
+            if verification_required or phone_required:
+                request.session[preference] = plan.pk
+                return redirect("doctor-onboarding" if verification_required else "phone-verify")
+            request.session.pop(preference, None)
             owner = User.objects.select_for_update().get(pk=request.user.pk)
             if not needs_onboarding(owner):
                 return redirect("dashboard")
@@ -228,23 +233,26 @@ def doctor_onboarding(request):
             return redirect("doctor-profile-completion")
         invalid_plan = True
     cards = []
-    available = {}
-    if not phone_required:
-        language = get_lang(request)
-        available = {plan.code: plan for plan in plans}
-        for code, copy in PLAN_COPY.items():
-            plan = available.get(code)
-            price = checkout_total = ""
-            if plan and code != "basic":
-                display_bdt = plan.display_currency == "BDT" and plan.monthly_bdt is not None
-                price = f"৳{plan.monthly_bdt:,.2f}" if display_bdt else f"${plan.monthly_usd:,.2f}"
-                if display_bdt or plan.term_months > 1:
-                    checkout_total = f"${plan.checkout_total_usd:,.2f} USD"
-            cards.append({
-                "plan": plan, "code": code, **plan_content(code, plan, language), "icon": copy["icon"],
-                "price": price, "checkout_total": checkout_total,
-            })
+    language = get_lang(request)
+    available = {plan.code: plan for plan in plans}
+    for code, copy in PLAN_COPY.items():
+        plan = available.get(code)
+        price = checkout_total = ""
+        if plan:
+            display_bdt = plan.display_currency == "BDT" and plan.monthly_bdt is not None
+            price = plan_money(plan.monthly_bdt if display_bdt else plan.monthly_usd,
+                               "BDT" if display_bdt else "USD", language)
+            if code != "basic" and (plan.display_currency != plan.checkout_currency or plan.term_months > 1):
+                total = plan_money(plan.checkout_total, plan.checkout_currency, language)
+                checkout_total = f"{total} {plan.checkout_currency}"
+        cards.append({
+            "plan": plan, "code": code, **plan_content(code, plan, language), "icon": copy["icon"],
+            "price": price, "checkout_total": checkout_total,
+        })
     return render(request, "registration/doctor_onboarding.html", {
+        "verification_required": verification_required,
+        "activation_sent": request.session.pop("doctor_activation_sent", False),
+        "preference_saved": preference in request.session,
         "cards": cards,
         "plans_available": bool(available),
         "selected": selected,

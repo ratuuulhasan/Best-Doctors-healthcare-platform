@@ -108,7 +108,7 @@ def doctor_payments(doctor=None, status="", query=""):
         plan_name=F("request__plan__label"),
         transaction_ref=F("transaction_id"),
         method_label=Coalesce(NullIf("payment_method", Value("")), Value("WooCommerce"), output_field=CharField()),
-        value=Coalesce("amount", "request__quoted_usd"), unit=F("currency"),
+        value=Coalesce("amount", "request__quoted_bdt", "request__quoted_usd"), unit=F("currency"),
         occurred=Coalesce("paid_at", "request__created"),
         registered_at=F("request__doctor__created"),
         term_start=F("request__subscription__starts"), term_end=F("request__subscription__expires"),

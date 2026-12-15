@@ -73,8 +73,8 @@ def dashboard(request):
         "doctor_application_payment_pending": bool(
             doctor and doctor.status == "inactive" and doctor.awaiting_woo_payment()
         ),
-        "has_doctor_checkout": bool(doctor and PlanRequest.objects.filter(
-            doctor=doctor, quoted_usd__isnull=False
+        "has_doctor_checkout": bool(doctor and PlanRequest.quoted().filter(
+            doctor=doctor
         ).exists()),
         "appointments": appointments,
         "favorites": Favorite.objects.filter(

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load plan_money %}
 {% block title %}{% if lang == "bn" %}ডাক্তার প্ল্যানের পেমেন্ট{% else %}Doctor Plan Checkout{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
 <section class="wrap section narrow">
   <div class="panel">
     <h1>{% if lang == "bn" %}ডাক্তার প্ল্যানের পেমেন্ট{% else %}Doctor Plan Checkout{% endif %}</h1>
-    <p><strong>{% if lang == "bn" %}{% if record.plan.code == "standard" %}স্ট্যান্ডার্ড{% else %}প্রো{% endif %}{% else %}{{ record.plan.label }}{% endif %}</strong> · ${{ record.quoted_usd|floatformat:"2g" }}
+    <p><strong>{% if lang == "bn" %}{% if record.plan.code == "standard" %}স্ট্যান্ডার্ড{% else %}প্রো{% endif %}{% else %}{{ record.plan.label }}{% endif %}</strong> · {% plan_money record.quoted_amount record.quoted_currency lang %}
       {% if record.months == 1 %}{% if lang == "bn" %}/ মাস{% else %}/ Month{% endif %}
       {% else %}{% if lang == "bn" %} / {{ record.months }} মাস{% else %} / {{ record.months }} months{% endif %}{% endif %}
     </p>

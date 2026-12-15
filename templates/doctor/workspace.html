@@ -32,8 +32,8 @@
       {% if not doctor %}
         <p>{% if lang == 'bn' %}প্ল্যান বেছে নিয়ে পেশাগত তথ্য ও প্রয়োজনীয় নথি জমা দিন। অনুমোদনের পর রোগীরা আপনার প্রোফাইল দেখতে পাবেন।{% else %}Choose a plan and submit your professional details and documents. Your profile will appear after approval.{% endif %}</p>
         {% if dm.verify %}
-          <p>{% if lang == 'bn' %}ইমেইল যাচাই করে আপনার প্ল্যান বেছে নিন।{% else %}Verify your email to continue. Next step: Choose Your Plan.{% endif %}</p>
-          <a class="btn btn-primary" href="{% url 'resend-activation' %}">{% if lang == 'bn' %}যাচাইয়ের ইমেইল আবার পাঠান{% else %}Resend verification email{% endif %}</a>
+          <a class="btn btn-primary" href="{% url 'doctor-onboarding' %}">{% if lang == 'bn' %}আপনার প্ল্যান বেছে নিন{% else %}Choose Your Plan{% endif %}</a>
+          <a href="{% url 'resend-activation' %}">{% if lang == 'bn' %}যাচাইয়ের ইমেইল আবার পাঠান{% else %}Resend verification email{% endif %}</a>
         {% elif dm.selected %}
           {% if progress %}
             <p>{% if lang == 'bn' %}প্রোফাইলের সম্পূর্ণ অংশ{% else %}Profile sections complete{% endif %} · {{ progress.done }}/{{ progress.total }}</p>

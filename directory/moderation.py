@@ -42,8 +42,8 @@ def finish_review(doctor, actor=None):
                     doctor=doctor, plan=doctor.owner.onboarding_plan,
                     starts=start, expires=add_months(start, doctor.owner.onboarding_plan.term_months),
                 )
-        if doctor.requested_plan in ("standard", "pro") and not PlanRequest.objects.filter(
-            doctor=doctor, quoted_usd__isnull=False
+        if doctor.requested_plan in ("standard", "pro") and not PlanRequest.quoted().filter(
+            doctor=doctor
         ).exists():
             plan = Plan.objects.get(code=doctor.requested_plan)
             PlanRequest.objects.get_or_create(

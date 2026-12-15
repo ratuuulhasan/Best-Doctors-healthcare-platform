@@ -43,8 +43,8 @@ def review_request(request, pk):
 @transaction.atomic
 def doctor_checkout(request):
     refresh = request.method == "POST" and request.POST.get("action") == "check-status"
-    requests = PlanRequest.objects.filter(
-        doctor__owner=request.user, quoted_usd__isnull=False,
+    requests = PlanRequest.quoted().filter(
+        doctor__owner=request.user,
     ).select_related("plan", "subscription")
     if request.method == "POST" and not refresh:
         requests = requests.select_for_update(of=("self",))
@@ -71,7 +71,7 @@ def doctor_checkout(request):
             if not woocommerce.is_configured():
                 with transaction.atomic():
                     order.status = "on-hold"
-                    order.amount = record.quoted_usd
+                    order.amount = record.quoted_amount
                     order.paid_at = timezone.now()
                     order.save(update_fields=["status", "amount", "paid_at"])
                     payment_notice("doctor", record.pk, "payment_new")
@@ -101,24 +101,27 @@ def doctor_checkout(request):
         return redirect("doctor-checkout")
     return render(request, "doctor-checkout.html", {
         "record": record,
-        "checkout_url": settings.DOCTOR_PAYMENT_URLS.get(record.plan.code, "") if record.months == 1 else "",
+        "checkout_url": settings.DOCTOR_PAYMENT_URLS.get(record.plan.code, "") if record.months == 1 and record.quoted_currency == "USD" else "",
         "reference_invalid": form.is_bound and bool(form.errors),
     })
 
 
 @login_required
+@transaction.atomic
 def manage(request):
     doctor = get_object_or_404(Doctor, owner=request.user, status="approved", active=True)
     form = PlanRequestForm(request.POST or None)
     if form.is_valid():
         plan = form.cleaned_data["plan"]
         defaults = dict(form.cleaned_data)
-        if request.user.onboarding_plan_id and plan.monthly_usd and plan.code != "basic":
-            defaults["quoted_usd"] = plan.monthly_usd * defaults["months"]
+        if request.user.onboarding_plan_id and plan.checkout_price and plan.code != "basic":
+            defaults.update(plan.quote(defaults["months"]))
         pending, created = PlanRequest.objects.get_or_create(
             doctor=doctor, status="pending", defaults=defaults
         )
-        if pending.quoted_usd is not None:
+        if created and pending.quoted_bdt is not None:
+            WooDoctorOrder.objects.create(request=pending, currency="BDT", requires_profile_review=False)
+        if pending.quoted_amount is not None:
             return redirect("doctor-checkout")
         if created:
             messages.info(

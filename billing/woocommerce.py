@@ -94,7 +94,7 @@ def matches_amount(payload, amount, currency):
 
 
 def matches_quote(record, payload):
-    return matches_amount(payload, record.quoted_usd, "USD")
+    return matches_amount(payload, record.quoted_amount, record.quoted_currency)
 
 
 def payable_order(remote, amount, currency):
@@ -143,7 +143,7 @@ def matches_doctor_order(order, remote):
     return (
         metadata.get("best_doctors_request") == str(order.request_id)
         and item_product == int(product_id) and quantity == 1
-        and item_total == order.request.quoted_usd
+        and item_total == order.request.quoted_amount
         and matches_quote(order.request, remote)
     )
 
@@ -169,10 +169,10 @@ def checkout_url(order, doctor):
     product_id = settings.WOO_DOCTOR_PRODUCTS.get(order.request.plan.code, "")
     if not product_id.isdecimal() or int(product_id) <= 0:
         raise WooCommerceError("No WooCommerce product is configured for this plan.")
-    amount = str(order.request.quoted_usd)
+    amount = str(order.request.quoted_amount)
     remote = request_order(payload={
         "status": "pending",
-        "currency": "USD",
+        "currency": order.request.quoted_currency,
         "billing": {
             "first_name": doctor.owner.first_name,
             "last_name": doctor.owner.last_name,
@@ -182,7 +182,7 @@ def checkout_url(order, doctor):
         "line_items": [{"product_id": int(product_id), "quantity": 1, "subtotal": amount, "total": amount}],
         "meta_data": [{"key": "best_doctors_request", "value": str(order.request_id)}],
     })
-    order.order_id, order.payment_url = payable_order(remote, order.request.quoted_usd, "USD")
+    order.order_id, order.payment_url = payable_order(remote, order.request.quoted_amount, order.request.quoted_currency)
     order.product_id = int(product_id)
     order.save(update_fields=["order_id", "payment_url", "product_id"])
     payment_notice("doctor", order.request_id, "payment_new")

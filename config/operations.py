@@ -98,7 +98,7 @@ RESOURCES = {
     "contacts": ("publishing.Contact", []),
     "subscribers": ("publishing.Subscriber", ["active"]),
     "plans": ("billing.Plan", [
-        "code", "label", "label_bn", "monthly_bdt", "monthly_usd", "display_currency",
+        "code", "label", "label_bn", "monthly_bdt", "monthly_usd", "display_currency", "checkout_currency",
         "term_months", "chamber_limit", "benefits_en", "benefits_bn",
     ]),
     "billing-requests": ("billing.PlanRequest", []),
@@ -212,7 +212,7 @@ def operations(request, resource=None, pk=None, new=False):
             if resource == "plans" and self.is_bound:
                 omitted = {
                     field: getattr(self.instance, field)
-                    for field in ("label_bn", "display_currency", "term_months")
+                    for field in ("label_bn", "display_currency", "checkout_currency", "term_months")
                     if field not in self.data
                 }
                 if omitted:

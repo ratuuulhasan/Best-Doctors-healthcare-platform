@@ -6,8 +6,9 @@
 <section class="wrap section doctor-plan-page">
   <div{% if not cards %} class="panel narrow"{% endif %}>
     <h1>{% if lang == "bn" %}আপনার প্ল্যান বেছে নিন{% else %}Choose Your Plan{% endif %}</h1>
+    {% if verification_required or activation_pending or phone_required %}<div class="doctor-plan-notice">
     {% if verification_required %}
-      <p>{% if lang == "bn" %}প্ল্যান বেছে নেওয়ার আগে আপনার ইমেইল ঠিকানা যাচাই করুন।{% else %}Verify your email address before choosing a plan.{% endif %}</p>
+      <p>{% if lang == "bn" %}আবেদন শুরু করতে আপনার ইমেইল ঠিকানা যাচাই করুন।{% else %}Verify your email address before starting your application.{% endif %}</p>
       {% if activation_sent %}<p>{% if lang == "bn" %}যাচাইয়ের লিংকটি আপনার ইমেইলে পাঠানো হয়েছে।{% else %}Check your inbox for the verification link.{% endif %}</p>{% endif %}
       <a href="{% url 'resend-activation' %}">{% if lang == "bn" %}যাচাইয়ের ইমেইল আবার পাঠান{% else %}Resend verification email{% endif %}</a>
     {% elif activation_pending %}
@@ -19,9 +20,12 @@
       <a class="btn btn-primary" href="{% url 'doctor-login' %}">{{ ui.login_doctor }}</a>
       <a href="{% url 'resend-activation' %}">{% if lang == "bn" %}সক্রিয়করণ ইমেইল আবার পাঠান{% else %}Resend activation email{% endif %}</a>
     {% elif phone_required %}
-      <p>{% if lang == "bn" %}প্ল্যান বেছে নেওয়ার আগে ফোন নম্বর যাচাই করুন।{% else %}Verify your phone number before choosing a plan.{% endif %}</p>
+      <p>{% if lang == "bn" %}আবেদন শুরু করতে ফোন নম্বর যাচাই করুন।{% else %}Verify your phone number before starting your application.{% endif %}</p>
       <a class="btn btn-primary" href="{% url 'phone-verify' %}">{% if lang == "bn" %}ফোন নম্বর যাচাই করুন{% else %}Verify phone number{% endif %}</a>
-    {% elif cards %}
+    {% endif %}
+    </div>{% endif %}
+    {% if cards %}
+      {% if preference_saved %}<p role="status" class="doctor-plan-saved">{% if lang == "bn" %}এই ব্রাউজারে আপনার পছন্দ রাখা হয়েছে।{% else %}Your choice is saved in this browser.{% endif %}</p>{% endif %}
       <p class="doctor-plan-intro">{% if lang == "bn" %}প্ল্যান বেছে নিয়ে পর্যালোচনার জন্য আপনার পেশাগত প্রোফাইল পূরণ করুন।{% else %}Choose a plan, then complete your professional profile for review.{% endif %}</p>
       {% if invalid_plan %}<p class="alert alert-warn" role="alert">{% if lang == "bn" %}তালিকা থেকে একটি প্ল্যান বেছে নিন।{% else %}Choose one available plan.{% endif %}</p>{% endif %}
       <form method="post">
@@ -32,12 +36,12 @@
             <label class="doctor-plan-card{% if not card.plan %} doctor-plan-unavailable{% endif %}">
               <span class="doctor-plan-top">
                 <i class="bi {{ card.icon }}" aria-hidden="true"></i>
+                <strong class="doctor-plan-name" id="plan-name-{{ card.code }}">{{ card.title }}</strong>
                 <input type="radio" name="plan" value="{{ card.code }}" aria-labelledby="plan-name-{{ card.code }}"
                   aria-describedby="plan-price-{{ card.code }}{% if card.plan.term_months > 1 or card.checkout_total %} plan-total-{{ card.code }}{% endif %}"{% if card.plan and selected == card.plan.pk %} checked{% endif %}{% if card.plan %} required{% else %} disabled{% endif %}>
               </span>
-              <strong class="doctor-plan-name" id="plan-name-{{ card.code }}">{{ card.title }}</strong>
               <span class="doctor-plan-price" id="plan-price-{{ card.code }}">
-                {% if card.plan.code == "basic" %}<strong>{% if lang == "bn" %}বিনামূল্যে{% else %}FREE{% endif %}</strong>
+                {% if card.plan.code == "basic" %}<strong>{% if lang == "bn" %}{{ card.price }} · বিনামূল্যে{% else %}{{ card.price }} · FREE{% endif %}</strong>
                 {% elif card.price %}<strong>{{ card.price }}</strong> {% if lang == "bn" %}/ মাস{% else %}/ month{% endif %}
                 {% else %}{% if lang == "bn" %}মূল্য উপলভ্য নেই{% else %}Price unavailable{% endif %}{% endif %}
               </span>
@@ -64,7 +68,7 @@
           {% endfor %}
         </fieldset>
         <div class="doctor-plan-actions">
-          <button type="submit" class="btn btn-primary"{% if not plans_available %} disabled{% endif %}>{% if lang == "bn" %}সম্পূর্ণ আবেদন ফর্মে যান{% else %}Continue to Full Application{% endif %}</button>
+          <button type="submit" class="btn btn-primary"{% if not plans_available %} disabled{% endif %}>{% if verification_required or phone_required %}{% if lang == "bn" %}পছন্দ সংরক্ষণ করুন{% else %}Save plan choice{% endif %}{% elif lang == "bn" %}সম্পূর্ণ আবেদন ফর্মে যান{% else %}Continue to Full Application{% endif %}</button>
           <p>{% if lang == "bn" %}পেইড প্ল্যানের চেকআউট আবেদন জমা দেওয়ার পর শুরু হয়।{% else %}Checkout for paid plans follows application submission.{% endif %}</p>
         </div>
       </form>

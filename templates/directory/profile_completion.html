@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load plan_money %}
 {% load static %}
 {% block title %}{{ title }} · BEST DOCTORS{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'doctor-profile.css' %}">{% endblock %}
@@ -23,7 +24,7 @@
       {% if plan.code == "basic" %}
         <p>{% if lang == "bn" %}বেসিক প্ল্যানে কোনো পেমেন্ট লাগবে না। প্রোফাইলটি পর্যালোচনার জন্য জমা দিন।{% else %}Basic requires no payment. Submit your application for review.{% endif %}</p>
       {% else %}
-        <p>{% if lang == "bn" %}পেমেন্ট যাচাই হলে প্রোফাইলটি পর্যালোচনার জন্য জমা হবে। চেকআউটের মোট মূল্য{% else %}Review follows verified payment. Checkout total{% endif %} <strong>USD {{ plan.checkout_total_usd|floatformat:"2g" }}</strong></p>
+        <p>{% if lang == "bn" %}পেমেন্ট যাচাই হলে প্রোফাইলটি পর্যালোচনার জন্য জমা হবে। চেকআউটের মোট মূল্য{% else %}Review follows verified payment. Checkout total{% endif %} <strong>{% plan_money plan.checkout_total plan.checkout_currency lang %}</strong></p>
       {% endif %}
       <section class="panel profile-plan">
         <h2>{% if lang == "bn" %}নির্বাচিত প্ল্যান{% else %}Selected plan{% endif %} · {{ plan_content.title }}</h2>
