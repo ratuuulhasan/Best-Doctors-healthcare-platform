@@ -196,3 +196,29 @@ for (const input of document.querySelectorAll('.hero-search input[name="q"], .di
     }, 180);
   });
 }
+
+// Keep named submitters in the POST payload, including multi-action admin forms.
+(() => {
+  const pending = new Map();
+  window.addEventListener('submit', event => {
+    const form = event.target;
+    const button = event.submitter;
+    if (event.defaultPrevented || form.method !== 'post' || form.target || button?.formTarget) return;
+    if (pending.has(form)) {
+      event.preventDefault();
+      return;
+    }
+    if (!button?.matches('.btn, .button') || button.hasAttribute('aria-busy')) return;
+    button.setAttribute('aria-busy', 'true');
+    const release = () => {
+      clearTimeout(timer);
+      button.removeAttribute('aria-busy');
+      pending.delete(form);
+    };
+    // Allow retries after interrupted navigation or a file download.
+    const timer = setTimeout(release, 15000);
+    pending.set(form, release);
+    queueMicrotask(() => { if (event.defaultPrevented) release(); });
+  });
+  window.addEventListener('pageshow', () => pending.forEach(release => release()));
+})();

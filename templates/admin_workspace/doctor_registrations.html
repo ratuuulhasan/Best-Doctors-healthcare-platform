@@ -46,7 +46,7 @@
             <a class="btn btn-outline btn-sm" href="{% url 'admin-doctor-detail' doc.pk %}">{% if lang == "bn" %}বিস্তারিত ও নথি{% else %}Registration &amp; Docs{% endif %}</a>
             {% if doc.status == "pending" and perms.directory.change_doctor %}
               <form method="post" action="{% url 'admin-doctor-moderate' doc.pk 'approve' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{{ "Accept"|ops_label:lang }}</button></form>
-              <form method="post" action="{% url 'admin-doctor-moderate' doc.pk 'reject' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
+              <form method="post" action="{% url 'admin-doctor-moderate' doc.pk 'reject' %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
             {% endif %}
           </div>
         </td>

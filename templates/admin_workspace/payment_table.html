@@ -24,7 +24,7 @@
             <form method="post" action="{% url 'admin-doctor-payment-verify' row.entry_id 'accept' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{{ "Accept"|ops_label:lang }}</button></form>
             {% endif %}
             {% if row.state == "pending" or row.state == "on-hold" or row.state == "settled" %}
-            <form method="post" action="{% url 'admin-doctor-payment-verify' row.entry_id 'reject' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
+            <form method="post" action="{% url 'admin-doctor-payment-verify' row.entry_id 'reject' %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
             {% endif %}
           </div>
         {% endif %}

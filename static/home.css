@@ -198,9 +198,6 @@
   font-size: var(--text-lg);
 }
 
-.home-browse-links .bi-arrow-right {
-  color: var(--teal);
-}
 
 .home-resources h3 {
   font-size: var(--text-base);
@@ -321,3 +318,11 @@
   .home-doctor-grid,.home-faq-grid {grid-template-columns: minmax(0,1fr);}
   .home-index-item {padding: .65rem; gap: .5rem; flex-wrap: wrap;}
 }
+
+.home-facilities-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.facility-card { display: flex; flex-direction: column; gap: .6rem; padding: 1.25rem; }
+.facility-icon { width: 2.5rem; height: 2.5rem; border-radius: .65rem; background: var(--teal-light); color: var(--teal-dark); display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-xl); }
+.facility-card h3 { font-size: var(--text-base); margin: 0; }
+.facility-card p { font-size: var(--text-sm); color: var(--ink-soft); margin: 0; flex: 1; }
+@media (max-width: 1150px) { .home-facilities-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .home-facilities-grid { grid-template-columns: 1fr; } }

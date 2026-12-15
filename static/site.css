@@ -259,14 +259,8 @@ textarea{max-height:10rem;resize:vertical}
    BUTTONS
    ========================================================= */
 .btn,.button,button{display:inline-flex;align-items:center;gap:.45rem;padding:.65rem 1.3rem;border-radius:var(--r-md);font:inherit;font-size:var(--button-size);font-weight:600;cursor:pointer;transition:all var(--ease);border:0;text-decoration:none;line-height:1.3}
-.btn-primary,.button{background:var(--teal);color:var(--white)!important}
-.btn-primary:hover,.button:hover{background:var(--teal-dark);text-decoration:none;color:var(--white)!important}
-.btn-outline{background:transparent;color:var(--teal)!important;border:1.5px solid var(--teal)}
-.btn-outline:hover{background:var(--teal-light);text-decoration:none}
 .btn-gold{background:linear-gradient(135deg,var(--gold) 0%,#e6a812 100%);color:var(--white)!important}
 .btn-gold:hover{background:var(--gold-dark);text-decoration:none}
-.btn-sm{padding:.4rem .85rem;font-size:var(--text-sm)}
-.btn-block{width:100%;justify-content:center}
 .btn-whatsapp{background:#25d366;color:var(--white)!important}
 .btn-whatsapp:hover{background:#1da851;text-decoration:none}
 
@@ -395,8 +389,6 @@ body.theme-premium{--hero-from:#8B6914;--hero-to:#5a4409}
 .doctor-auth .errorlist{margin:.25rem 0 0;padding-left:1rem;color:var(--error);font-size:var(--text-sm)}
 
 /* Loading spinner */
-.btn-loading{position:relative;pointer-events:none;opacity:.8}
-.btn-loading::after{content:"";position:absolute;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:var(--white);border-radius:50%;animation:spin .7s linear infinite;right:.8rem;top:50%;transform:translateY(-50%)}
 @keyframes spin{to{transform:translateY(-50%) rotate(360deg)}}
 
 /* =========================================================

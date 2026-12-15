@@ -164,7 +164,7 @@
       </div>
       {% if a.status == 'pending' or a.status == 'confirmed' %}
       <form method="post">{% csrf_token %}
-        <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/cancelled/">{{ "Cancel"|appointment_label:lang }}</button>
+        <button class="btn btn-danger btn-sm" formaction="/appointments/{{ a.pk }}/cancelled/">{{ "Cancel"|appointment_label:lang }}</button>
       </form>
       {% endif %}
     </div>
@@ -198,7 +198,7 @@
         {% if doctor.pk == a.chamber.doctor_id %}
         <form method="post" style="margin-top:.4rem">{% csrf_token %}
           {% if a.status == 'pending' %}
-          <button class="btn btn-outline btn-sm" formaction="/appointments/{{ a.pk }}/rejected/">{{ "Reject"|appointment_label:lang }}</button>
+          <button class="btn btn-danger btn-sm" formaction="/appointments/{{ a.pk }}/rejected/">{{ "Reject"|appointment_label:lang }}</button>
           {% if not a.payment %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/confirmed/">{{ "Confirm"|appointment_label:lang }}</button>{% endif %}
           {% elif a.status == 'confirmed' %}
           <button class="btn btn-primary btn-sm" formaction="/appointments/{{ a.pk }}/completed/">{{ "Complete"|appointment_label:lang }}</button>

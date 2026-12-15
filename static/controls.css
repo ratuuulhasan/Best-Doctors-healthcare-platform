@@ -45,7 +45,54 @@ body :is(.btn-primary,.button,form button:not([class]),input[type=submit]) {
 }
 body :is(.btn-primary,.button,form button:not([class]),input[type=submit]):hover { background: var(--teal-dark); }
 body .btn-secondary { background: var(--teal-light); color: var(--teal-dark); }
-body .btn-secondary:hover { background: var(--teal); color: white; }
+body :is(.btn,.button) {
+  border: 1px solid transparent;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+  line-height: 1.5;
+  text-decoration: none;
+}
+body :is(.btn,.button):hover { text-decoration: none; }
+body .btn-secondary:hover { background: #d2eee8; border-color: #9bd5c9; }
+body .btn-outline { background: transparent; color: var(--teal-dark); border-color: var(--teal); }
+body .btn-outline:hover { background: var(--teal-light); }
+body .btn-link { color: var(--teal-dark); background: transparent; padding-inline: 6px; }
+body .btn-link:hover { text-decoration: underline; }
+body .btn.btn-sm { min-height: 42px; padding-inline: 14px; font-size: var(--text-sm); }
+body :is(.btn-block,.btn-full,.btn-card) { width: 100%; }
+body .btn.btn-card {
+  margin-top: auto;
+  align-self: stretch;
+  min-height: 44px;
+  padding: 7px 12px;
+  font-weight: 500;
+}
+body :is(.btn,.button):is(:disabled,[aria-disabled=true]) { pointer-events: none; }
+body :is(.btn-loading,.btn[aria-busy=true]) {
+  position: relative;
+  pointer-events: none;
+  color: transparent;
+  text-shadow: none;
+}
+body :is(.btn-loading,.btn[aria-busy=true])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: var(--teal-dark);
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: button-spin .75s linear infinite;
+}
+body :is(.btn-primary,.btn-danger,.button):is(.btn-loading,[aria-busy=true])::after { color: white; }
+@keyframes button-spin { to { transform: rotate(360deg); } }
+@media (pointer: coarse) {
+  body .btn.btn-sm { min-height: 44px; }
+}
 body .btn-danger { background: var(--danger-control); color: white; }
 body .btn-danger:hover { background: #861b29; }
 body a.doctor-filter-reset {
@@ -143,17 +190,14 @@ body :is(.doc-tab,.admin-menu-toggle) { min-height: var(--compact-height); }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --transition-duration: 0ms; }
-  body :is(button,.btn,.btn-loading::after,summary,summary::after,input,select,textarea) {
+  body :is(.btn-loading,.btn[aria-busy=true])::after, body summary::after,
+  body :is(button,.btn,.button,summary,input,select,textarea) {
     transition: none; animation: none;
   }
 }
 
 .auth-choices { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 180px),1fr)); gap: var(--control-gap); }
-body .auth-choices .btn, body .facility-card .btn { padding-inline: 6px; }
-body .facility-card { display: flex; flex-direction: column; }
-body .facility-card .btn { margin-top: auto; }
-body .btn.btn-block { padding-block: 0; }
-body .btn-loading::after { right: 4px; width: 12px; height: 12px; }
+body .auth-choices .btn { padding-inline: 6px; }
 body .newsletter-form input { min-width: 0; }
 body .admin-filters :is(input[type=search],button[type=submit]) { height: var(--search-height); }
 @media (max-width: 480px) {
@@ -161,9 +205,7 @@ body .admin-filters :is(input[type=search],button[type=submit]) { height: var(--
   body .auth-form-side { padding-inline: 1rem; }
   body .auth-choices { grid-template-columns: 1fr; }
 }
-@media (min-width: 961px) and (max-width: 1150px) {
-  body .home-facilities-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
+
 
 /* Anchor custom menus to their own containing block, never the option text. */
 :root { --dropdown-gap: 5px; --dropdown-limit: 280px; }

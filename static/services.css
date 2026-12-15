@@ -7,10 +7,6 @@
 .sv i { color:var(--teal); font-size:1.15em; }
 .sv a { text-decoration:none; }
 .sv :is(a,summary):focus-visible { outline:3px solid var(--teal-dark); outline-offset:4px; }
-.sv .btn { min-height:46px; padding:10px 18px; display:inline-flex; align-items:center; justify-content:center; gap:9px; white-space:normal; font-size:15px; border-radius:10px; }
-.sv .btn i { color:inherit; }
-.sv .btn-outline { background:white; color:var(--teal-dark); border:1px solid var(--teal); }
-.sv .btn-outline:hover { background:var(--teal-light); }
 .sv-intro { background:#f3f9f8; border-bottom:1px solid var(--border); }
 .sv-intro .wrap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-block:24px; }
 .sv-intro h1 { font-size:clamp(26px,2.5vw,32px); margin-bottom:4px; }
@@ -62,7 +58,6 @@
 .sv :is(.sv-grid a,.sv-guide):hover { background:#f4fbfa; border-color:var(--teal); }
 .sv-more { margin:16px auto 0; width:fit-content; min-height:44px; color:var(--teal-dark); }
 .sv-guide img { border-radius:8px; object-fit:cover; }
-.sv-guide i { margin-left:auto; }
 .sv-faq,.sv-help { max-width:860px; margin:auto; }
 .sv details { margin-bottom:9px; border-radius:12px; }
 .sv summary { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; padding:14px 20px; font-weight:600; list-style:none; }

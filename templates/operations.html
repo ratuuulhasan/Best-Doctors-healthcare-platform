@@ -66,9 +66,9 @@
     {% if perms.care.change_appointment %}<form method="post" style="margin-top:1rem;display:flex;gap:.5rem;flex-wrap:wrap">
       {% csrf_token %}
       {% if record.status == "pending" and not appointment_payment %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/confirmed/">{{ "Confirm request"|ops_label:lang }}</button>{% endif %}
-      {% if record.status == "pending" %}<button class="btn btn-outline btn-sm" formaction="/appointments/{{ record.pk }}/rejected/">{{ "Reject"|appointment_label:lang }}</button>{% endif %}
+      {% if record.status == "pending" %}<button class="btn btn-danger btn-sm" formaction="/appointments/{{ record.pk }}/rejected/">{{ "Reject"|appointment_label:lang }}</button>{% endif %}
       {% if record.status == "confirmed" %}<button class="btn btn-primary btn-sm" formaction="/appointments/{{ record.pk }}/completed/">{{ "Mark completed"|ops_label:lang }}</button>{% endif %}
-      {% if record.status == "pending" or record.status == "confirmed" %}<button class="btn btn-outline btn-sm" formaction="/appointments/{{ record.pk }}/cancelled/">{{ "Cancel"|ops_label:lang }}</button>{% endif %}
+      {% if record.status == "pending" or record.status == "confirmed" %}<button class="btn btn-danger btn-sm" formaction="/appointments/{{ record.pk }}/cancelled/">{{ "Cancel"|ops_label:lang }}</button>{% endif %}
     </form>{% endif %}
     {% endif %}
   </div>

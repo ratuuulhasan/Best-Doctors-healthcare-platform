@@ -5,7 +5,7 @@
   <section aria-labelledby="home-specialties">
     <div class="line home-section-heading">
       <h2 id="home-specialties">{% if lang == 'bn' %}কোন বিশেষজ্ঞ ডাক্তার খুঁজছেন?{% else %}What do you need a doctor for?{% endif %}</h2>
-      <a href="/specialties/">{% if lang == 'bn' %}সব বিশেষজ্ঞতা দেখুন{% else %}View all specialties{% endif %} →</a>
+      <a href="/specialties/">{% if lang == 'bn' %}সব বিশেষজ্ঞতা দেখুন{% else %}View all specialties{% endif %}</a>
     </div>
     <div class="home-index-grid">
       {% for specialty, count in home_specialties %}
@@ -21,7 +21,7 @@
   <section aria-labelledby="home-doctors">
     <div class="line home-section-heading">
       <h2 id="home-doctors">{% if lang == 'bn' %}ডিরেক্টরির ডাক্তাররা{% else %}Doctors in the directory{% endif %}</h2>
-      <a href="{{ doctors_url }}">{% if lang == 'bn' %}সব ডাক্তার দেখুন{% else %}View all doctors{% endif %} ({{ doctor_total }}) →</a>
+      <a href="{{ doctors_url }}">{% if lang == 'bn' %}সব ডাক্তার দেখুন{% else %}View all doctors{% endif %} ({{ doctor_total }})</a>
     </div>
     <div class="home-doctor-grid">
       {% for d in home_doctors %}{% include "directory/card.html" %}
@@ -33,7 +33,7 @@
   <section aria-labelledby="home-nearby">
     <div class="line home-section-heading">
       <h2 id="home-nearby">{% if lang == 'bn' %}আপনার কাছাকাছি ডাক্তার খুঁজুন{% else %}Find doctors near you{% endif %}</h2>
-      {% if home_districts %}<a href="#home-district-list">{% if lang == 'bn' %}সব জেলা দেখুন{% else %}View all districts{% endif %} →</a>{% endif %}
+      {% if home_districts %}<a href="#home-district-list">{% if lang == 'bn' %}সব জেলা দেখুন{% else %}View all districts{% endif %}</a>{% endif %}
     </div>
     <div class="home-index-grid">
       {% for division, count in home_divisions %}
@@ -60,7 +60,7 @@
   <section class="home-doctor-join" aria-labelledby="home-join">
     <div><h2 id="home-join">{% if lang == 'bn' %}বাংলাদেশে চিকিৎসা চর্চা করছেন?{% else %}Practising in Bangladesh?{% endif %}</h2>
     <p>{% if lang == 'bn' %}রোগীদের জন্য আপনার চেম্বার, সময়সূচি ও ফি প্রোফাইলে যুক্ত করুন।{% else %}List your chambers, hours and fees so patients can find you.{% endif %}</p></div>
-    <a class="btn" href="{% url 'doctor-join' %}">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a doctor{% endif %} →</a>
+    <a class="btn btn-primary" href="{% url 'doctor-join' %}">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a doctor{% endif %}</a>
   </section>
   {% if home_faqs %}
   <section aria-labelledby="home-faq">

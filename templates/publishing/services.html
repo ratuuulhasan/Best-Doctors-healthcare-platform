@@ -76,13 +76,13 @@
     <section>
       <h2>{% if lang == 'bn' %}বিশেষজ্ঞতা অনুযায়ী ডাক্তার খুঁজুন{% else %}Find Care by Medical Specialty{% endif %}</h2>
       <div class="sv-grid">{% for spec in specialties %}<a href="/specialties/{{ spec.slug }}/"><i class="bi {{ spec|specialty_icon }}" aria-hidden="true"></i>{{ spec|directory_name:lang }}</a>{% endfor %}</div>
-      <a class="sv-more" href="/specialties/">{% if lang == 'bn' %}সব বিশেষজ্ঞতা দেখুন{% else %}View All Specialties{% endif %}<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <a class="sv-more" href="/specialties/">{% if lang == 'bn' %}সব বিশেষজ্ঞতা দেখুন{% else %}View All Specialties{% endif %}</a>
     </section>
     {% endif %}
     {% if guides %}
     <section>
       <h2>{% if lang == 'bn' %}সেবা সম্পর্কে আরও জানুন{% else %}Service Guides{% endif %}</h2>
-      <div class="sv-pair">{% for item, title in guides %}<a class="sv-guide" href="/services/{{ item.slug }}/">{% if item.image %}<img src="{{ item.image.url }}" width="76" height="60" alt="" loading="lazy">{% endif %}{{ title }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a>{% endfor %}</div>
+      <div class="sv-pair">{% for item, title in guides %}<a class="sv-guide" href="/services/{{ item.slug }}/">{% if item.image %}<img src="{{ item.image.url }}" width="76" height="60" alt="" loading="lazy">{% endif %}{{ title }}</a>{% endfor %}</div>
     </section>
     {% endif %}
     <section class="sv-faq" id="service-faq">
@@ -91,7 +91,7 @@
     </section>
     <section class="sv-help">
       <h2>{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট নিয়ে সহায়তা প্রয়োজন?{% else %}Need Help With Your Appointment?{% endif %}</h2>
-      <a class="btn btn-outline" href="{% url 'contact' %}">{% if lang == 'bn' %}যোগাযোগ করুন{% else %}Contact us{% endif %}<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <a class="btn btn-outline" href="{% url 'contact' %}">{% if lang == 'bn' %}যোগাযোগ করুন{% else %}Contact us{% endif %}</a>
       <p>{% if lang == 'bn' %}এই প্ল্যাটফর্ম জরুরি চিকিৎসাসেবার বিকল্প নয়। জরুরি অবস্থায় নিকটস্থ হাসপাতালের জরুরি বিভাগে যান।{% else %}BEST DOCTORS does not provide emergency care. In an emergency, seek immediate help at the nearest emergency department.{% endif %}</p>
     </section>
   </div>

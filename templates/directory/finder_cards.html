@@ -8,7 +8,6 @@
           <small>{{ specialty.doctor_count }} {% if lang == 'bn' %}জন ডাক্তার{% else %}doctor{{ specialty.doctor_count|pluralize }}{% endif %}</small>
         {% endif %}
       </span>
-      {% if not directory_grid %}<i class="bi bi-chevron-right" aria-hidden="true"></i>{% endif %}
     </a>
   {% empty %}
     {% include "directory/finder_empty.html" %}

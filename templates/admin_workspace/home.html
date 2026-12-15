@@ -96,7 +96,7 @@
     <p>{{ claim.evidence }}</p>
     <form method="post" class="admin-actions">{% csrf_token %}
       <button class="btn btn-primary btn-sm" formaction="/dashboard/claims/{{ claim.pk }}/approve/">{{ "Approve"|ops_label:lang }}</button>
-      <button class="btn btn-outline btn-sm" formaction="/dashboard/claims/{{ claim.pk }}/reject/">{{ "Reject"|ops_label:lang }}</button>
+      <button class="btn btn-danger btn-sm" formaction="/dashboard/claims/{{ claim.pk }}/reject/">{{ "Reject"|ops_label:lang }}</button>
     </form>
   {% endfor %}
 </section>

@@ -75,7 +75,7 @@
                 <form method="post" action="{% url 'admin-doctor-payment-verify' o.pk 'accept' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{{ "Accept"|ops_label:lang }}</button></form>
               {% endif %}
               {% if o.status == "pending" or o.status == "on-hold" or o.status == "settled" %}
-                <form method="post" action="{% url 'admin-doctor-payment-verify' o.pk 'reject' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
+                <form method="post" action="{% url 'admin-doctor-payment-verify' o.pk 'reject' %}">{% csrf_token %}<button class="btn btn-danger btn-sm" type="submit">{{ "Reject"|ops_label:lang }}</button></form>
               {% endif %}
             </div>
           {% endif %}
