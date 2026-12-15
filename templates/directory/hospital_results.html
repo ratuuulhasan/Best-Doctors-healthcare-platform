@@ -1,0 +1,43 @@
+<div data-hospital-list>
+  {% if has_featured %}
+    <nav class="hospital-tabs" aria-label="{{ ui.hospitals }}">
+      <a id="hospital-featured" href="{% querystring all=None tab='featured' page=None %}" {% if show_featured %}aria-current="page"{% endif %}>
+        {% if lang == 'bn' %}নির্বাচিত হাসপাতাল{% else %}Featured Hospitals{% endif %}
+      </a>
+      <a id="hospital-all" href="{% querystring all=None tab='all' page=None %}" {% if not show_featured %}aria-current="page"{% endif %}>
+        {% if lang == 'bn' %}সব হাসপাতাল{% else %}All Hospitals{% endif %}
+        <small>{{ match_count }}</small>
+      </a>
+    </nav>
+  {% elif has_hospitals %}
+    <h2>{% if lang == 'bn' %}সব হাসপাতাল{% else %}All Hospitals{% endif %} ({{ match_count }})</h2>
+  {% endif %}
+  <div id="hospital-panel" tabindex="-1">
+    <div class="hospital-cards">
+      {% for hospital, photo in cards %}
+        {% include "directory/hospital_card.html" %}
+      {% empty %}
+        <div class="directory-empty">
+          <i class="bi bi-hospital" aria-hidden="true"></i>
+          {% if not has_hospitals %}
+            <h3>{% if lang == 'bn' %}হাসপাতালের তালিকা শীঘ্রই যুক্ত করা হবে{% else %}Hospital listings will be available soon.{% endif %}</h3>
+          {% elif show_featured and match_count %}
+            <h3>{% if lang == 'bn' %}নির্বাচিত হাসপাতালের মধ্যে মিল পাওয়া যায়নি{% else %}No featured hospitals match your filters{% endif %}</h3>
+            <a data-list-all class="btn btn-outline" href="{% querystring all=None tab='all' page=None %}">{% if lang == 'bn' %}সব হাসপাতাল{% else %}All Hospitals{% endif %} ({{ match_count }})</a>
+          {% else %}
+            <h3>{% if lang == 'bn' %}কোনো হাসপাতাল পাওয়া যায়নি{% else %}No hospitals found{% endif %}</h3>
+            <p>{% if lang == 'bn' %}অন্য কোনো নাম বা এলাকা দিয়ে খুঁজে দেখুন।{% else %}Try a different hospital name or location.{% endif %}</p>
+            {% include "directory/filter_reset.html" with reset_route="hospitals" %}
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if page.has_other_pages %}
+      <nav class="doctor-directory-pagination" aria-label="{% if lang == 'bn' %}ফলাফলের পৃষ্ঠা{% else %}Result pages{% endif %}">
+        {% if page.has_previous %}<a href="{% querystring all=None tab='all' page=page.previous_page_number %}">{{ ui.previous }}</a>{% else %}<span aria-disabled="true">{{ ui.previous }}</span>{% endif %}
+        <span aria-current="page">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="{% querystring all=None tab='all' page=page.next_page_number %}">{{ ui.next }}</a>{% else %}<span aria-disabled="true">{{ ui.next }}</span>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</div>

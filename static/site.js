@@ -73,7 +73,7 @@ for (const [parent, child] of [['division', 'district'], ['district', 'upazila']
     || (child === 'upazila' && document.querySelector(profileForm ? '#doctor-profile-form select[name=city]' : 'select[name=location]'));
   if (!source || !target) continue;
   const directoryOptions = source.form?.matches('#doctor-search, #hospital-search, #doctor-profile-form')
-    ? Array.from(target.options, option => new Option(option.text, option.value))
+    ? Array.from(target.options, option => option.cloneNode(true))
     : null;
   source.addEventListener('change', async () => {
     const value = source.value;
@@ -91,7 +91,9 @@ for (const [parent, child] of [['division', 'district'], ['district', 'upazila']
     if (!response.ok || source.value !== value) return;
     for (const item of await response.json()) {
       const label = directoryOptions && document.documentElement.lang !== 'bn' ? item.name : item.name_bn || item.name;
-      target.add(new Option(label, item.id));
+      const option = new Option(label, item.id);
+      option.dataset.search = [item.name, item.name_bn].filter(Boolean).join(' ');
+      target.add(option);
     }
   });
 }

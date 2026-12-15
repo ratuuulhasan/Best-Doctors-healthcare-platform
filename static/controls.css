@@ -164,3 +164,76 @@ body .admin-filters :is(input[type=search],button[type=submit]) { height: var(--
 @media (min-width: 961px) and (max-width: 1150px) {
   body .home-facilities-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+/* Anchor custom menus to their own containing block, never the option text. */
+:root { --dropdown-gap: 5px; --dropdown-limit: 280px; }
+:is(.language-options, .join-dropdown, .dropdown-panel,
+    .doctor-filter-row details:not(.doctor-more-filters) > div) {
+  position: absolute;
+  top: calc(100% + var(--dropdown-gap));
+  left: 0;
+  right: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  max-height: var(--dropdown-limit);
+  box-sizing: border-box;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  box-shadow: var(--shadow-sm);
+  padding: 5px;
+  overflow-wrap: anywhere;
+}
+.dropdown-wrapper { position: relative; min-width: 0; }
+.dropdown-panel { z-index: 15; overflow-y: auto; }
+body .dropdown-panel button.dropdown-option {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 15px;
+  width: 100%; min-width: 0; gap: 4px;
+  padding: 6px 10px; min-height: 36px;
+  font-size: var(--control-font-size); font-weight: 400;
+  text-align: left; white-space: normal; overflow-wrap: anywhere;
+  background: white; color: var(--ink); border: 0; border-radius: 6px;
+}
+body .dropdown-panel button.dropdown-option:is(:hover,:focus-visible,[aria-pressed=true]) {
+  background: var(--teal-light); color: var(--teal-dark);
+}
+.dropdown-option[aria-pressed=true]::after {
+  content: ""; width: 7px; height: 12px; justify-self: center;
+  border: solid currentColor; border-width: 0 1.75px 1.75px 0;
+  transform: rotate(45deg);
+}
+.dropdown-find { position: sticky; top: -5px; background: white; z-index: 1; }
+.dropdown-find i { position: absolute; left: 8px; top: 9px; color: var(--teal); }
+body .dropdown-find input[type=search] {
+  height: 38px; padding-inline: 30px 5px; margin-top: 0;
+  font-size: 16px; text-overflow: ellipsis;
+}
+.dropdown-panel .dropdown-group { display: block; padding: 5px 10px; color: var(--ink-mid); font-size: var(--text-sm); }
+.dropdown-panel label[hidden], .dropdown-panel button[hidden] { display: none; }
+.dropdown-panel input[name=name] { padding-inline: 8px; margin: 0; }
+body select:not([multiple],[size]) { min-width: 0; text-overflow: ellipsis; }
+@supports (appearance: base-select) and (width: anchor-size(width)) {
+  body select:not([multiple],[size]), body select:not([multiple],[size])::picker(select) {
+    appearance: base-select;
+  }
+  body select:not([multiple],[size]) { display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+  body select:not([multiple],[size])::picker-icon { flex: none; color: var(--ink-mid); }
+  body select:not([multiple],[size])::picker(select) {
+    box-sizing: border-box; width: anchor-size(width); min-width: 0; max-width: anchor-size(width);
+    inset: auto; left: anchor(left); top: calc(anchor(bottom) + var(--dropdown-gap));
+    position-try-fallbacks: flip-block;
+    margin: 0; max-height: min(var(--dropdown-limit), 45vh); overflow: auto;
+    padding: 5px; background: white; border: 1px solid var(--border);
+    border-radius: var(--control-radius); box-shadow: var(--shadow-sm);
+  }
+  body select:not([multiple],[size]) option {
+    min-height: 36px; padding: 6px 10px; white-space: normal;
+    overflow-wrap: anywhere; border-radius: 6px; font: 400 14px/1.5 var(--site-font);
+  }
+  body select:not([multiple],[size]) option::checkmark { order: 1; margin-left: auto; }
+  body select:not([multiple],[size]) option:is(:hover,:focus,:checked) {
+    color: var(--teal-dark); background: var(--teal-light);
+  }
+}

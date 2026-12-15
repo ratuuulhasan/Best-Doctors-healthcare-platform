@@ -4,7 +4,7 @@
   <select name="{{ name }}">
     <option value="">{% if lang == 'bn' %}{% if name == 'division' %}সব বিভাগ{% elif name == 'district' %}সব জেলা{% elif name == 'location' or name == 'upazila' %}সব উপজেলা / থানা{% elif name == 'specialty' %}সব বিশেষজ্ঞতা{% elif name == 'department' %}সব বিভাগ{% elif name == 'hospital' %}সব হাসপাতাল{% else %}সব{% endif %}{% else %}All {{ label }}s{% endif %}</option>
     {% for r in rows %}
-      <option value="{{ r.pk }}"{% if selected == r.pk|stringformat:"s" %} selected{% endif %}>{{ r|directory_name:lang }}</option>
+      <option data-search="{{ r.name }} {{ r.name_bn }}" value="{{ r.pk }}"{% if selected == r.pk|stringformat:"s" %} selected{% endif %}>{{ r|directory_name:lang }}</option>
     {% endfor %}
     {% for v in values %}
       <option{% if selected == v %} selected{% endif %}>{{ v }}</option>

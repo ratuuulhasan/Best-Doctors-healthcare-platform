@@ -201,17 +201,45 @@ class PlatformTests(TestCase):
                 self.client.get(f"/language/{lang}/?next=/hospitals/")
                 featured = self.client.get("/hospitals/")
                 self.assertContains(featured, heading)
+                self.assertContains(featured, 'name="hospital-filters"', count=5)
+                self.assertNotContains(featured, 'name="name"')
                 self.assertContains(featured, 'class="hospital-card"', count=3)
-                self.assertContains(featured, "/hospitals/?all=1#hospital-results")
+                self.assertContains(featured, 'href="?tab=all"')
                 self.assertContains(featured, "birdem-general-hospital.webp")
                 self.assertContains(featured, "/media/hospitals/directory-test.jpg")
                 first = self.client.get("/hospitals/", {"all": 1})
                 second = self.client.get("/hospitals/", {"all": 1, "page": 2})
-                self.assertContains(first, 'class="hospital-card"', count=9)
-                self.assertContains(first, "?all=1&amp;page=2#hospital-results")
-                self.assertContains(second, 'class="hospital-card"', count=4)
+                self.assertContains(first, 'class="hospital-card"', count=12)
+                self.assertContains(first, "?tab=all&amp;page=2")
+                self.assertContains(second, 'class="hospital-card"', count=1)
                 self.assertFalse(set(first.context["page"]).intersection(second.context["page"]))
                 self.assertEqual(self.client.get("/hospitals/hospital/").status_code, 200)
+
+    def test_hospital_directory_tab_fallbacks(self):
+        from unittest.mock import patch
+
+        with patch("directory.views.featured_hospitals", return_value=Hospital.objects.none()):
+            response = self.client.get("/hospitals/?tab=featured")
+            self.assertFalse(response.context["show_featured"])
+            self.assertNotContains(response, 'class="hospital-tabs"')
+            self.assertIn(self.hospital, response.context["page"])
+        with patch("directory.views.Hospital.objects.select_related", return_value=Hospital.objects.none()):
+            response = self.client.get("/hospitals/")
+            self.assertNotContains(response, 'class="hospital-tabs"')
+            self.assertContains(response, 'class="directory-empty"', count=1)
+
+    def test_hospital_directory_tab_filters(self):
+        response = self.client.get("/hospitals/?q=Test")
+        self.assertFalse(response.context["show_featured"])
+        self.assertEqual(response.context["match_count"], 1)
+        partial = self.client.get("/hospitals/?q=Test&tab=featured", HTTP_X_HOSPITAL_RESULTS="1")
+        self.assertTrue(partial.context["show_featured"])
+        self.assertContains(partial, 'class="hospital-card"', count=1)
+        self.assertNotContains(partial, 'id="hospital-search"')
+        self.assertContains(partial, "?q=Test&amp;tab=all")
+        for field, value in {"division": self.div.pk, "district": self.dist.pk,
+                             "location": self.loc.pk, "name": self.hospital.name}.items():
+            self.assertEqual(list(self.client.get("/hospitals/", {field: value}).context["page"]), [self.hospital])
 
     def test_hospital_directory_combines_search_and_filters(self):
         hospital = self.hospital
@@ -224,6 +252,9 @@ class PlatformTests(TestCase):
             "division": self.div.pk, "district": self.dist.pk, "location": self.loc.pk,
             "kind": hospital.kind, "specialty": self.spec.pk,
         }
+        for field, value in filters.items():
+            with self.subTest(single=field):
+                self.assertEqual(list(self.client.get("/hospitals/", {field: value}).context["page"]), [hospital])
         for lang, name, type_label in (
             ("en", hospital.name, "Private Hospital"), ("bn", hospital.name_bn, "বেসরকারি হাসপাতাল"),
         ):

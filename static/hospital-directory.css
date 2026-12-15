@@ -77,6 +77,12 @@
 
 
 .hospital-directory h1 { font-size: clamp(1.5rem, 3vw, 1.875rem); }
+@container (min-width: 940px) {
+  .hospital-directory .doctor-filter-row { --columns: 5; }
+}
+@container (min-width: 360px) and (max-width: 609px) {
+  .hospital-directory .doctor-filter-row details:nth-child(3) { grid-column: 1 / -1; }
+}
 .hospital-filter-count { color: var(--ink-mid); font-size: var(--text-sm); }
 .hospital-filter-count:empty { display: none; }
 @container (max-width: 320px) {
@@ -95,4 +101,43 @@
 }
 @media (max-width: 640px) {
   .hospital-cards { grid-template-columns: minmax(0,1fr); }
+}
+.hospital-directory .doctor-directory-search { padding-bottom: 1.25rem; }
+#hospital-search { padding-bottom: 1rem; }
+#hospital-search .doctor-filter-row { margin-bottom: 0; }
+#hospital-search .doctor-filter-actions { margin-top: .65rem; }
+#hospital-results { padding-top: .65rem; }
+.hospital-tabs {
+  display: flex; gap: 28px; margin-bottom: 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+.hospital-tabs a {
+  display: flex; align-items: center; justify-content: center; gap: .4rem;
+  padding: 14px 0; color: var(--ink-mid); font-weight: 500; font-size: 1rem;
+  border-bottom: 3px solid transparent; margin-bottom: -1px;
+}
+.hospital-tabs a:hover, .hospital-tabs [aria-current] { color: var(--teal); text-decoration: none; }
+.hospital-tabs [aria-current] { font-weight: 600; border-color: currentColor; }
+.hospital-tabs small { background: var(--teal-light); color: var(--teal-dark); border-radius: 1rem; padding: 1px 7px; font-size: .8rem; }
+.hospital-profile { margin-top: .75rem; }
+.hospital-card h3 a { position: relative; z-index: 2; }
+#hospital-panel { position: relative; }
+#hospital-panel:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.hospital-retry { margin-block: 1rem; text-align: center; }
+.is-loading #hospital-panel { min-height: 14rem; }
+.is-loading #hospital-panel::after {
+  content: ""; position: absolute; inset: 0; z-index: 4;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% - 1rem), var(--bg) 0 100%) 0 0 / var(--tile, 33.333%) 100%,
+    linear-gradient(var(--border) 46%, white 46% 54%, var(--bg) 54% 63%, white 63% 70%, var(--bg) 70% 77%, white 77%) 0 0 / 100% 14rem;
+}
+@media (max-width: 980px) { #hospital-panel { --tile: 50%; } }
+@media (max-width: 640px) {
+  #hospital-panel { --tile: 100%; }
+  .hospital-tabs { gap: 8px; }
+  .hospital-tabs a { flex: 1; font-size: .875rem; gap: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hospital-tabs a { transition: color var(--ease), border-color var(--ease); }
+  #hospital-panel { animation: hospital-show .16s ease-out; }
+  @keyframes hospital-show { from { opacity: .72; } }
 }

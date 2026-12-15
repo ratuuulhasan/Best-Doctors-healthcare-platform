@@ -13,7 +13,7 @@
   </div>
   <div class="hospital-card-body">
     {% if hospital.kind %}<p class="hospital-card-type">{{ hospital.kind|hospital_type:lang }}</p>{% endif %}
-    <h3><a class="stretched-link" href="/hospitals/{{ hospital.slug }}/">{{ hospital|directory_name:lang }}</a></h3>
+    <h3><a  href="/hospitals/{{ hospital.slug }}/">{{ hospital|directory_name:lang }}</a></h3>
     {% if hospital.location %}
       <p class="hospital-card-district"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ hospital.location|directory_name:lang }}, {{ hospital.location.district|directory_name:lang }}</p>
     {% endif %}
@@ -32,5 +32,6 @@
       </p>
     {% endif %}
     <div class="hospital-count"><i class="bi bi-people" aria-hidden="true"></i> {{ ui.doctors }} ({{ hospital.doctor_count }})</div>
+    <a class="btn btn-outline hospital-profile stretched-link" href="/hospitals/{{ hospital.slug }}/">{% if lang == 'bn' %}হাসপাতালের প্রোফাইল দেখুন{% else %}View Hospital Profile{% endif %}</a>
   </div>
 </article>

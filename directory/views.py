@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from accounts.rbac import role_required
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
+from django.utils.cache import patch_vary_headers
 from django.db.models import Avg, Case, Count, Exists, F, OuterRef, Prefetch, Q, When
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -324,9 +325,15 @@ def browse(request, kind, slug=None):
     )
 
 
+def featured_hospitals(rows):
+    image_priority = Case(When(slug__in=tuple(HOSPITAL_PHOTOS), then=0), default=1)
+    return rows.order_by("-verified", image_priority, "name", "pk")[:3]
+
+
 def hospital_directory(request):
     params = request.GET
     rows = Hospital.objects.select_related("location__district").prefetch_related("departments").order_by("name", "pk")
+    featured = featured_hospitals(rows)
     name_fields = ("name", "name_bn")
     query = params.get("q", "").strip()[:150]
     name = params.get("name", "").strip()[:150]
@@ -358,13 +365,22 @@ def hospital_directory(request):
     rows = rows.distinct()
 
     has_filters = bool(query or name or params.get("kind") or any(params.get(key) for key in related_filters))
-    show_featured = not (has_filters or params.get("page") or params.get("all") == "1")
+    tab = params.get("tab")
+    wants_featured = tab == "featured" or (
+        tab != "all" and not (has_filters or params.get("page") or params.get("all") == "1")
+    )
+    paginator = Paginator(rows, 12)
+    has_hospitals = bool(paginator.count) or (has_filters and Hospital.objects.exists())
+    has_featured = has_hospitals and featured.exists()
+    show_featured = wants_featured and has_featured
     page = None
     if show_featured:
-        image_priority = Case(When(slug__in=tuple(HOSPITAL_PHOTOS), then=0), default=1)
-        items = rows.order_by("-verified", image_priority, "name", "pk")[:3]
+        items = list(featured)
+        if has_filters:
+            matching_ids = set(rows.filter(pk__in=[item.pk for item in items]).values_list("pk", flat=True))
+            items = [item for item in items if item.pk in matching_ids]
     else:
-        page = Paginator(rows, 9).get_page(params.get("page"))
+        page = paginator.get_page(params.get("page"))
         items = page
 
     # Count public affiliations once per doctor, including active chambers as on the profile.
@@ -378,10 +394,14 @@ def hospital_directory(request):
         for item in items:
             item.doctor_count = counts[f"h{item.pk}"]
 
-    return render(request, "directory/hospital_directory.html", {
+    template = "directory/hospital_results.html" if request.headers.get("X-Hospital-Results") == "1" else "directory/hospital_directory.html"
+    response = render(request, template, {
         "cards": [(hospital, HOSPITAL_PHOTOS.get(hospital.slug)) for hospital in items],
         "page": page,
         "show_featured": show_featured,
+        "has_featured": has_featured,
+        "has_hospitals": has_hospitals,
+        "match_count": paginator.count,
         "has_filters": has_filters,
         "divisions": Division.objects.all(),
         "districts": District.objects.all(),
@@ -389,6 +409,8 @@ def hospital_directory(request):
         "specialties": Specialty.objects.all(),
         "categories": [value for value, _ in HOSPITAL_CATEGORIES],
     })
+    patch_vary_headers(response, ["X-Hospital-Results"])
+    return response
 
 
 class EditForm(forms.ModelForm):
