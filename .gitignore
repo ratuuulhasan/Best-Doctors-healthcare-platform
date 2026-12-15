@@ -12,6 +12,7 @@ private/
 
 # Virtual Environment
 .venv/
+.venv-*/
 venv/
 env/
 
@@ -27,7 +28,24 @@ env/
 .DS_Store
 Thumbs.db
 
+# Local database files, journals and backups
 .pgdata/
 .pglog
-local.sqlite3
-.venv-*/
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.dump
+*.backup
+*.sql.gz
+/backups/
+
+# Browser checks and local caches
+/screenshots/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
