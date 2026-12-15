@@ -763,7 +763,7 @@ class PlatformTests(TestCase):
             "location": self.loc.pk, "district": self.loc.district_id, "phone": "01712345678",
             "fee": "250", "active": "on", "whatsapp_access": "disabled",
             "schedules-TOTAL_FORMS": 1, "schedules-INITIAL_FORMS": 0,
-            "schedules-0-weekday": 0, "schedules-0-opens": "09:00", "schedules-0-closes": "11:00",
+            "schedules-0-weekday": 0, "schedules-0-opens": "13:00", "schedules-0-closes": "15:00",
             "closures-TOTAL_FORMS": 0, "closures-INITIAL_FORMS": 0,
         }
         path = "/dashboard/chambers/"
@@ -783,7 +783,11 @@ class PlatformTests(TestCase):
             starts=now - timedelta(minutes=1), expires=now + timedelta(days=2),
         )
         Payment.objects.create(subscription=pro, reference="pro-test", status="settled", amount=1500)
-        self.assertEqual(self.client.post(path, {**data, "name": "Third Chamber"}).status_code, 302)
+        # Extra capacity never permits a simultaneous shift in another chamber.
+        self.assertEqual(self.client.post(path, {**data, "name": "Third Chamber"}).status_code, 200)
+        self.assertEqual(self.doctor.chambers.count(), 2)
+        third = {**data, "name": "Third Chamber", "schedules-0-opens": "15:00", "schedules-0-closes": "17:00"}
+        self.assertEqual(self.client.post(path, third).status_code, 302)
         self.assertEqual(self.doctor.chambers.count(), 3)
 
     def test_application_and_approval(self):

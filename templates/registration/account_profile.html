@@ -4,6 +4,7 @@
 {% block body %}
 <div class="wrap section narrow">
   <div class="panel">
+    {% if dm %}{% include "doctor/avatar.html" %}{% endif %}
     <h1 style="margin-bottom:1.2rem">{{ heading|default:"My Account" }}</h1>
     <form method="post" novalidate>
       {% csrf_token %}

@@ -231,7 +231,8 @@ def complete_profile(request, step=None):
     if is_post and step in ("practice", "review"):
         plans = plans.select_for_update()
     plan = plans.filter(pk=owner.onboarding_plan_id).first()
-    if not plan or (SMSClient().is_configured() and not owner.phone_verified):
+    from accounts.onboarding import legacy_doctor_signup
+    if owner.awaiting_activation or legacy_doctor_signup(owner) or not plan or (SMSClient().is_configured() and not owner.phone_verified):
         return redirect("doctor-onboarding")
 
     draft = DoctorProfileCompletion.objects.filter(owner=owner).first() or DoctorProfileCompletion(owner=owner)

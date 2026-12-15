@@ -197,6 +197,16 @@ for (const input of document.querySelectorAll('.hero-search input[name="q"], .di
   });
 }
 
+function fallbackPortrait(image) {
+  if (!image.matches?.('img[data-portrait]')) return;
+  image.hidden = true;
+  if (image.nextElementSibling) image.nextElementSibling.hidden = false;
+}
+document.addEventListener('error', e => fallbackPortrait(e.target), true);
+document.querySelectorAll('img[data-portrait]').forEach(image => {
+  if (image.complete && !image.naturalWidth) fallbackPortrait(image);
+});
+
 // Keep named submitters in the POST payload, including multi-action admin forms.
 (() => {
   const pending = new Map();
@@ -221,4 +231,33 @@ for (const input of document.querySelectorAll('.hero-search input[name="q"], .di
     queueMicrotask(() => { if (event.defaultPrevented) release(); });
   });
   window.addEventListener('pageshow', () => pending.forEach(release => release()));
+})();
+
+// A local preview never replaces the approved public portrait.
+(() => {
+  const input = document.querySelector('input[type=file][name=new_photo], input[type=file][name=portrait]');
+  if (!input) return;
+  const form = input.form;
+  const preview = form.querySelector('[data-photo-preview]') || document.createElement('img');
+  if (!preview.isConnected) {
+    preview.hidden = true;
+    preview.alt = document.documentElement.lang === 'bn' ? 'নতুন ছবি' : 'New photo';
+    preview.width = preview.height = 96;
+    input.after(preview);
+  }
+  preview.style.objectFit = 'cover';
+  let url;
+  input.addEventListener('change', () => {
+    if (url) URL.revokeObjectURL(url);
+    preview.hidden = true;
+    const file = input.files[0];
+    if (!file || file.size > 3000000 || !['image/jpeg','image/png','image/webp'].includes(file.type)) return;
+    url = URL.createObjectURL(file);
+    preview.onload = () => { preview.hidden = false; };
+    preview.src = url;
+  });
+  if (!form.hasAttribute('data-doctor-edit')) return;
+  const warn = event => { event.preventDefault(); event.returnValue = true; };
+  form.addEventListener('input', () => window.addEventListener('beforeunload', warn));
+  form.addEventListener('submit', () => window.removeEventListener('beforeunload', warn));
 })();

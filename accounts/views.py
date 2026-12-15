@@ -67,7 +67,12 @@ class EmailOrUsernameAuthenticationForm(AuthenticationForm):
                 and candidate.check_password(password)
                 and candidate.role == "doctor"
             ):
+                from .onboarding import legacy_doctor_signup
                 doc_profile = Doctor.objects.filter(owner=candidate).first()
+                if doc_profile is None and legacy_doctor_signup(candidate):
+                    # Only recover an old short-form signup after checking its password.
+                    User.objects.filter(pk=candidate.pk, is_active=True, email_verified=False).update(awaiting_activation=True)
+                    candidate.awaiting_activation = True
                 onboarding_ready = doc_profile is None and candidate.is_active and (
                     candidate.email_verified or candidate.awaiting_activation
                 )
@@ -132,7 +137,7 @@ class RoleLoginView(LoginView):
     def get_success_url(self):
         user = self.request.user
         if needs_onboarding(user):
-            return reverse(onboarding_route(user))
+            return reverse("dashboard" if user.awaiting_activation else onboarding_route(user))
         if user.role == "doctor" and Doctor.objects.filter(
             owner=user, status="inactive", profile_completion__isnull=False,
             planrequest__woo_order__isnull=False,
@@ -482,6 +487,12 @@ class ActivationRequestForm(forms.Form):
 def resend_activation(request):
     form = ActivationRequestForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
+        from .onboarding import legacy_doctor_signup
+        candidate = request.user
+        if (candidate.is_authenticated and legacy_doctor_signup(candidate)
+                and candidate.email.casefold() == form.cleaned_data["email"].casefold()
+                and not Doctor.objects.filter(owner=candidate).exists()):
+            User.objects.filter(pk=candidate.pk, is_active=True, email_verified=False).update(awaiting_activation=True)
         user = User.objects.filter(
             Q(is_active=False) | Q(role="doctor"),
             email__iexact=form.cleaned_data["email"],
@@ -492,15 +503,17 @@ def resend_activation(request):
             if not sent:
                 messages.error(
                     request,
-                    f"Could not send activation email: {err}",
+                    "ইমেইল পাঠানো যায়নি। পরে চেষ্টা করুন।" if get_lang(request) == "bn"
+                    else "Could not send activation email. Please try again later.",
                 )
-                _attach_dev_activation_hint(request, user)
+                if user.role != "doctor":
+                    _attach_dev_activation_hint(request, user)
                 return render(
                     request,
                     "registration/resend_activation.html",
                     {"form": form, "heading": "Resend activation email"},
                 )
-            if "console" in settings.EMAIL_BACKEND:
+            if user.role != "doctor" and "console" in settings.EMAIL_BACKEND:
                 _attach_dev_activation_hint(request, user)
             if user.role == "doctor" and request.user.pk == user.pk:
                 request.session["doctor_activation_sent"] = True
@@ -663,14 +676,21 @@ class AccountForm(forms.ModelForm):
 @login_required
 def profile(request):
     form = AccountForm(request.POST or None, instance=request.user)
+    bn = request.user.role == "doctor" and get_lang(request) == "bn"
+    if bn:
+        for key, label in {"first_name": "নামের প্রথম অংশ", "last_name": "নামের শেষ অংশ",
+                           "phone": "ফোন", "gender": "লিঙ্গ", "date_of_birth": "জন্মতারিখ"}.items():
+            form.fields[key].label = label
     if form.is_valid():
+        if request.user.role == "doctor" and "phone" in form.changed_data:
+            form.instance.phone_verified = False
         form.save()
-        messages.success(request, "Profile updated.")
+        messages.success(request, "অ্যাকাউন্টের তথ্য সংরক্ষিত হয়েছে।" if bn else "Profile updated.")
         return redirect("dashboard")
     return render(
         request,
         "registration/account_profile.html",
-        {"form": form, "heading": "My Account"},
+        {"form": form, "heading": "আমার অ্যাকাউন্ট" if bn else "My Account"},
     )
 
 

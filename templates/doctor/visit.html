@@ -1,0 +1,29 @@
+{% load appointment_copy %}
+<details class="dw-visit">
+  <summary>#{{ a.pk }} · <strong>{{ a.name }}</strong> · {{ a.start|date:"d M Y · H:i" }} · {{ a.chamber.name }}
+    <span>{{ a.consultation|appointment_label:lang }} · {{ a.status|appointment_label:lang }}</span>
+    {% if a.payment %}{% include 'care/payment_badge.html' with p=a.payment %}{% endif %}
+  </summary>
+  <p>{{ a.visit|appointment_label:lang }} · {{ a.phone }} {% if a.email %}· {{ a.email }}{% endif %} {% if a.age != None %}· {{ a.age }}{% endif %} {{ a.gender }} · {{ a.chamber.facility_name }} {% if a.fee != None %}· ৳{{ a.fee }}{% endif %}</p>
+  {% if a.message %}<p>{{ a.message }}</p>{% endif %}
+  {% if a.payment.payment_method == 'chamber' and a.payment.status == 'unpaid' %}<p>{% if lang == 'bn' %}চেম্বারে ফি আদায়ের পর অ্যাডমিন পেমেন্ট নিশ্চিত করবেন।{% else %}Awaiting admin confirmation of payment at the chamber.{% endif %}</p>{% endif %}
+  {% if a.can_join_online and a.session.is_active != False %}<a class="btn btn-primary" href="{% url 'consultation-session' a.pk %}">{% if lang == 'bn' %}অনলাইন পরামর্শে যোগ দিন{% else %}Join online consultation{% endif %}</a>{% endif %}
+  {% if a.status == 'pending' or a.status == 'confirmed' %}
+  <form method="post">{% csrf_token %}
+    {% if a.status == 'pending' %}
+      {% if not a.payment or a.payment.status == 'settled' or a.payment.payment_method == 'chamber' %}<button class="btn btn-primary" formaction="/appointments/{{ a.pk }}/confirmed/">{{ "Confirm"|appointment_label:lang }}</button>{% endif %}
+      <button class="btn btn-danger" formaction="/appointments/{{ a.pk }}/rejected/">{{ "Reject"|appointment_label:lang }}</button>
+    {% elif a.start <= now %}
+      <button class="btn btn-primary" formaction="/appointments/{{ a.pk }}/completed/">{{ "Complete"|appointment_label:lang }}</button>
+      <button class="btn btn-outline" formaction="/appointments/{{ a.pk }}/no_show/">{{ "No show"|appointment_label:lang }}</button>
+    {% endif %}
+    {% if a.start > now %}<button class="btn btn-danger" formaction="/appointments/{{ a.pk }}/cancelled/">{{ "Cancel"|appointment_label:lang }}</button>{% endif %}
+  </form>
+  {% if not a.payment or a.payment.status == 'settled' or a.payment.payment_method == 'chamber' %}
+  <form action="/appointments/{{ a.pk }}/rescheduled/" method="post">{% csrf_token %}
+    <label>{% if lang == 'bn' %}নতুন তারিখ ও সময়{% else %}New date and time{% endif %}<input type="datetime-local" name="start" required></label>
+    <button class="btn btn-outline">{{ "Reschedule"|appointment_label:lang }}</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</details>

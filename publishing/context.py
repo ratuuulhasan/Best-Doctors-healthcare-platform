@@ -44,6 +44,7 @@ def public_menu_links(items, lang):
 def site(request):
     from billing.patients import active_subscription, features
 
+    from config.doctor_workspace import doctor_menu
     lang = get_lang(request)
     menus = {"header": [], "footer": []}
     for item in NavigationLink.objects.filter(active=True):
@@ -65,6 +66,7 @@ def site(request):
         ),
         "footer_menus": public_menu_links(menus["footer"], lang),
         "lang": lang,
+        "dm": doctor_menu(request) if user else None,
         "ui": TRANSLATIONS[lang],
         "active_membership": active_membership,
         "patient_rights": patient_rights,

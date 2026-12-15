@@ -57,11 +57,13 @@
     </details>
   </section>
   {% endif %}
+  {% if not dm %}
   <section class="home-doctor-join" aria-labelledby="home-join">
     <div><h2 id="home-join">{% if lang == 'bn' %}আপনি কি ডাক্তার?{% else %}Are you a doctor?{% endif %}</h2>
     <p>{% if lang == 'bn' %}চেম্বার, সময়সূচি ও ফি যোগ করুন, যাতে রোগীরা আপনাকে খুঁজে পান।{% else %}List your chambers, hours and fees so patients can find you.{% endif %}</p></div>
     <a class="btn btn-primary" href="{% url 'doctor-join' %}">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a doctor{% endif %}</a>
   </section>
+  {% endif %}
   {% if home_faqs %}
   <section aria-labelledby="home-faq">
     <h2 id="home-faq">{% if lang == 'bn' %}সাধারণ প্রশ্নের উত্তর{% else %}Questions, answered{% endif %}</h2>

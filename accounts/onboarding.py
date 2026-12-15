@@ -38,6 +38,18 @@ PLAN_COPY = {
 }
 
 
+def legacy_doctor_signup(user):
+    # Accounts made by the original short registration form had no email token.
+    from uuid import UUID
+    if not (user.is_active and user.role == "doctor" and not user.email_verified
+            and not user.awaiting_activation and user.username.startswith("doctor-")):
+        return False
+    try:
+        return UUID(hex=user.username[7:]).hex == user.username[7:]
+    except ValueError:
+        return False
+
+
 def needs_onboarding(user):
     return (
         user.is_authenticated and user.is_active
@@ -129,7 +141,7 @@ class DoctorJoinForm(forms.Form):
             phone=data.get("phone", ""),
             role="doctor",
             is_active=True,
-            awaiting_activation=False,
+            awaiting_activation=True,
         )
         password = data.get("password1")
         if password:
@@ -178,7 +190,10 @@ def join_doctor(request):
                 values = {"event": "doctor_registered", "key": f"doctor-registered:{user.pk}", "reference": user.pk}
                 notify(user, **values)
                 notify_admins(**values)
+                from .views import send_activation
                 login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
+                sent, _ = send_activation(user, language=language)
+                request.session["doctor_activation_sent"] = sent
                 return redirect("doctor-onboarding")
         return render(request, "registration/doctor_join.html", {"form": form})
 
@@ -191,6 +206,11 @@ def doctor_onboarding(request):
     if not needs_onboarding(request.user):
         return redirect("dashboard")
 
+    if request.user.awaiting_activation or legacy_doctor_signup(request.user):
+        return render(request, "registration/doctor_onboarding.html", {
+            "verification_required": True,
+            "activation_sent": request.session.pop("doctor_activation_sent", False),
+        })
     phone_required = SMSClient().is_configured() and not request.user.phone_verified
     plans = listing_plans()
     selected = request.user.onboarding_plan_id

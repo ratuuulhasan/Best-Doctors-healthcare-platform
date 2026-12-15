@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load directory_tags appointment_copy %}
+{% block title %}{% if lang == 'bn' %}ডাক্তারের ড্যাশবোর্ড{% else %}Doctor Dashboard{% endif %} · BEST DOCTORS{% endblock %}
+{% block body %}
+<div class="wrap dw-layout">
+  <aside><details class="dw-sidebar" open>
+    <summary><i class="bi bi-layout-sidebar"></i> {% if lang == 'bn' %}ডাক্তারের মেনু{% else %}Doctor menu{% endif %}</summary>
+    {% include 'doctor/links.html' %}
+  </details></aside>
+  <div class="dw-main">
+    <div class="dw-welcome dw-box">
+      <div class="dw-identity">{% include 'doctor/avatar.html' %}
+        <div><small>{% if lang == 'bn' %}ডাক্তারের ড্যাশবোর্ড{% else %}Doctor Dashboard{% endif %}</small>
+        <h1>{% if lang == 'bn' %}স্বাগতম, {% else %}Welcome, {% endif %}{{ dm.name }}</h1>
+        {% if doctor %}{{ doctor.specialty|directory_name:lang }} · {{ doctor.views }} {% if lang == 'bn' %}বার প্রোফাইল দেখা হয়েছে{% else %}profile views{% endif %}{% endif %}</div>
+      </div>
+      <span class="dw-status{% if dm.ready %} ready{% endif %}">{{ dm.status }}</span>
+    </div>
+    {% if not dm.ready %}
+    <section class="dw-box">
+      <h2>{% if lang == 'bn' %}আপনার প্রোফাইলের অগ্রগতি{% else %}Your listing progress{% endif %}</h2>
+      <ol class="dw-steps">
+      {% for index,label in steps %}
+        <li {% if index == dm.stage %}aria-current="step"{% endif %}>
+          <i class="bi bi-{% if index < dm.stage %}check-circle-fill{% elif index == dm.stage %}record-circle{% else %}circle{% endif %}" aria-hidden="true"></i>
+          <strong>{{ label }}</strong>
+          <small>{% if index < dm.stage %}{% if lang == 'bn' %}সম্পন্ন{% else %}Done{% endif %}{% elif index == dm.stage %}{{ dm.status }}{% else %}{% if lang == 'bn' %}বাকি{% else %}Pending{% endif %}{% endif %}</small>
+        </li>
+      {% endfor %}
+      </ol>
+      {% if doctor.review_note %}<div class="dw-feedback">{{ doctor.review_note|linebreaksbr }}</div>{% endif %}
+      {% if not doctor %}
+        <p>{% if lang == 'bn' %}প্ল্যান বেছে নিয়ে পেশাগত তথ্য ও প্রয়োজনীয় নথি জমা দিন। অনুমোদনের পর রোগীরা আপনার প্রোফাইল দেখতে পাবেন।{% else %}Choose a plan and submit your professional details and documents. Your profile will appear after approval.{% endif %}</p>
+        {% if dm.verify %}
+          <p>{% if lang == 'bn' %}ইমেইল যাচাই করে আপনার প্ল্যান বেছে নিন।{% else %}Verify your email to continue. Next step: Choose Your Plan.{% endif %}</p>
+          <a class="btn btn-primary" href="{% url 'resend-activation' %}">{% if lang == 'bn' %}যাচাইয়ের ইমেইল আবার পাঠান{% else %}Resend verification email{% endif %}</a>
+        {% elif dm.selected %}
+          {% if progress %}
+            <p>{% if lang == 'bn' %}প্রোফাইলের সম্পূর্ণ অংশ{% else %}Profile sections complete{% endif %} · {{ progress.done }}/{{ progress.total }}</p>
+            <progress value="{{ progress.done }}" max="{{ progress.total }}" aria-label="{% if lang == 'bn' %}প্রোফাইলের অগ্রগতি{% else %}Profile progress{% endif %}"></progress>
+          {% endif %}
+          <a class="btn btn-primary" href="{% url 'doctor-profile-completion' %}">{% if lang == 'bn' %}প্রোফাইল পূরণ করুন{% else %}Complete Your Profile{% endif %}</a>
+        {% else %}
+          <a class="btn btn-primary" href="{% url 'doctor-onboarding' %}">{% if lang == 'bn' %}আপনার প্ল্যান বেছে নিন{% else %}Choose Your Plan{% endif %}</a>
+        {% endif %}
+      {% elif dm.checkout %}
+        <p>{% if lang == 'bn' %}পেমেন্ট যাচাই হলে আপনার আবেদন পর্যালোচনা করা হবে।{% else %}Review begins after payment verification.{% endif %}</p>
+      {% elif doctor.status == 'pending' and doctor.review_note_type != 'correction' %}
+        <p>{% if lang == 'bn' %}আপনার আবেদন পর্যালোচনাধীন। সিদ্ধান্ত হলে বিজ্ঞপ্তি পাবেন।{% else %}Your doctor profile is pending review by our team. Check notifications for updates.{% endif %}</p>
+      {% else %}
+        <a class="btn btn-outline" href="{% url 'contact' %}">{% if lang == 'bn' %}সহায়তার জন্য যোগাযোগ করুন{% else %}Contact support{% endif %}</a>
+      {% endif %}
+    </section>
+    {% else %}
+    <div class="dw-metrics">
+    {% for key,label,count in metrics %}<a href="?show={{ key }}#visits">{{ label }}<strong>{{ count }}</strong></a>{% endfor %}
+    <div>{% if lang == 'bn' %}আদায় করা ফি{% else %}Collected fees{% endif %}<strong>৳{{ collected|floatformat:"-2" }}</strong></div>
+    </div>
+    <section class="dw-box">
+      <h2>{% if lang == 'bn' %}পরবর্তী অ্যাপয়েন্টমেন্ট{% else %}Next appointments{% endif %}</h2>
+      {% for a in next_visits %}<div class="dw-row"><strong>{{ a.start|date:"d M · H:i" }}</strong> {{ a.name }} · {{ a.chamber.name }} · {{ a.status|appointment_label:lang }}</div>
+      {% empty %}<p>{{ "No upcoming appointments."|appointment_label:lang }}</p>{% endfor %}
+      <a href="{% url 'chambers' %}" class="btn btn-secondary">{% if lang == 'bn' %}সময়সূচি দেখুন{% else %}Manage schedule{% endif %}</a>
+    </section>
+    {% if online_visits %}
+    <section class="dw-box">
+      <h2>{% if lang == 'bn' %}অনলাইন পরামর্শ{% else %}Online consultations{% endif %}</h2>
+      {% for a in online_visits %}<a class="dw-row" href="{% url 'consultation-session' a.pk %}">{{ a.start|date:"d M · H:i" }} · {{ a.name }} · {% if lang == 'bn' %}যোগ দিন{% else %}Join session{% endif %}</a>{% endfor %}
+    </section>
+    {% endif %}
+    <section class="dw-box" id="visits">
+      <h2>{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট{% else %}Appointments{% endif %}</h2>
+      <div class="dw-tabs"><a href="?show=all#visits" {% if not selected %}aria-current="true"{% endif %}>{% if lang == 'bn' %}সব{% else %}All{% endif %}</a>
+      {% for key,label,total in filters %}<a href="?show={{ key }}#visits" {% if selected == key %}aria-current="true"{% endif %}>{{ label }} · {{ total }}</a>{% endfor %}</div>
+      {% for a in visits %}{% include 'doctor/visit.html' %}{% empty %}<p>{% if lang == 'bn' %}এখানে কোনো অ্যাপয়েন্টমেন্ট নেই।{% else %}No appointments in this view.{% endif %}</p>{% endfor %}
+      {% if visits.has_previous %}<a class="btn btn-outline" href="?show={{ selected }}&amp;page={{ visits.previous_page_number }}#visits">{% if lang == 'bn' %}আগের পাতা{% else %}Previous{% endif %}</a>{% endif %}
+      {% if visits.has_next %}<a class="btn btn-outline" href="?show={{ selected }}&amp;page={{ visits.next_page_number }}#visits">{% if lang == 'bn' %}পরের পাতা{% else %}Next{% endif %}</a>{% endif %}
+    </section>
+    <section class="dw-box"><h2>{% if lang == 'bn' %}সক্রিয় চেম্বার{% else %}Active chambers{% endif %}</h2>
+      {% for c in chambers %}<a class="dw-row" href="{% url 'edit-chamber' c.pk %}">{{ c.name }} · ৳{{ c.consultation_fee }} · {{ c.schedules.all|length }} {% if lang == 'bn' %}টি সময়সূচি{% else %}visiting periods{% endif %}</a>
+      {% empty %}<a href="{% url 'chambers' %}">{% if lang == 'bn' %}চেম্বার যোগ করুন{% else %}Add chamber{% endif %}</a>{% endfor %}
+    </section>
+    {% if reviews %}<section class="dw-box"><h2>{% if lang == 'bn' %}সাম্প্রতিক মতামত{% else %}Recent reviews{% endif %}</h2>
+      {% for r in reviews %}<div class="dw-row">{{ r.rating }}/5 · {{ r.body|truncatechars:120 }}</div>{% endfor %}</section>{% endif %}
+    {% endif %}
+    <div class="dw-pair">
+      <section class="dw-box" id="plan">
+        <h2>{% if lang == 'bn' %}আপনার প্ল্যান{% else %}Your plan{% endif %}</h2>
+        {% if plan_info %}<strong>{{ plan_info.title }}</strong>
+        {% if term %}<p>{{ term.starts|date }} – {{ term.expires|date }}</p>{% elif not dm.ready %}<small>{% if lang == 'bn' %}নির্বাচিত{% else %}Selected{% endif %}</small>{% endif %}
+        <ul>{% for line in plan_info.benefits %}<li>{{ line }}</li>{% endfor %}</ul>
+        {% elif dm.ready %}{% if lang == 'bn' %}বেসিক (বিনামূল্যে){% else %}Basic (Free){% endif %}
+        {% else %}<p>{% if lang == 'bn' %}সক্রিয় প্ল্যান নেই।{% else %}No active plan.{% endif %}</p>{% endif %}
+        {% if expired %}<p>{% if lang == 'bn' %}আগের মেয়াদ শেষ{% else %}Previous term expired{% endif %} · {{ expired.expires|date }}</p>{% endif %}
+        {% if checkout_link %}<a class="btn btn-secondary" href="{% url 'doctor-checkout' %}">{% if lang == 'bn' %}ডাক্তার প্ল্যানের পেমেন্ট{% else %}Doctor Plan Checkout{% endif %}</a>{% endif %}
+        {% if dm.approved %}<a class="btn btn-outline" href="/dashboard/subscription/">{% if lang == 'bn' %}প্ল্যান পরিচালনা করুন{% else %}Manage subscription{% endif %}</a>
+        {% elif not doctor and dm.selected %}<a href="{% url 'doctor-onboarding' %}">{% if lang == 'bn' %}প্ল্যান পরিবর্তন{% else %}Change plan{% endif %}</a>{% endif %}
+      </section>
+      <section class="dw-box"><h2><a href="{% url 'notification-inbox' %}">{% if lang == 'bn' %}বিজ্ঞপ্তি{% else %}Notifications{% endif %} ({{ dm.unread }})</a></h2>
+        {% for n in notes %}<div class="dw-row">{% if not n.read_at %}<i class="bi bi-circle-fill" aria-label="{% if lang == 'bn' %}নতুন{% else %}Unread{% endif %}"></i>{% endif %}
+          {% if n.event == "appointment_cancelled" %}{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট বাতিল হয়েছে{% else %}Appointment cancelled{% endif %}
+          {% elif n.event == "appointment_booked" %}{% if lang == 'bn' %}নতুন অ্যাপয়েন্টমেন্ট{% else %}New appointment{% endif %}
+          {% elif n.event|slice:":11" == "appointment" %}{% if lang == 'bn' %}অ্যাপয়েন্টমেন্টের আপডেট{% else %}Appointment update{% endif %}
+          {% elif lang == 'bn' %}{{ n.message_bn|default:n.message|truncatechars:110 }}{% else %}{{ n.message|truncatechars:110 }}{% endif %}
+          <small>{{ n.created|date:"d M · H:i" }}</small></div>
+        {% empty %}{% if lang == 'bn' %}কোনো বিজ্ঞপ্তি নেই।{% else %}No notifications.{% endif %}{% endfor %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

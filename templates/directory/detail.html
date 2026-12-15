@@ -15,12 +15,13 @@
     </p>
     <div class="identity">
       {% if doctor.photo %}
-      <img src="{{ doctor.photo.url }}" alt="{{ doctor|directory_name:lang }}">
+      <img data-portrait src="{{ doctor.photo.url }}" alt="{{ doctor|directory_name:lang }}">
       {% elif doctor.reference_photo %}
-      <img src="{% static doctor.reference_photo %}" alt="{{ doctor|directory_name:lang }}">
+      <img data-portrait src="{% static doctor.reference_photo %}" alt="{{ doctor|directory_name:lang }}">
       {% else %}
       <div style="width:100px;height:100px;background:rgba(255,255,255,.15);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:3rem;flex-shrink:0">🩺</div>
       {% endif %}
+      {% if doctor.photo or doctor.reference_photo %}<span class="doctor-card-placeholder" hidden>{{ doctor.name|first }}</span>{% endif %}
       <div class="identity-info">
         <h1 class="profile-title">{{ doctor|directory_name:lang }}</h1>
         <p>{{ doctor.degrees }}</p>

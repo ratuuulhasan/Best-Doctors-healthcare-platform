@@ -94,7 +94,8 @@ def consultation_session(request, pk):
         Appointment.objects.select_related("chamber__doctor", "patient"), pk=pk
     )
     is_patient = appointment.patient_id == request.user.pk
-    is_doctor = appointment.chamber.doctor.owner_id == request.user.pk
+    from directory.models import Doctor
+    is_doctor = Doctor.public().filter(pk=appointment.chamber.doctor_id, owner=request.user).exists()
     from accounts.rbac import is_admin
     if not (is_patient or is_doctor or (is_admin(request.user) and request.user.has_perm("care.view_consultationsession"))):
         raise PermissionDenied
@@ -113,6 +114,8 @@ def consultation_session(request, pk):
         appointment=appointment,
         defaults={"method": default_method},
     )
+    if not session.is_active:
+        raise PermissionDenied
     if not session.meeting_url and os.getenv("VIDEO_MEETING_BASE_URL"):
         base = os.environ["VIDEO_MEETING_BASE_URL"].rstrip("/")
         session.meeting_url = f"{base}/bestdoctors-{appointment.pk}-{session.pk}"

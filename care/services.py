@@ -42,7 +42,8 @@ def visible_appointments(user, rights, *, include_history=False):
     mine = Q(patient=user)
     if not include_history and "history" not in rights:
         mine &= Q(status__in=["pending","confirmed"]) | Q(payment__isnull=False)
-    return Appointment.objects.filter(mine | Q(chamber__doctor__owner=user))
+    owned = Q(chamber__doctor__in=Doctor.public().filter(owner=user))
+    return Appointment.objects.filter(owned if user.role == "doctor" else mine | owned)
 
 
 def reserved_appointments():
@@ -166,7 +167,9 @@ def update_booking(booking_id, actor, status, start=None):
     expire_holds(doctor.pk)
     booking = Appointment.objects.select_for_update(of=("self",)).select_related("chamber__doctor").get(pk=booking_id)
     admin_action = is_admin(actor) and actor.has_perm("care.change_appointment")
-    manager = actor.pk == booking.chamber.doctor.owner_id or admin_action
+    manager = admin_action or (
+        actor.pk == doctor.owner_id and Doctor.public().filter(pk=doctor.pk).exists()
+    )
     if not manager and (actor.pk != booking.patient_id or status != "cancelled"):
         raise PermissionDenied
     if booking.status not in ("pending","confirmed"):

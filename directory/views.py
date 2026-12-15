@@ -477,26 +477,54 @@ class EditForm(forms.ModelForm):
             "max_fee",
         ]
 
+    def __init__(self, *args, language="en", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.bn = language == "bn"
+        self.fields["new_photo"].widget.attrs["accept"] = "image/jpeg,image/png,image/webp"
+        if self.bn:
+            from publishing.templatetags.appointment_copy import appointment_label
+            labels = {
+                "name": "নাম (ইংরেজি)", "name_bn": "নাম (বাংলা)", "specialty": "বিশেষজ্ঞতা",
+                "hospital": "হাসপাতাল", "location": "এলাকা", "designation": "পদবি",
+                "degrees": "ডিগ্রি", "qualifications": "যোগ্যতা", "career": "কর্মজীবন",
+                "experience": "অভিজ্ঞতা (বছর)", "gender": "লিঙ্গ", "languages": "ভাষা",
+                "about": "পরিচিতি", "tags": "ট্যাগ", "services": "সেবা",
+                "consultation_types": "পরামর্শের ধরন", "website": "ওয়েবসাইট",
+                "phone": "ফোন", "whatsapp": "হোয়াটসঅ্যাপ", "sub_specialty": "উপবিশেষজ্ঞতা",
+                "min_fee": "সর্বনিম্ন ফি", "max_fee": "সর্বোচ্চ ফি", "new_photo": "নতুন ছবি",
+            }
+            for key, field in self.fields.items():
+                field.label = labels.get(key, field.label)
+                if isinstance(field, forms.ModelChoiceField):
+                    field.label_from_instance = lambda obj: getattr(obj, "name_bn", "") or str(obj)
+            self.fields["consultation_types"].choices = [(t, appointment_label(t, language)) for t in TYPES]
+
     def clean_new_photo(self):
+        from .profile_forms import prepare_portrait
         photo = self.cleaned_data.get("new_photo")
-        if photo and (
-            photo.size > 3_000_000 or photo.image.format not in ("JPEG", "PNG", "WEBP")
-        ):
-            raise forms.ValidationError("Choose a JPEG, PNG or WebP under 3 MB.")
-        return photo
+        return prepare_portrait(photo, lambda en, bn: bn if self.bn else en) if photo else None
 
     def clean(self):
         data = super().clean()
         low, high = data.get("min_fee"), data.get("max_fee")
         if low is not None and high is not None and high < low:
-            self.add_error("max_fee", "Maximum fee must cover the minimum fee.")
+            self.add_error("max_fee", "সর্বোচ্চ ফি সর্বনিম্ন ফির চেয়ে কম হতে পারবে না।" if self.bn else "Maximum fee must cover the minimum fee.")
         return data
 
 
 @login_required
+@transaction.atomic
 def edit(request):
-    doctor = get_object_or_404(Doctor, owner=request.user, status="approved")
-    form = EditForm(request.POST or None, request.FILES or None, instance=doctor)
+    from publishing.i18n import get_lang
+    from django.utils.translation import override
+    lang = get_lang(request)
+    doctor = get_object_or_404(Doctor.public().select_for_update(of=("self",)), owner=request.user)
+    with override(lang):
+        return edit_profile(request, doctor, lang)
+
+
+def edit_profile(request, doctor, lang):
+    form = EditForm(request.POST or None, request.FILES or None, instance=doctor, language=lang)
     if form.is_valid():
         changes = {}
         for field in form.changed_data:
@@ -508,11 +536,18 @@ def edit(request):
         ProfileChange.objects.create(
             doctor=doctor, changes=changes, photo=form.cleaned_data["new_photo"]
         )
-        messages.success(request, "Changes submitted for review.")
+        messages.success(request, "পর্যালোচনার জন্য পরিবর্তন জমা হয়েছে।" if lang == "bn" else "Changes submitted for review.")
         return redirect("dashboard")
-    return render(
-        request, "form.html", {"form": form, "heading": "Update professional profile"}
-    )
+    groups = [
+        ("ব্যক্তিগত তথ্য", "Personal information", "new_photo name name_bn gender languages about phone whatsapp website"),
+        ("পেশাগত তথ্য", "Professional information", "specialty sub_specialty designation degrees qualifications career experience"),
+        ("চিকিৎসাসেবা", "Practice", "hospital location services tags consultation_types min_fee max_fee"),
+    ]
+    return render(request, "doctor/edit.html", {
+        "form": form,
+        "groups": [(bn if lang == "bn" else en, [form[k] for k in keys.split()]) for bn, en, keys in groups],
+        "in_review": ProfileChange.objects.filter(doctor=doctor).exists(),
+    })
 
 
 def locations(request):

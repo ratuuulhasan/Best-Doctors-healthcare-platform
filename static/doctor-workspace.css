@@ -1,0 +1,73 @@
+.dw-layout,.dw-main,.dw-pair,.dw-metrics,.dw-steps {display:grid; gap:16px; min-width:0}
+.dw-layout {grid-template-columns:232px minmax(0,1fr); align-items:start; padding-block:26px 48px; overflow-wrap:anywhere}
+.dw-box,.dw-sidebar,.dw-pop,.dw-metrics>* {background:white; border:1px solid var(--border); border-radius:var(--card-radius); padding:clamp(16px,2vw,24px); min-width:0}
+.dw-main :is(h1,h2) {margin:0 0 12px}
+.dw-main h1 {font-size:var(--profile-title); margin:0}
+.dw-main h2 {font-size:var(--subheading); font-weight:600}
+.dw-main small,.dw-pop small {display:block; color:var(--ink-mid)}
+.dw-sidebar {padding:10px}
+.dw-sidebar summary {display:none; padding:10px; color:var(--teal-dark)}
+.dw-links {display:grid; gap:3px}
+.dw-links a,#main-menu .dw-links a,body .dw-links .dw-exit {
+  display:flex; align-items:center; justify-content:start; gap:10px; font-size:var(--text-md);
+  min-height:42px; padding:8px 10px; color:var(--ink-mid); border-radius:9px; font-weight:500; text-decoration:none
+}
+.dw-links i {color:var(--teal)}
+.dw-links a:is(:hover,[aria-current]),#main-menu .dw-links a:is(:hover,[aria-current]) {background:var(--teal-light); color:var(--teal-dark)}
+.dw-links form {border-top:1px solid var(--border); padding-top:5px}
+body .dw-links .dw-exit,.dw-links .dw-exit i {color:#a02532; width:100%; background:transparent}
+.dw-links .dw-exit i {width:auto}
+body .dw-links .dw-exit:hover {background:#fff0ef}
+.dw-account {position:relative}
+.dw-account summary {display:flex; align-items:center; gap:6px; min-height:44px; list-style:none; color:var(--teal-dark)}
+.dw-account summary::-webkit-details-marker {display:none}
+.dw-avatar {display:inline-grid; place-items:center; flex:none; width:38px; aspect-ratio:1; grid-template:100% / 100%; border-radius:50%; background:var(--teal-light); color:var(--teal-dark); font-weight:600; overflow:hidden}
+.dw-avatar img {width:100%; height:100%; object-fit:cover; min-height:0}
+.dw-pop {position:absolute; right:0; top:calc(100% + 6px); width:min(300px,92vw); max-height:70dvh; overflow:auto; z-index:20; padding:10px; box-shadow:var(--shadow-sm)}
+.dw-identity,.dw-welcome,.dw-tabs,.dw-visit form {display:flex; gap:12px; align-items:center}
+.dw-identity>div {min-width:0; overflow-wrap:anywhere}
+.dw-pop .dw-identity {padding:8px 8px 14px}
+.dw-welcome {justify-content:space-between; flex-wrap:wrap; background:linear-gradient(110deg,#fff,#edf9f6)}
+.dw-welcome .dw-avatar {width:62px; font-size:var(--text-2xl); border:2px solid white}
+.dw-count,.dw-status {padding:5px 12px; border-radius:20px; font-size:var(--text-sm); color:#804505; background:#fff1ce}
+.dw-count {padding:2px 6px; margin-left:3px}
+.dw-status.ready {background:var(--teal-light); color:var(--teal-dark)}
+.dw-steps {list-style:none; grid-template-columns:repeat(auto-fit,minmax(136px,1fr)); gap:8px; padding:0; margin-block:18px}
+.dw-steps li {background:#f6f9f8; padding:14px; border-radius:10px; font-size:var(--text-md)}
+.dw-steps i {display:block; color:var(--teal); margin-bottom:6px}
+.dw-steps [aria-current] {background:var(--teal-light); box-shadow:inset 0 0 0 1px var(--teal)}
+.dw-feedback {border-left:3px solid var(--gold); padding:12px; background:#fff9ed; margin-bottom:12px}
+.dw-main progress {display:block; width:100%; margin-bottom:16px; accent-color:var(--teal)}
+.dw-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+.dw-metrics {grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
+.dw-metrics>* {font-size:var(--text-md); color:var(--ink-mid); padding:16px}
+.dw-metrics strong {display:block; color:var(--teal-dark); font-size:var(--profile-title)}
+.dw-row,.dw-visit {display:block; padding:12px 0; border-top:1px solid var(--border); font-size:var(--text-md)}
+.dw-row i {color:var(--teal); font-size:10px}
+.dw-tabs,.dw-visit form {flex-wrap:wrap; gap:8px; margin-bottom:12px}
+.dw-tabs a {font-size:var(--text-sm); padding:9px; background:var(--teal-light); border-radius:8px; color:var(--teal-dark)}
+.dw-tabs [aria-current] {background:var(--teal); color:white}
+.dw-visit summary {padding-block:8px}
+.dw-visit form {align-items:end}
+.dw-visit label {margin:0; min-width:0}
+.dw-main section {scroll-margin-top:100px}
+.dw-fields {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px; margin-block:16px}
+.dw-fields>div {min-width:0}
+.dw-fields textarea {max-height:120px}
+@media(max-width:1100px){
+  .dw-layout,.dw-pair {grid-template-columns:minmax(0,1fr)}
+  .dw-sidebar summary {display:block}
+  .dw-account {position:static}
+  .dw-pop {position:static; width:100%; max-height:48dvh; box-shadow:none}
+  #main-menu .nav-auth:has(.dw-account) {flex-wrap:wrap}
+  .dw-account[open] {flex-basis:100%; min-width:0}
+}
+@media(max-width:600px){
+  .dw-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dw-metrics>* {padding:12px}
+  .dw-welcome .dw-avatar {width:48px}
+  .dw-layout {padding-top:14px}
+  .dw-steps {grid-template-columns:1fr}
+  .dw-steps li {display:grid; grid-template-columns:22px 1fr; padding:10px}
+  .dw-steps small {grid-column:2}
+}

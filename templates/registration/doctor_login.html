@@ -44,6 +44,7 @@
     <a href="/accounts/password_reset/">{% if lang == 'bn' %}পাসওয়ার্ড ভুলে গেছেন?{% else %}Forgot Password?{% endif %}</a>
   </div>
 
+  {% if form.errors %}<a href="{% url 'resend-activation' %}">{% if lang == 'bn' %}যাচাইয়ের ইমেইল আবার পাঠান{% else %}Resend verification email{% endif %}</a>{% endif %}
   <div class="auth-divider">{% if lang == 'bn' %}নতুন ডাক্তার?{% else %}New Doctor?{% endif %}</div>
   <a href="{% url 'doctor-join' %}" class="btn btn-outline btn-block">
     {% if lang == 'bn' %}নিবন্ধন করুন{% else %}Register{% endif %}

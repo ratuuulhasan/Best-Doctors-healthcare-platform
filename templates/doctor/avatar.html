@@ -1,0 +1,1 @@
+{% load static %}<span class="dw-avatar" aria-hidden="true">{% if dm.doctor.photo %}<img src="{{ dm.doctor.photo.url }}" alt="" data-portrait>{% elif dm.doctor.reference_photo %}<img src="{% static dm.doctor.reference_photo %}" alt="" data-portrait>{% endif %}<span {% if dm.doctor.photo or dm.doctor.reference_photo %}hidden{% endif %}>{{ dm.name|first|upper }}</span></span>

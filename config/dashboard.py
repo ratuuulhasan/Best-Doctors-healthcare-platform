@@ -33,9 +33,11 @@ def dashboard(request):
     user = request.user
     if is_admin(user):
         return admin_dashboard(request)
-    doctor = Doctor.objects.filter(owner=user).first()
-    if user.role == "doctor" and doctor is None and (user.awaiting_activation or needs_onboarding(user)):
-        return render(request, "dashboard.html", {"doctor_next_step": onboarding_route(user)})
+    if user.role == "doctor":
+        from .doctor_workspace import workspace
+        return workspace(request)
+    # Legacy owners can also have a patient account. Keep their patient tools.
+    doctor = Doctor.public().filter(owner=user).first()
     from billing.patients import features
     from care.services import visible_appointments
     rights = features(user)

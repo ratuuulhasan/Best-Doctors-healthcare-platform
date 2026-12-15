@@ -108,7 +108,7 @@ def doctor_checkout(request):
 
 @login_required
 def manage(request):
-    doctor = get_object_or_404(Doctor, owner=request.user, status="approved")
+    doctor = get_object_or_404(Doctor, owner=request.user, status="approved", active=True)
     form = PlanRequestForm(request.POST or None)
     if form.is_valid():
         plan = form.cleaned_data["plan"]

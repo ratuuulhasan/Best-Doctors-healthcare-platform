@@ -1,0 +1,7 @@
+<nav class="dw-links" aria-label="{% if lang == 'bn' %}ডাক্তারের মেনু{% else %}Doctor navigation{% endif %}">
+{% for href,icon,title in dm.links %}
+<a href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ title }}</a>
+{% endfor %}
+<form action="{% url 'logout' %}" method="post">{% csrf_token %}
+<button class="btn dw-exit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>{% if lang == 'bn' %}লগ আউট{% else %}Log out{% endif %}</button></form>
+</nav>

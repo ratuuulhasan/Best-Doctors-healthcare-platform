@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if lang == 'bn' %}প্রোফাইল সম্পাদনা{% else %}Edit profile{% endif %} · BEST DOCTORS{% endblock %}
+{% block head %}{% if user.role != 'doctor' %}<link rel="stylesheet" href="{% static 'doctor-workspace.css' %}">{% endif %}{% endblock %}
+{% block body %}
+<div class="wrap section narrow">
+  <h1>{% if lang == 'bn' %}প্রোফাইল সম্পাদনা{% else %}Edit professional profile{% endif %}</h1>
+  <p>{% if lang == 'bn' %}অনুমোদনের পর ছবি ও তথ্য প্রকাশিত হবে।{% else %}Updates are published after review.{% endif %}</p>
+  {% if in_review %}<p class="notice">{% if lang == 'bn' %}আগের পরিবর্তন পর্যালোচনাধীন।{% else %}Previous changes are under review.{% endif %}</p>{% endif %}
+  <form data-doctor-edit method="post" enctype="multipart/form-data">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% for title,fields in groups %}
+    <section class="panel">
+      <h2>{{ title }}</h2>
+      {% if forloop.first %}
+        {% if dm %}{% include 'doctor/avatar.html' %}{% endif %}
+        <img data-photo-preview width="96" height="96" alt="{% if lang == 'bn' %}নতুন ছবি{% else %}New photo{% endif %}" hidden>
+        <small>JPEG, PNG, WebP · 3 MB · 16 MP</small>
+      {% endif %}
+      <div class="dw-fields">{% for field in fields %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div>
+    </section>
+    {% endfor %}
+    <button class="btn btn-primary">{% if lang == 'bn' %}পর্যালোচনার জন্য জমা দিন{% else %}Submit for review{% endif %}</button>
+    <a class="btn btn-outline" href="{% url 'dashboard' %}">{{ ui.dashboard }}</a>
+  </form>
+</div>
+{% endblock %}

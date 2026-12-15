@@ -128,22 +128,26 @@ class PersonalStep(ProfileStep):
         upload = self.cleaned_data["portrait"]
         if not upload or "portrait" not in self.files:
             return upload
-        image = upload.image
-        if upload.size > 3_000_000 or image.format not in {"JPEG", "PNG", "WEBP"} or image.width * image.height > 16_000_000:
-            raise forms.ValidationError(self.text(
-                "Choose a JPEG, PNG or WebP under 3 MB and 16 megapixels.",
-                "৩ মেগাবাইট ও ১৬ মেগাপিক্সেলের মধ্যে জেপিইজি, পিএনজি বা ওয়েবপি ছবি দিন।",
-            ))
-        try:
-            upload.seek(0)
-            with Image.open(upload) as source:
-                portrait = ImageOps.exif_transpose(source).convert("RGB")
-                portrait.thumbnail((1400, 1400))
-                buffer = BytesIO()
-                portrait.save(buffer, format="JPEG", quality=90)
-        except (OSError, ValueError):
-            raise forms.ValidationError(self.text("The image could not be read.", "ছবিটি পড়া যায়নি।"))
-        return ContentFile(buffer.getvalue(), name=f"{uuid4().hex}.jpg")
+        return prepare_portrait(upload, self.text)
+
+
+def prepare_portrait(upload, text):
+    image = upload.image
+    if upload.size > 3_000_000 or image.format not in {"JPEG", "PNG", "WEBP"} or image.width * image.height > 16_000_000:
+        raise forms.ValidationError(text(
+            "Choose a JPEG, PNG or WebP under 3 MB and 16 megapixels.",
+            "৩ মেগাবাইট ও ১৬ মেগাপিক্সেলের মধ্যে জেপিইজি, পিএনজি বা ওয়েবপি ছবি দিন।",
+        ))
+    try:
+        upload.seek(0)
+        with Image.open(upload) as source:
+            portrait = ImageOps.exif_transpose(source).convert("RGB")
+            portrait.thumbnail((1400, 1400))
+            buffer = BytesIO()
+            portrait.save(buffer, format="JPEG", quality=90)
+    except (OSError, ValueError):
+        raise forms.ValidationError(text("The image could not be read.", "ছবিটি পড়া যায়নি।"))
+    return ContentFile(buffer.getvalue(), name=f"{uuid4().hex}.jpg")
 
 
 class ProfessionalStep(ProfileStep):

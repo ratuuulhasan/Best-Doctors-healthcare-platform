@@ -74,7 +74,7 @@ class ChamberForm(forms.ModelForm):
 
 
 class ScheduleForm(forms.ModelForm):
-    weekday = forms.TypedChoiceField(choices=enumerate(DAYS), coerce=int)
+    weekday = forms.TypedChoiceField(choices=list(enumerate(DAYS)), coerce=int)
 
     def __init__(self, *args, language="en", **kwargs):
         super().__init__(*args, **kwargs)
@@ -96,7 +96,7 @@ class ScheduleForm(forms.ModelForm):
 @transaction.atomic
 def chambers(request, pk=None):
     doctor = get_object_or_404(
-        Doctor.objects.select_for_update(), owner=request.user, status="approved", active=True
+        Doctor.public().select_for_update(of=("self",)), owner=request.user
     )
     chamber = (
         get_object_or_404(Chamber, doctor=doctor, pk=pk)
@@ -124,10 +124,16 @@ def chambers(request, pk=None):
             ):
                 form.add_error(None, appointment_label("Add at least one visiting time for an active chamber.", lang))
             else:
-                form.save()
-                schedules.save()
-                closures.save()
-                return redirect("chambers")
+                try:
+                    with transaction.atomic():
+                        form.save()
+                        schedules.save()
+                        closures.save()
+                        check_schedule(doctor, chamber, lang)
+                except ValidationError as exc:
+                    form.add_error(None, exc)
+                else:
+                    return redirect("chambers")
         return render(request, "directory/chambers.html", {
             "form": form, "schedules": schedules, "closures": closures, "doctor": doctor,
             "active_count": doctor.chambers.filter(active=True).count(), "limit": chamber_limit(doctor),
@@ -136,12 +142,53 @@ def chambers(request, pk=None):
 
 @login_required
 def leave(request):
-    doctor = get_object_or_404(Doctor, owner=request.user, status="approved", active=True)
+    doctor = get_object_or_404(Doctor.public(), owner=request.user)
     formset = inlineformset_factory(Doctor, DoctorLeave, fields=["date"], extra=1, can_delete=True,
         widgets={"date": forms.DateInput(attrs={"type":"date"}, format="%Y-%m-%d")})(request.POST or None, instance=doctor)
     if formset.is_valid():
         with transaction.atomic():
             Doctor.objects.select_for_update().get(pk=doctor.pk)
-            formset.save()
-        return redirect("chambers")
-    return render(request, "form.html", {"form":formset, "heading":"Doctor leave dates across all chambers"})
+            try:
+                with transaction.atomic():
+                    formset.save()
+                    check_bookings(doctor, get_lang(request))
+            except ValidationError as exc:
+                formset._non_form_errors.extend(exc.messages)
+            else:
+                return redirect("chambers")
+    return render(request, "form.html", {"form":formset, "heading":
+        "সব চেম্বারের ছুটির দিন" if get_lang(request) == "bn" else "Doctor leave dates across all chambers"})
+
+
+def check_bookings(doctor, lang, chamber=None):
+    from care.services import reserved_appointments, within_schedule
+    from django.utils import timezone
+    rows = reserved_appointments().filter(chamber__doctor=doctor, start__gte=timezone.now(),
+                                          status__in=["pending", "confirmed"])
+    if chamber:
+        rows = rows.filter(chamber=chamber)
+    for booking in rows.select_related("chamber__doctor").prefetch_related(
+            "chamber__schedules", "chamber__closures", "chamber__doctor__leave_dates"):
+        if not within_schedule(booking.chamber, booking.start):
+            raise ValidationError("এই সময়ে অ্যাপয়েন্টমেন্ট আছে। আগে তার সময় পরিবর্তন করুন।" if lang == "bn"
+                                  else "Reschedule affected appointments before changing availability.")
+
+
+def check_schedule(doctor, chamber, lang):
+    # Normalize overnight shifts across Sunday/Monday as well as weekdays.
+    if chamber.active:
+        week = 7 * 86400
+        windows = []
+        for row in Schedule.objects.filter(chamber__doctor=doctor, chamber__active=True):
+            start = row.weekday * 86400 + row.opens.hour * 3600 + row.opens.minute * 60 + row.opens.second
+            end = row.weekday * 86400 + row.closes.hour * 3600 + row.closes.minute * 60 + row.closes.second
+            if end <= start:
+                end += 86400
+            for left, right, pk in windows:
+                if chamber.pk in (pk, row.chamber_id) and any(
+                    start < right + offset and left + offset < end for offset in (-week, 0, week)
+                ):
+                    raise ValidationError("চেম্বারের সময়সূচি অন্য সময়ের সঙ্গে মিলে যাচ্ছে।" if lang == "bn"
+                                          else "Visiting times overlap. Choose another time.")
+            windows.append((start, end, row.chamber_id))
+    check_bookings(doctor, lang, chamber)
