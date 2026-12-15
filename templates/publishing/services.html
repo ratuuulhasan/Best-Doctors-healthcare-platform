@@ -5,44 +5,42 @@
 {% block head %}<link rel="stylesheet" href="{% static 'services.css' %}">{% endblock %}
 {% block body %}
 <div class="sv">
-  <section class="sv-hero">
+  <div class="sv-intro">
     <div class="wrap">
       <div>
-        <p class="sv-kicker">{% if lang == 'bn' %}সহজেই স্বাস্থ্যসেবা{% else %}Healthcare Made Simple{% endif %}</p>
-        <h1>{% if lang == 'bn' %}মানসম্মত স্বাস্থ্যসেবা, <span>আপনি যেখানেই থাকুন</span>{% else %}Quality Healthcare, <span>Wherever You Are</span>{% endif %}</h1>
-        <p>{% if lang == 'bn' %}পছন্দের ডাক্তার খুঁজুন। সময় দেখে চেম্বারে বুক করুন অথবা ঘরে বসেই অনলাইনে পরামর্শ নিন।{% else %}Find a doctor, book a chamber visit or consult from home. Choose the care that fits your schedule.{% endif %}</p>
-        {% include "publishing/service_actions.html" %}
+        <h1>{% if lang == 'bn' %}আমাদের স্বাস্থ্যসেবা{% else %}Healthcare Services{% endif %}</h1>
+        <p>{% if lang == 'bn' %}চেম্বারে নাকি অনলাইনে? আপনার সুবিধামতো পরামর্শের ধরন বেছে নিন।{% else %}Choose an in-person appointment or an online consultation.{% endif %}</p>
       </div>
-      <img src="{% static 'images/home-consultation.webp' %}" width="1080" height="810" fetchpriority="high" alt="{% if lang == 'bn' %}চেম্বারে রোগীর সঙ্গে কথা বলছেন একজন চিকিৎসক{% else %}A doctor speaking with a patient in her chamber{% endif %}">
+      <nav aria-label="{% if lang == 'bn' %}সেবা সম্পর্কে জানুন{% else %}Service information{% endif %}">
+        <a href="#compare"><i class="bi bi-layout-split" aria-hidden="true"></i>{% if lang == 'bn' %}তুলনা করুন{% else %}Compare{% endif %}</a>
+        <a href="#payment-options"><i class="bi bi-wallet2" aria-hidden="true"></i>{% if lang == 'bn' %}পেমেন্ট{% else %}Payments{% endif %}</a>
+        <a href="#service-faq"><i class="bi bi-question-circle" aria-hidden="true"></i>{% if lang == 'bn' %}প্রশ্নোত্তর{% else %}FAQ{% endif %}</a>
+      </nav>
     </div>
-    <ul class="wrap sv-trust">
-      <li><i class="bi bi-calendar2-check" aria-hidden="true"></i>{% if lang == 'bn' %}সময় দেখে বুকিং{% else %}Scheduled appointments{% endif %}</li>
-      <li><i class="bi bi-wallet2" aria-hidden="true"></i>{% if lang == 'bn' %}পেমেন্টের একাধিক উপায়{% else %}Flexible payments{% endif %}</li>
-      <li><i class="bi bi-hospital" aria-hidden="true"></i>{% if lang == 'bn' %}চেম্বারে ও অনলাইনে{% else %}Online & in-person care{% endif %}</li>
-      <li><i class="bi bi-shield-lock" aria-hidden="true"></i>{% if lang == 'bn' %}রোগীর গোপনীয়তা{% else %}Patient privacy{% endif %}</li>
-    </ul>
-  </section>
+  </div>
   <div class="wrap">
-    <section>
-      <h2>{% if lang == 'bn' %}আপনার প্রয়োজন অনুযায়ী স্বাস্থ্যসেবা{% else %}Healthcare Services Designed Around You{% endif %}</h2>
-      <p class="sv-sub">{% if lang == 'bn' %}যেভাবে পরামর্শ নিতে স্বাচ্ছন্দ্য বোধ করেন, সেই সেবা বেছে নিন।{% else %}Choose the healthcare service that best fits your needs.{% endif %}</p>
+    <section class="sv-options">
       <div class="sv-pair">
         <article class="sv-card">
-          <i class="bi bi-hospital sv-icon" aria-hidden="true"></i>
-          <h3>{{ ui.physical_consultation }}</h3>
+          <h2><i class="bi bi-hospital sv-icon" aria-hidden="true"></i>{{ ui.physical_consultation }}</h2>
           <p>{% if lang == 'bn' %}হাসপাতাল বা চেম্বারে পছন্দের ডাক্তারের সঙ্গে সরাসরি দেখা করুন।{% else %}Meet your doctor in person at a hospital or chamber for a face-to-face assessment.{% endif %}</p>
           <ul>{% for icon, text in clinic_features %}<li><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ text }}</li>{% endfor %}</ul>
           {% include "publishing/service_actions.html" with mode="clinic" %}
         </article>
         <article class="sv-card">
-          <i class="bi bi-person-video3 sv-icon" aria-hidden="true"></i>
-          <h3>{{ ui.online_consultation }}</h3>
+          <h2><i class="bi bi-person-video3 sv-icon" aria-hidden="true"></i>{{ ui.online_consultation }}</h2>
           <p>{% if lang == 'bn' %}যেসব ডাক্তার অনলাইনে সেবা দেন, তাঁদের সঙ্গে ঘরে বসে কথা বলুন।{% else %}Consult from home with a doctor who offers remote appointments.{% endif %}</p>
           <div class="sv-channels">{% for icon, text in channels %}<span><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ text }}</span>{% endfor %}</div>
           <ul>{% for icon, text in remote_features %}<li><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ text }}</li>{% endfor %}</ul>
           {% include "publishing/service_actions.html" with mode="online" %}
         </article>
       </div>
+    <ul class="sv-trust">
+      <li><i class="bi bi-calendar2-check" aria-hidden="true"></i>{% if lang == 'bn' %}সময় দেখে বুকিং{% else %}Scheduled appointments{% endif %}</li>
+      <li><i class="bi bi-wallet2" aria-hidden="true"></i>{% if lang == 'bn' %}পেমেন্টের একাধিক উপায়{% else %}Flexible payments{% endif %}</li>
+      <li><i class="bi bi-hospital" aria-hidden="true"></i>{% if lang == 'bn' %}চেম্বারে ও অনলাইনে{% else %}Online & in-person care{% endif %}</li>
+      <li><i class="bi bi-shield-lock" aria-hidden="true"></i>{% if lang == 'bn' %}রোগীর গোপনীয়তা{% else %}Patient privacy{% endif %}</li>
+    </ul>
     </section>
     <section>
       <h2 id="compare">{% if lang == 'bn' %}কোন ধরনের পরামর্শ আপনার জন্য উপযুক্ত?{% else %}Which Consultation Is Right for You?{% endif %}</h2>
@@ -58,7 +56,7 @@
       <h2>{% if lang == 'bn' %}যেভাবে সেবা নেবেন{% else %}How It Works{% endif %}</h2>
       <ol class="sv-steps">{% for icon, title, text in steps %}<li><span><i class="bi bi-{{ icon }}" aria-hidden="true"></i>{{ forloop.counter|stringformat:"02d" }}</span><h3>{{ title }}</h3><p>{{ text }}</p></li>{% endfor %}</ol>
     </section>
-    <section>
+    <section id="payment-options">
       <h2>{% if lang == 'bn' %}সহজ ও নিরাপদ পেমেন্ট{% else %}Simple, Secure & Flexible Payments{% endif %}</h2>
       <div class="sv-pair">
         <article class="sv-card"><i class="bi bi-credit-card sv-icon" aria-hidden="true"></i><h3>{% if lang == 'bn' %}অনলাইনে পেমেন্ট{% else %}Pay Online{% endif %}</h3>
@@ -87,7 +85,7 @@
       <div class="sv-pair">{% for item, title in guides %}<a class="sv-guide" href="/services/{{ item.slug }}/">{% if item.image %}<img src="{{ item.image.url }}" width="76" height="60" alt="" loading="lazy">{% endif %}{{ title }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a>{% endfor %}</div>
     </section>
     {% endif %}
-    <section class="sv-faq">
+    <section class="sv-faq" id="service-faq">
       <h2>{% if lang == 'bn' %}সাধারণ প্রশ্ন ও উত্তর{% else %}Frequently Asked Questions{% endif %}</h2>
       {% for question, answer in questions %}<details name="service-faq"><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
     </section>
