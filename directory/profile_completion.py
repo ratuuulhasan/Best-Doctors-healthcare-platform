@@ -251,6 +251,7 @@ def complete_profile(request, step=None):
         "uploads": [name for name in UPLOAD_FIELDS if getattr(draft, name)],
         "draft": draft if draft.pk else None,
         "plan": plan,
+        "plan_content": plan_content(plan.code, plan, language),
     }
     with override(language):
         if step == "practice":
@@ -282,7 +283,6 @@ def complete_profile(request, step=None):
                 form=consent,
                 sections=sections,
                 incomplete=incomplete,
-                plan_content=plan_content(plan.code, plan, language),
             )
         else:
             partial = is_post and request.POST.get("action") == "save"

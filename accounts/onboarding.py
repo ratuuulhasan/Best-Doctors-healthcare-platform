@@ -80,6 +80,27 @@ def plan_content(code, plan, language):
     return {"title": title, "benefits": benefits or defaults}
 
 
+@transaction.atomic
+def resume_plan(request, user):
+    """Continue the same doctor's saved choice only after all required checks."""
+    key = f"doctor_plan_{user.pk}"
+    if not request.session.get(key):
+        return onboarding_route(user)
+    owner = User.objects.select_for_update().get(pk=user.pk)
+    if not needs_onboarding(owner):
+        return "dashboard"
+    if owner.awaiting_activation or legacy_doctor_signup(owner):
+        return "doctor-onboarding"
+    if SMSClient().is_configured() and not owner.phone_verified:
+        return "phone-verify"
+    plan = listing_plans().filter(pk=request.session.pop(key)).first()
+    if not plan:
+        return "doctor-onboarding"
+    owner.onboarding_plan = plan
+    owner.save(update_fields=["onboarding_plan"])
+    return "doctor-profile-completion"
+
+
 def onboarding_route(user):
     if user.onboarding_plan_id and DoctorProfileCompletion.objects.filter(owner=user).exists():
         return "doctor-profile-completion"
@@ -220,17 +241,8 @@ def doctor_onboarding(request):
         choices = request.POST.getlist("plan")
         plan = plans.filter(code=choices[0]).first() if len(choices) == 1 else None
         if plan:
-            if verification_required or phone_required:
-                request.session[preference] = plan.pk
-                return redirect("doctor-onboarding" if verification_required else "phone-verify")
-            request.session.pop(preference, None)
-            owner = User.objects.select_for_update().get(pk=request.user.pk)
-            if not needs_onboarding(owner):
-                return redirect("dashboard")
-            if owner.onboarding_plan_id != plan.pk:
-                owner.onboarding_plan = plan
-                owner.save(update_fields=["onboarding_plan"])
-            return redirect("doctor-profile-completion")
+            request.session[preference] = plan.pk
+            return redirect(resume_plan(request, request.user))
         invalid_plan = True
     cards = []
     language = get_lang(request)

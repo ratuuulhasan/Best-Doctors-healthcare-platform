@@ -1,4 +1,18 @@
 .profile-completion { max-width: 56rem; }
+.profile-field-label { display: flex; align-items: baseline; gap: .25rem; }
+.profile-field-label span { color: var(--teal-dark); }
+.profile-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding: .75rem 1rem;
+  margin-block: 1rem;
+  background: var(--teal-light);
+  border-radius: var(--r-md);
+  overflow-wrap: anywhere;
+}
 .profile-completion progress { width: 100%; accent-color: var(--teal); }
 .profile-completion nav ol {
   display: flex;

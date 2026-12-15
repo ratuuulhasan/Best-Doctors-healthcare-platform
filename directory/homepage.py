@@ -74,7 +74,7 @@ def homepage_directory():
                                              specialties[pair[0]].name, pair))[:18]
     return {
         "home_specialties": ranked(specialties, specialty_counts)[:12],
-        "home_doctors": search({}).order_by("-review_count", "-score", "-experience", "pk")[:6],
+        "home_doctors": search({}).order_by("-paid_featured", "-review_count", "-score", "-experience", "pk")[:6],
         "doctor_total": len(specialties_by_doctor),
         "home_divisions": ranked(divisions, division_counts)[:8],
         "home_districts": ranked(districts, district_counts),

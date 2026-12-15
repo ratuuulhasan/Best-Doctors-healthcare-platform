@@ -27,7 +27,7 @@ from directory.models import Doctor, Specialty
 from directory.contact import phone_digits
 from publishing.i18n import get_lang
 from .models import User
-from .onboarding import needs_onboarding, onboarding_route
+from .onboarding import needs_onboarding, onboarding_route, resume_plan
 from .activity import record_admin_action
 from .rbac import admin_required, is_admin
 
@@ -547,7 +547,7 @@ def activate(request, pk, token):
         user.save(update_fields=["is_active", "awaiting_activation", "email_verified"])
         if user.role == "doctor" and request.user.pk == user.pk:
             if needs_onboarding(user):
-                return redirect(onboarding_route(user))
+                return redirect(resume_plan(request, user))
             return redirect("dashboard")
         messages.success(request, "Your account is activated. Please sign in.")
         return redirect(login_route)
@@ -711,7 +711,7 @@ def phone_verify(request):
             ok, msg = verify_phone_otp(request.user, phone, code)
             (messages.success if ok else messages.error)(request, msg)
             if ok:
-                return redirect("doctor-onboarding" if needs_onboarding(request.user) else "phone-verify")
+                return redirect(resume_plan(request, request.user) if needs_onboarding(request.user) else "phone-verify")
     return render(
         request,
         "registration/phone_verify.html",

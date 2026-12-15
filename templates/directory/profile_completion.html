@@ -7,6 +7,12 @@
 <section class="wrap section profile-completion">
   <h1>{{ title }}</h1>
   {% if not admin_review %}
+    {% if step != "review" %}
+      <div class="profile-selection">
+        <span><strong>{{ plan_content.title }}</strong> · {% plan_money plan.checkout_total plan.checkout_currency lang %}{% if plan.code != "basic" %} / {{ plan.term_months }} {% if lang == "bn" %}মাস{% else %}month{{ plan.term_months|pluralize }}{% endif %}{% endif %}</span>
+        <a href="{% url 'doctor-onboarding' %}">{% if lang == "bn" %}প্ল্যান পরিবর্তন{% else %}Change plan{% endif %}</a>
+      </div>
+    {% endif %}
     <p id="profile-progress">{% if lang == "bn" %}ধাপ {{ step_number }} / {{ step_count }}{% else %}Step {{ step_number }} of {{ step_count }}{% endif %}</p>
     <progress value="{{ step_number }}" max="{{ step_count }}" aria-labelledby="profile-progress"></progress>
     <nav aria-label="{% if lang == 'bn' %}প্রোফাইলের ধাপ{% else %}Profile steps{% endif %}">
@@ -18,6 +24,8 @@
     </nav>
     {% if step == "personal" %}
       <p>{% if lang == "bn" %}অ্যাকাউন্টের ইমেইল ও ফোন নম্বর পর্যালোচনা ও পেমেন্টের জন্য ব্যবহৃত হবে।{% else %}Your account email and phone are used for review and payment.{% endif %}</p>
+    {% elif step == "practice" %}
+      <p>{% if lang == "bn" %}অনুমোদনের পর রোগীরা আপনার চেম্বারের ঠিকানা, ফোন নম্বর, সময়সূচি ও ফি দেখতে পাবেন। হাসপাতাল নির্বাচন করলে সেই হাসপাতালের তালিকাতেও আপনার প্রোফাইল যুক্ত হবে।{% else %}After approval, patients can see your chamber address, contact number, schedule and fee. Select a hospital to appear in its doctor list.{% endif %}</p>
     {% elif step == "documents" %}
       <p>{% if lang == "bn" %}আপনার সনদ ও সহায়ক নথি শুধু আপনি ও অনুমোদিত পর্যালোচক দেখতে পারবেন।{% else %}Your certificates and supporting documents are visible to you and authorized reviewers.{% endif %}</p>
     {% elif step == "review" %}
@@ -75,8 +83,10 @@
       {{ form.non_field_errors }}
       {% for field in form %}
         <div class="form-group">
-          {{ field.label_tag }}
-          {% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}
+          <div class="profile-field-label">
+            {{ field.label_tag }}
+            {% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}
+          </div>
           {{ field }}
           {% if field.name in uploads %}<p>{% if lang == "bn" %}একটি ফাইল সংরক্ষিত আছে। বদলাতে নতুন ফাইল দিন।{% else %}A file is saved. Upload a new file to replace it.{% endif %}</p>{% endif %}
           {{ field.errors }}

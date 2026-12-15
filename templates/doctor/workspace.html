@@ -32,6 +32,7 @@
       {% if not doctor %}
         <p>{% if lang == 'bn' %}প্ল্যান বেছে নিয়ে পেশাগত তথ্য ও প্রয়োজনীয় নথি জমা দিন। অনুমোদনের পর রোগীরা আপনার প্রোফাইল দেখতে পাবেন।{% else %}Choose a plan and submit your professional details and documents. Your profile will appear after approval.{% endif %}</p>
         {% if dm.verify %}
+          {% if dm.selected %}<p>{% if lang == 'bn' %}আপনার পছন্দ {{ plan_info.title }}। প্রোফাইল পূরণ করতে ইমেইলে পাঠানো লিংকটি খুলুন।{% else %}You chose {{ plan_info.title }}. Open the verification link in your email to complete your profile.{% endif %}</p>{% endif %}
           <a class="btn btn-primary" href="{% url 'doctor-onboarding' %}">{% if lang == 'bn' %}আপনার প্ল্যান বেছে নিন{% else %}Choose Your Plan{% endif %}</a>
           <a href="{% url 'resend-activation' %}">{% if lang == 'bn' %}যাচাইয়ের ইমেইল আবার পাঠান{% else %}Resend verification email{% endif %}</a>
         {% elif dm.selected %}
@@ -52,6 +53,14 @@
       {% endif %}
     </section>
     {% else %}
+    <section class="dw-box">
+      <h2>{% if lang == 'bn' %}রোগীরা যে তথ্য দেখেন{% else %}Your public profile{% endif %}</h2>
+      <p>{{ doctor.specialty|directory_name:lang }}{% if doctor.degrees %} · {{ doctor.degrees }}{% endif %}{% if doctor.hospital %} · {{ doctor.hospital|directory_name:lang }}{% endif %}{% if doctor.location %} · {{ doctor.location|directory_name:lang }}{% endif %}</p>
+      <div class="dw-profile-actions">
+        <a class="btn btn-primary" href="{{ doctor.get_absolute_url }}">{% if lang == 'bn' %}প্রোফাইল দেখুন{% else %}View profile{% endif %}</a>
+        <a class="btn btn-outline" href="/dashboard/profile/">{% if lang == 'bn' %}তথ্য সম্পাদনা{% else %}Edit details{% endif %}</a>
+      </div>
+    </section>
     <div class="dw-metrics">
     {% for key,label,count in metrics %}<a href="?show={{ key }}#visits">{{ label }}<strong>{{ count }}</strong></a>{% endfor %}
     <div>{% if lang == 'bn' %}আদায় করা ফি{% else %}Collected fees{% endif %}<strong>৳{{ collected|floatformat:"-2" }}</strong></div>

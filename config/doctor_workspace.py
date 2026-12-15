@@ -29,11 +29,14 @@ def doctor_menu(request):
     approved = bool(doctor and doctor.active and doctor.status == 'approved')
     checkout = bool(doctor and doctor.status == 'inactive' and doctor.awaiting_woo_payment())
     selected = listing_plans().filter(pk=user.onboarding_plan_id).first() if user.onboarding_plan_id else None
+    if not doctor and request.session.get(f"doctor_plan_{user.pk}"):
+        selected = listing_plans().filter(pk=request.session[f"doctor_plan_{user.pk}"]).first() or selected
     name = (doctor.name_bn if bn and doctor else '') or (doctor.name if doctor else user.get_full_name()) or user.username
     stage = 1
     verify = not doctor and (user.awaiting_activation or legacy_doctor_signup(user))
     if verify:
-        status = tr('Verify email', 'ইমেইল যাচাই করুন')
+        stage = 2 if selected else 1
+        status = tr('Verify email', 'ইমেইল যাচাই করুন') if selected else tr('Choose plan', 'প্ল্যান নির্বাচন')
     elif not doctor:
         if selected:
             stage = 2

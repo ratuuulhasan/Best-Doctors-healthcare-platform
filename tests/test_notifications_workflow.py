@@ -23,7 +23,7 @@ from billing.patients import reconcile_patient, submit_receipt
 from care.channels import ChannelResult
 from care.models import Appointment, Notification, NotificationDelivery, NotificationPreference
 from care.notifications import dispatch_queued
-from directory.models import Department, District, Division, Doctor, DoctorProfileCompletion, Specialty, Upazila
+from directory.models import Department, District, Division, Doctor, DoctorProfileCompletion, Hospital, Specialty, Upazila
 
 
 @override_settings(
@@ -40,6 +40,7 @@ class NotificationWorkflowTests(TestCase):
         division = Division.objects.create(name="Division", slug="notification-division")
         self.district = District.objects.create(name="District", slug="notification-district", division=division)
         self.city = Upazila.objects.create(name="City", slug="notification-city", district=self.district)
+        self.hospital = Hospital.objects.create(name="City Clinic", slug="workflow-clinic", location=self.city)
         self.specialty = Specialty.objects.get(slug="neurology")
         self.department = self.specialty.department or Department.objects.get(slug="neurosciences")
         self.slot = (timezone.localtime() + timedelta(days=2)).replace(hour=10, minute=0, second=0, microsecond=0)
@@ -57,7 +58,7 @@ class NotificationWorkflowTests(TestCase):
     def chamber_data(self, number=0):
         return {"fee": 700 + number * 100, "days": [self.slot.weekday()],
                 "opens": "09:00", "closes": "13:00", "languages": "Bangla",
-                "clinic": f"Clinic {number}", "clinic_address": "Clinic Street",
+                "hospital": self.hospital.pk, "clinic": f"Clinic {number}", "clinic_address": "Clinic Street",
                 "chamber_district": self.district.pk, "chamber_city": self.city.pk,
                 "chamber_name": f"Chamber {number}", "chamber_address": f"Chamber Street {number}",
                 "clinic_phone": "01712345670"}
@@ -168,7 +169,12 @@ class NotificationWorkflowTests(TestCase):
         duplicate = Client().post(join, {**data, "email": data["email"].upper()})
         self.assertTrue(duplicate.context["form"].has_error("email"))
         self.assertEqual(User.objects.filter(email__iexact=data["email"]).count(), 1)
-        self.assertRedirects(client.get(activation), plan_url)
+        self.assertRedirects(client.get(activation), reverse("doctor-profile-completion"), fetch_redirect_response=False)
+        user.refresh_from_db()
+        self.assertEqual(user.onboarding_plan.code, "pro")
+        page = client.get(reverse("doctor-profile-completion"), follow=True)
+        self.assertContains(page, "৳1,500")
+        self.assertEqual(page.context["form"]["name"].value(), data["full_name"])
         self.assertContains(client.get(plan_url), 'name="plan"')
         self.assertFalse(Doctor.objects.filter(owner=user).exists())
 
@@ -506,7 +512,18 @@ class NotificationWorkflowTests(TestCase):
             self.assertEqual(self.staff.get(document).status_code, 200)
             self.assertEqual(self.staff.post(approval).status_code, 302)
             self.assertTrue(Doctor.public().filter(pk=doctor.pk).exists())
-            public_profile = Client().get(doctor.get_absolute_url())
+            visitor = Client()
+            home = visitor.get("/")
+            self.assertIn(doctor, home.context["home_doctors"])
+            if code == "pro":
+                self.assertEqual(home.context["home_doctors"][0], doctor)
+            self.assertContains(visitor.get(f"/hospitals/{self.hospital.slug}/"), doctor.get_absolute_url())
+            self.assertIn(doctor, visitor.get("/doctors/", {"hospital": self.hospital.pk}).context["page"])
+            self.assertIn(doctor, visitor.get("/doctors/", {"district": self.district.pk,
+                                                            "specialty": self.specialty.pk}).context["page"])
+            self.assertContains(visitor.get(f"/specialties/{self.specialty.slug}/"), doctor.get_absolute_url())
+            self.assertContains(doctor_client.get("/dashboard/"), doctor.get_absolute_url())
+            public_profile = visitor.get(doctor.get_absolute_url())
             self.assertContains(public_profile, "+8801712345670")
             for private_value in (doctor.owner.email, doctor.owner.phone, "Private address", document):
                 self.assertNotContains(public_profile, private_value)

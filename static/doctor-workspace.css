@@ -42,6 +42,7 @@ body .dw-links .dw-exit:hover {background:#fff0ef}
 .dw-metrics {grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
 .dw-metrics>* {font-size:var(--text-md); color:var(--ink-mid); padding:16px}
 .dw-metrics strong {display:block; color:var(--teal-dark); font-size:var(--profile-title)}
+.dw-profile-actions {display:flex; flex-wrap:wrap; gap:.6rem}
 .dw-row,.dw-visit {display:block; padding:12px 0; border-top:1px solid var(--border); font-size:var(--text-md)}
 .dw-row i {color:var(--teal); font-size:10px}
 .dw-tabs,.dw-visit form {flex-wrap:wrap; gap:8px; margin-bottom:12px}
