@@ -31,11 +31,11 @@
     <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:1rem;max-height:360px;overflow-y:auto;margin-bottom:1rem">
       {% for msg in chat_messages %}
       <div style="margin-bottom:.75rem;padding:.6rem .9rem;border-radius:var(--r-md);background:{% if msg.sender_id == user.pk %}var(--teal-light){% else %}var(--white){% endif %};border:1px solid var(--border)">
-        <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--ink-soft);margin-bottom:.2rem">
+        <div style="display:flex;justify-content:space-between;font-size:var(--text-xs);color:var(--ink-soft);margin-bottom:.2rem">
           <strong>{{ msg.sender.get_full_name|default:msg.sender.username }}</strong>
           <span>{{ msg.created|date:"M d, H:i" }}</span>
         </div>
-        <div style="font-size:.92rem">{{ msg.body|linebreaksbr }}</div>
+        <div style="font-size:var(--text-md)">{{ msg.body|linebreaksbr }}</div>
       </div>
       {% empty %}
       <p style="color:var(--ink-soft);text-align:center;margin:1rem 0">{% if lang == "bn" %}এখনও কোনো বার্তা নেই। নিচে নিরাপদে বার্তা পাঠান।{% else %}No messages yet. Start your secure consultation chat below.{% endif %}</p>

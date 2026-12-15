@@ -8,7 +8,7 @@
       <div class="auth-brand">
         <div class="cross-icon">✚</div>
         <h1>BEST <span>DOCTORS</span></h1>
-        <p style="color:rgba(255,255,255,.75);font-size:.88rem">{% if lang == 'bn' %}বাংলাদেশের বিশ্বস্ত স্বাস্থ্যসেবা ডিরেক্টরি{% else %}Bangladesh's healthcare directory{% endif %}</p>
+        <p style="color:rgba(255,255,255,.75);font-size:var(--text-sm)">{% if lang == 'bn' %}বাংলাদেশের বিশ্বস্ত স্বাস্থ্যসেবা ডিরেক্টরি{% else %}Bangladesh's healthcare directory{% endif %}</p>
       </div>
       <h2>{% if lang == 'bn' %}আপনার স্বাস্থ্যে আমাদের অগ্রাধিকার{% else %}Your health, our priority.{% endif %}</h2>
       <p>{% if lang == 'bn' %}ডাক্তার ও বিশেষজ্ঞ খুঁজুন, অ্যাপয়েন্টমেন্ট নিন এবং আপনার স্বাস্থ্যসেবা পরিচালনা করুন।{% else %}Find the right specialist, book appointments, and manage your healthcare journey.{% endif %}</p>
@@ -79,10 +79,10 @@
       <div class="auth-divider">{% if lang == 'bn' %}BEST DOCTORS-এ নতুন?{% else %}New to BEST DOCTORS?{% endif %}</div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
-        <a href="{% url 'patient-signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn btn-outline btn-block" style="font-size:.82rem">
+        <a href="{% url 'patient-signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn btn-outline btn-block" style="font-size:var(--text-xs)">
           🩺 {% if lang == 'bn' %}রোগী নিবন্ধন{% else %}Patient Registration{% endif %}
         </a>
-        <a href="{% url 'doctor-join' %}" class="btn btn-outline btn-block" style="font-size:.82rem">
+        <a href="{% url 'doctor-join' %}" class="btn btn-outline btn-block" style="font-size:var(--text-xs)">
           {% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}
         </a>
       </div>

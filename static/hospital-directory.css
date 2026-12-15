@@ -6,7 +6,7 @@
 
 .hospital-search h1 {
   margin: 0 0 .85rem;
-  font-size: clamp(1.8rem, 3.5vw, 2.65rem);
+  font-size: var(--page-title);
 }
 
 .hospital-searchline {
@@ -100,7 +100,7 @@
 .hospital-results-heading h2 {
   flex-shrink: 1;
   margin: 0;
-  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-size: var(--section-title);
 }
 
 .hospital-results-heading small {
@@ -155,7 +155,7 @@
 
 .hospital-card-body h3 {
   margin: 0 0 .4rem;
-  font-size: var(--text-lg);
+  font-size: var(--nav-size);
 }
 
 .hospital-card-body h3 a {

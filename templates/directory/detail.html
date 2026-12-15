@@ -8,7 +8,7 @@
 <!-- Profile hero banner -->
 <section class="profile-hero">
   <div class="wrap">
-    <p style="font-size:.82rem;opacity:.7;margin-bottom:.5rem">
+    <p style="font-size:var(--text-xs);opacity:.7;margin-bottom:.5rem">
       <a href="/" style="color:rgba(255,255,255,.75)">{{ ui.home }}</a> /
       <a href="/doctors/" style="color:rgba(255,255,255,.75)">{{ ui.doctors }}</a> /
       <a href="/specialties/{{ doctor.specialty.slug }}/" style="color:rgba(255,255,255,.75)">{{ doctor.specialty|directory_name:lang }}</a>
@@ -70,10 +70,10 @@
   <style>
     .doc-summary-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-bottom: 1.25rem; }
     .doc-stat-card { padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .25rem; margin: 0; }
-    .doc-stat-card small { font-size: .8rem; color: var(--ink-soft); font-weight: 600; }
-    .doc-stat-card strong { font-size: 1.15rem; color: var(--teal-dark); }
+    .doc-stat-card small { font-size: var(--text-xs); color: var(--ink-soft); font-weight: 600; }
+    .doc-stat-card strong { font-size: var(--text-lg); color: var(--teal-dark); }
     .doc-profile-tabs { display: flex; gap: .5rem; overflow-x: auto; border-bottom: 2px solid var(--border); padding-bottom: .5rem; margin-bottom: 1.35rem; }
-    .doc-tab { padding: .48rem .9rem; border-radius: .5rem; font-weight: 600; font-size: .9rem; color: var(--ink-mid); text-decoration: none; white-space: nowrap; }
+    .doc-tab { padding: .48rem .9rem; border-radius: .5rem; font-weight: 600; font-size: var(--text-sm); color: var(--ink-mid); text-decoration: none; white-space: nowrap; }
     .doc-tab:hover { background: var(--teal-light); color: var(--teal-dark); }
     .doc-tab.active { background: var(--teal); color: var(--white); }
     @media (max-width: 760px) { .doc-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -140,11 +140,11 @@
             <h3>{{ c }}</h3>
             {% if c.open_now %}<span class="open-pill">{{ ui.open_now }}</span>{% else %}<span class="closed-pill">{{ ui.closed }}</span>{% endif %}
           </div>
-          <p style="font-size:.85rem;color:var(--ink-soft)"><i class="bi bi-hospital"></i> {% if c.clinic_name %}{{ c.clinic_name }}{% elif c.hospital %}{{ c.hospital|directory_name:lang }}{% else %}{{ c.name }}{% endif %}</p>
-          <p style="font-size:.88rem">{{ c.address }}</p>
+          <p style="font-size:var(--text-sm);color:var(--ink-soft)"><i class="bi bi-hospital"></i> {% if c.clinic_name %}{{ c.clinic_name }}{% elif c.hospital %}{{ c.hospital|directory_name:lang }}{% else %}{{ c.name }}{% endif %}</p>
+          <p style="font-size:var(--text-sm)">{{ c.address }}</p>
           {% with location=c.effective_location %}{% if location %}<p><i class="bi bi-geo-alt"></i> {{ location|directory_name:lang }}, {{ location.district|directory_name:lang }}{% if c.area %}, {{ c.area|directory_name:lang }}{% endif %}</p>{% endif %}{% endwith %}
           {% if c.consultation_fee != None %}<p><strong>৳{{ c.consultation_fee }}</strong> · {{ "Consultation fee"|appointment_label:lang }}</p>{% endif %}
-          {% if c.instructions %}<p style="font-size:.82rem;color:var(--ink-soft)">{{ c.instructions }}</p>{% endif %}
+          {% if c.instructions %}<p style="font-size:var(--text-xs);color:var(--ink-soft)">{{ c.instructions }}</p>{% endif %}
 
           <div style="margin:.5rem 0">
             {% for schedule in c.schedules.all %}
@@ -180,9 +180,9 @@
           <div style="flex:1">
             {% for row in distribution %}
             <div class="rating-bar">
-              <span style="width:1.4rem;text-align:right;font-size:.8rem">{{ row.rating }}★</span>
+              <span style="width:1.4rem;text-align:right;font-size:var(--text-xs)">{{ row.rating }}★</span>
               <div class="rating-bar-bg"><div class="rating-bar-fill" style="width:{{ row.total }}0%;max-width:100%"></div></div>
-              <span style="font-size:.78rem;color:var(--ink-soft);width:1.5rem">{{ row.total }}</span>
+              <span style="font-size:var(--text-xs);color:var(--ink-soft);width:1.5rem">{{ row.total }}</span>
             </div>
             {% endfor %}
           </div>
@@ -192,12 +192,12 @@
         <div style="border-bottom:1px solid var(--border);padding:.8rem 0">
           <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem">
             <span class="rating-stars">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
-            <span style="font-size:.8rem;color:var(--ink-soft)">{{ r.created|date }}</span>
-            {% if r.verified_visit %}<span class="pill badge-verified" style="font-size:.7rem">{{ "Verified patient"|appointment_label:lang }}</span>{% endif %}
+            <span style="font-size:var(--text-xs);color:var(--ink-soft)">{{ r.created|date }}</span>
+            {% if r.verified_visit %}<span class="pill badge-verified" style="font-size:var(--text-xs)">{{ "Verified patient"|appointment_label:lang }}</span>{% endif %}
           </div>
-          <p style="margin:0;font-size:.9rem">{{ r.body }}</p>
+          <p style="margin:0;font-size:var(--text-sm)">{{ r.body }}</p>
           {% if r.communication or r.professionalism or r.waiting_time %}
-          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem;font-size:.75rem;color:var(--ink-soft)">
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.3rem;font-size:var(--text-xs);color:var(--ink-soft)">
             {% if r.communication %}<span>{% if lang == "bn" %}যোগাযোগ{% else %}Communication{% endif %} {{ r.communication }}/5</span>{% endif %}
             {% if r.professionalism %}<span>{% if lang == "bn" %}পেশাদারিত্ব{% else %}Professionalism{% endif %} {{ r.professionalism }}/5</span>{% endif %}
             {% if r.waiting_time %}<span>{% if lang == "bn" %}অপেক্ষার সময়{% else %}Wait{% endif %} {{ r.waiting_time }}/5</span>{% endif %}
@@ -205,7 +205,7 @@
           </div>
           {% endif %}
           <form method="post" action="/reviews/{{ r.pk }}/report/" style="margin-top:.3rem">{% csrf_token %}
-            <button type="submit" class="btn btn-outline btn-sm" style="font-size:.75rem">{% if lang == "bn" %}রিপোর্ট করুন{% else %}Report{% endif %}</button>
+            <button type="submit" class="btn btn-outline btn-sm" style="font-size:var(--text-xs)">{% if lang == "bn" %}রিপোর্ট করুন{% else %}Report{% endif %}</button>
           </form>
         </div>
         {% empty %}
@@ -250,11 +250,11 @@
         <h2>{% if lang == "bn" %}যাচাইকরণ{% else %}Verification{% endif %}</h2>
         {% if doctor.verified %}
         <p><span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span></p>
-        <p style="font-size:.88rem">{% if lang == "bn" %}বেস্ট ডক্টর্সের দল এই প্রোফাইলটি যাচাই করেছে।{% else %}Profile verified by the BEST DOCTORS directory team.{% endif %}</p>
+        <p style="font-size:var(--text-sm)">{% if lang == "bn" %}বেস্ট ডক্টর্সের দল এই প্রোফাইলটি যাচাই করেছে।{% else %}Profile verified by the BEST DOCTORS directory team.{% endif %}</p>
         {% else %}
-        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == "bn" %}এই প্রোফাইলের যাচাইয়ের তথ্য নেই।{% else %}Verification has not been recorded for this profile.{% endif %}</p>
+        <p style="font-size:var(--text-sm);color:var(--ink-soft)">{% if lang == "bn" %}এই প্রোফাইলের যাচাইয়ের তথ্য নেই।{% else %}Verification has not been recorded for this profile.{% endif %}</p>
         {% endif %}
-        {% if doctor.registration_id %}<p style="font-size:.82rem">{{ "Registration number"|appointment_label:lang }} · {{ doctor.registration_id }}</p>{% endif %}
+        {% if doctor.registration_id %}<p style="font-size:var(--text-xs)">{{ "Registration number"|appointment_label:lang }} · {{ doctor.registration_id }}</p>{% endif %}
         {% if doctor.profile_completion.bmdc_number %}<p>{{ "BMDC registration number"|appointment_label:lang }} · {{ doctor.profile_completion.bmdc_number }}</p>{% endif %}
       </div>
 
@@ -263,14 +263,14 @@
         <h2>{% if lang == "bn" %}সংশ্লিষ্ট ডাক্তার{% else %}Related Doctors{% endif %}</h2>
         {% for d in related %}
         <div style="display:flex;gap:.7rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border)">
-          {% if d.photo %}<img src="{{ d.photo.url }}" alt="{{ d }}" style="width:40px;height:40px;object-fit:cover;border-radius:50%">{% else %}<div style="width:40px;height:40px;background:var(--teal-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem">🩺</div>{% endif %}
+          {% if d.photo %}<img src="{{ d.photo.url }}" alt="{{ d }}" style="width:40px;height:40px;object-fit:cover;border-radius:50%">{% else %}<div style="width:40px;height:40px;background:var(--teal-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--text-xl)">🩺</div>{% endif %}
           <div>
-            <a href="{{ d.get_absolute_url }}" style="font-size:.88rem;font-weight:700">{{ d }}</a><br>
+            <a href="{{ d.get_absolute_url }}" style="font-size:var(--text-sm);font-weight:700">{{ d }}</a><br>
             <small style="color:var(--ink-soft)">{{ d.specialty }}</small>
           </div>
         </div>
         {% empty %}
-        <p style="color:var(--ink-soft);font-size:.88rem">{% if lang == "bn" %}সংশ্লিষ্ট প্রোফাইল নেই।{% else %}No related listings.{% endif %}</p>
+        <p style="color:var(--ink-soft);font-size:var(--text-sm)">{% if lang == "bn" %}সংশ্লিষ্ট প্রোফাইল নেই।{% else %}No related listings.{% endif %}</p>
         {% endfor %}
       </div>
 
@@ -289,8 +289,8 @@
         <h2>{% if lang == "bn" %}সাধারণ প্রশ্ন{% else %}Frequently Asked Questions{% endif %}</h2>
         {% for faq in faqs %}
         <details style="margin-bottom:.5rem">
-          <summary style="cursor:pointer;font-weight:600;font-size:.9rem">{{ faq }}</summary>
-          <div style="margin-top:.4rem;font-size:.88rem">{{ faq.body|linebreaks }}</div>
+          <summary style="cursor:pointer;font-weight:600;font-size:var(--text-sm)">{{ faq }}</summary>
+          <div style="margin-top:.4rem;font-size:var(--text-sm)">{{ faq.body|linebreaks }}</div>
         </details>
         {% endfor %}
       </div>

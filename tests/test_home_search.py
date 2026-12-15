@@ -46,6 +46,24 @@ class PatientHomeSearchTests(TestCase):
         self.assertContains(resp, "Dr. ENT Approved")
         self.assertNotContains(resp, "Dr. Cardio Approved")
 
+    def test_homepage_counts_match_filtered_directory(self):
+        from directory.models import Chamber, Upazila
+
+        place = Upazila.objects.create(name="Test place", slug="test-place",
+                                      district=District.objects.get(slug="dhaka"))
+        self.hospital.location = place
+        self.hospital.save(update_fields=["location"])
+        self.ent_doc.additional_specialties.add(self.cardio)
+        Chamber.objects.create(doctor=self.ent_doc, name="Second practice", location=place)
+        home = self.client.get(reverse("home"))
+        self.assertEqual(home.context["doctor_total"], 2)
+        self.assertEqual(dict(home.context["home_divisions"])[place.district.division], 2)
+        pairs = {(specialty.pk, district.pk): n for specialty, district, n in home.context["home_pairs"]}
+        self.assertEqual(pairs[self.cardio.pk, place.district_id], 2)
+        for (specialty, district), count in pairs.items():
+            result = self.client.get(reverse("doctors"), {"district": district, "specialty": specialty})
+            self.assertEqual(result.context["page"].paginator.count, count)
+
     def test_no_matching_doctor_shows_clear_empty_state(self):
         resp = self.client.get(reverse("home"), {"q": "xyznonexistentproblem123"})
         self.assertEqual(resp.status_code, 200)

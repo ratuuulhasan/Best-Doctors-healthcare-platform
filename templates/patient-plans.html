@@ -23,8 +23,8 @@
         <h2 style="margin:0">{% if lang == 'bn' %}বিনামূল্যের রোগী{% else %}Free Patient{% endif %}</h2>
         <span class="pill badge-free">{% if lang == 'bn' %}সবসময় বিনামূল্যে{% else %}Free Forever{% endif %}</span>
       </div>
-      <p style="font-size:1.4rem;font-weight:800;color:var(--teal)">৳0 <small style="font-size:.8rem;font-weight:400">{% if lang == 'bn' %}/ সবসময়{% else %}/ forever{% endif %}</small></p>
-      <ul style="margin:.8rem 0 1.2rem;font-size:.9rem;flex:1">
+      <p style="font-size:var(--text-2xl);font-weight:700;color:var(--teal)">৳0 <small style="font-size:var(--text-xs);font-weight:400">{% if lang == 'bn' %}/ সবসময়{% else %}/ forever{% endif %}</small></p>
+      <ul style="margin:.8rem 0 1.2rem;font-size:var(--text-sm);flex:1">
         <li>{% if lang == 'bn' %}ডাক্তার, রোগ ও লক্ষণ দিয়ে খোঁজা{% else %}Doctor, disease &amp; symptom search{% endif %}</li>
         <li>{% if lang == 'bn' %}ডাক্তারের পূর্ণ প্রোফাইল ও চেম্বারের ঠিকানা{% else %}Full doctor profiles &amp; chamber locations{% endif %}</li>
         <li>{% if lang == 'bn' %}পরামর্শ ফি ও হাসপাতালের তথ্য{% else %}Consultation fee &amp; hospital info{% endif %}</li>
@@ -46,8 +46,8 @@
         <h2 style="margin:0">⭐ {{ plan.label }}</h2>
         <span class="pill pill-gold">{% if lang == 'bn' %}প্রিমিয়াম{% else %}Premium{% endif %}</span>
       </div>
-      <p style="font-size:1.5rem;font-weight:800;color:var(--gold-dark)">৳{{ plan.price_bdt }} <small style="font-size:.8rem;font-weight:400">/ {{ plan.days }} days</small></p>
-      <ul style="margin:.8rem 0 1rem;font-size:.9rem;flex:1">
+      <p style="font-size:var(--text-2xl);font-weight:700;color:var(--gold-dark)">৳{{ plan.price_bdt }} <small style="font-size:var(--text-xs);font-weight:400">/ {{ plan.days }} days</small></p>
+      <ul style="margin:.8rem 0 1rem;font-size:var(--text-sm);flex:1">
         <li>{% if lang == 'bn' %}বিনামূল্যের রোগী প্ল্যানের সব সুবিধা{% else %}All Free Patient features{% endif %}</li>
         {% if plan.availability %}<li>{% if lang == 'bn' %}পূর্ণ চেম্বার সময়সূচি ও পরবর্তী সময়{% else %}Full chamber schedules &amp; next open slots{% endif %}</li>{% endif %}
         {% if plan.direct_contact %}<li>{% if lang == 'bn' %}ডাক্তার ও চেম্বারে সরাসরি হোয়াটসঅ্যাপ{% else %}Direct doctor &amp; chamber WhatsApp{% endif %}</li>{% endif %}
@@ -56,7 +56,7 @@
         {% if plan.history %}<li>{% if lang == 'bn' %}সম্পূর্ণ অ্যাপয়েন্টমেন্টের ইতিহাস ও অগ্রগতি{% else %}Complete appointment history &amp; tracking{% endif %}</li>{% endif %}
         {% if plan.support %}<li>{% if lang == 'bn' %}প্রিমিয়াম রোগীদের জন্য বিশেষ সহায়তা{% else %}Dedicated Premium patient support{% endif %}</li>{% endif %}
       </ul>
-      <div style="font-size:.82rem;color:var(--ink-mid);background:rgba(255,255,255,.65);padding:.7rem;border-radius:var(--r-sm);margin-bottom:.8rem">
+      <div style="font-size:var(--text-xs);color:var(--ink-mid);background:rgba(255,255,255,.65);padding:.7rem;border-radius:var(--r-sm);margin-bottom:.8rem">
         {{ plan.instructions|linebreaksbr }}
       </div>
       {% if user.is_authenticated and user.role == "patient" %}
@@ -82,7 +82,7 @@
     {% if plans %}
     <section class="panel">
       <h2>{% if lang == 'bn' %}ম্যানুয়াল পেমেন্টের রসিদ জমা দিন{% else %}Submit Manual Payment Receipt{% endif %}</h2>
-      <p style="font-size:.9rem;color:var(--ink-soft)">{% if lang == 'bn' %}ব্যাংক, বিকাশ বা নগদে পেমেন্ট করেছেন? যাচাইয়ের জন্য নিচে লেনদেন নম্বর জমা দিন।{% else %}Paid via Bank, bKash, or Nagad using the merchant instructions above? Submit your transaction reference below for verification.{% endif %}</p>
+      <p style="font-size:var(--text-sm);color:var(--ink-soft)">{% if lang == 'bn' %}ব্যাংক, বিকাশ বা নগদে পেমেন্ট করেছেন? যাচাইয়ের জন্য নিচে লেনদেন নম্বর জমা দিন।{% else %}Paid via Bank, bKash, or Nagad using the merchant instructions above? Submit your transaction reference below for verification.{% endif %}</p>
       <form method="post">
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
@@ -99,7 +99,7 @@
     <section class="panel">
       <h2>{% if lang == 'bn' %}পেমেন্ট ও সদস্যতার ইতিহাস{% else %}Payment &amp; Subscription History{% endif %}</h2>
       {% for p in payments %}
-      <div style="padding:.6rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:.9rem">
+      <div style="padding:.6rem 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:var(--text-sm)">
         <span><strong>{{ p.plan }}</strong> · {{ p.provider }} ({{ p.reference }}) · ৳{{ p.amount }} · {{ p.created|date }}</span>
         <span>
           <span class="pill {% if p.status == 'settled' %}badge-verified{% elif p.status == 'pending' %}badge-pending{% else %}badge-free{% endif %}">{{ p.status|title }}</span>

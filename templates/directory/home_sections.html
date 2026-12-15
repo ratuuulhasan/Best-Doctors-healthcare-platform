@@ -1,0 +1,75 @@
+{% load directory_tags %}
+{% url 'doctors' as doctors_url %}
+<div class="wrap home-directory-sections">
+  {% if home_specialties %}
+  <section aria-labelledby="home-specialties">
+    <div class="line home-section-heading">
+      <h2 id="home-specialties">{% if lang == 'bn' %}কোন বিশেষজ্ঞ ডাক্তার খুঁজছেন?{% else %}What do you need a doctor for?{% endif %}</h2>
+      <a href="/specialties/">{% if lang == 'bn' %}সব বিশেষজ্ঞতা দেখুন{% else %}View all specialties{% endif %} →</a>
+    </div>
+    <div class="home-index-grid">
+      {% for specialty, count in home_specialties %}
+        <a class="home-index-item" href="{{ doctors_url }}?specialty={{ specialty.pk }}#results">
+          <i class="bi {{ specialty|specialty_icon }} home-browse-icon" aria-hidden="true"></i>
+          <span>{{ specialty|directory_name:lang }}<small>{{ count }} {% if lang == 'bn' %}জন ডাক্তার{% else %}doctor{{ count|pluralize }}{% endif %}</small></span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  {% if home_doctors %}
+  <section aria-labelledby="home-doctors">
+    <div class="line home-section-heading">
+      <h2 id="home-doctors">{% if lang == 'bn' %}ডিরেক্টরির ডাক্তাররা{% else %}Doctors in the directory{% endif %}</h2>
+      <a href="{{ doctors_url }}">{% if lang == 'bn' %}সব ডাক্তার দেখুন{% else %}View all doctors{% endif %} ({{ doctor_total }}) →</a>
+    </div>
+    <div class="home-doctor-grid">
+      {% for d in home_doctors %}{% include "directory/card.html" %}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  {% if home_divisions %}
+  <section aria-labelledby="home-nearby">
+    <div class="line home-section-heading">
+      <h2 id="home-nearby">{% if lang == 'bn' %}আপনার কাছাকাছি ডাক্তার খুঁজুন{% else %}Find doctors near you{% endif %}</h2>
+      {% if home_districts %}<a href="#home-district-list">{% if lang == 'bn' %}সব জেলা দেখুন{% else %}View all districts{% endif %} →</a>{% endif %}
+    </div>
+    <div class="home-index-grid">
+      {% for division, count in home_divisions %}
+        <a class="home-index-item" href="{{ doctors_url }}?division={{ division.pk }}#results"><span>{{ division|directory_name:lang }}<small>{{ count }} {% if lang == 'bn' %}জন ডাক্তার{% else %}doctor{{ count|pluralize }}{% endif %}</small></span></a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  {% if home_districts %}
+  <section aria-labelledby="home-specialists">
+    <h2 id="home-specialists">{% if lang == 'bn' %}জেলা অনুযায়ী বিশেষজ্ঞ{% else %}Specialists by district{% endif %}</h2>
+    {% if home_pairs %}<div class="home-chips">
+      {% for specialty, district, count in home_pairs %}
+        <a class="pill" href="{{ doctors_url }}?district={{ district.pk }}&amp;specialty={{ specialty.pk }}#results">{{ district|directory_name:lang }} · {{ specialty|directory_name:lang }} ({{ count }})</a>
+      {% endfor %}
+    </div>{% endif %}
+    <details><summary>{% if lang == 'bn' %}জেলার ডাক্তার তালিকা{% else %}District doctor listings{% endif %} ({{ home_districts|length }})</summary>
+      <div class="home-chips" id="home-district-list">{% for district, count in home_districts %}
+        <a class="pill" href="{{ doctors_url }}?district={{ district.pk }}#results">{{ district|directory_name:lang }} ({{ count }})</a>
+      {% endfor %}</div>
+    </details>
+  </section>
+  {% endif %}
+  <section class="home-doctor-join" aria-labelledby="home-join">
+    <div><h2 id="home-join">{% if lang == 'bn' %}বাংলাদেশে চিকিৎসা চর্চা করছেন?{% else %}Practising in Bangladesh?{% endif %}</h2>
+    <p>{% if lang == 'bn' %}রোগীদের জন্য আপনার চেম্বার, সময়সূচি ও ফি প্রোফাইলে যুক্ত করুন।{% else %}List your chambers, hours and fees so patients can find you.{% endif %}</p></div>
+    <a class="btn" href="{% url 'doctor-join' %}">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a doctor{% endif %} →</a>
+  </section>
+  {% if home_faqs %}
+  <section aria-labelledby="home-faq">
+    <h2 id="home-faq">{% if lang == 'bn' %}সাধারণ প্রশ্নের উত্তর{% else %}Questions, answered{% endif %}</h2>
+    <div class="home-faq-grid">
+      {% for faq in home_faqs %}
+        <details><summary>{{ faq|directory_name:lang }}</summary>{{ faq.body|linebreaks }}</details>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>

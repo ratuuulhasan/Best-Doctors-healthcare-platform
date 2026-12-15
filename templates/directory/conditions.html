@@ -6,11 +6,11 @@
 <!-- Hero search section -->
 <section class="disease-hero">
   <div class="wrap">
-    <div style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border-radius:var(--r-pill);padding:.35rem 1rem;margin-bottom:.8rem;font-size:.82rem">
+    <div style="display:inline-flex;align-items:center;gap:.5rem;background:rgba(255,255,255,.12);border-radius:var(--r-pill);padding:.35rem 1rem;margin-bottom:.8rem;font-size:var(--text-xs)">
       🔍 {% if lang == 'bn' %}রোগ ও লক্ষণ খুঁজুন{% else %}Symptom &amp; Disease Search{% endif %}
     </div>
     <h1>{% if lang == 'bn' %}সঠিক বিশেষজ্ঞ খুঁজুন{% else %}Find the Right Specialist{% endif %}</h1>
-    <p style="opacity:.88;max-width:600px;margin:.6rem auto 1.5rem;font-size:1.05rem">{% if lang == 'bn' %}রোগ, লক্ষণ বা পরিচিত স্বাস্থ্য সমস্যার নাম লিখে উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Search by disease, symptom, or everyday health problem. We'll suggest the right specialists in English or Bengali.{% endif %}</p>
+    <p style="opacity:.88;max-width:600px;margin:.6rem auto 1.5rem;font-size:var(--text-base)">{% if lang == 'bn' %}রোগ, লক্ষণ বা পরিচিত স্বাস্থ্য সমস্যার নাম লিখে উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Search by disease, symptom, or everyday health problem. We'll suggest the right specialists in English or Bengali.{% endif %}</p>
 
     <form method="get" style="max-width:580px;margin:0 auto">
       <div class="hero-search">
@@ -36,7 +36,7 @@
   <!-- Emergency alert for urgent symptoms -->
   {% if urgent %}
   <div class="emergency-alert" role="alert">
-    <span style="font-size:1.5rem;flex-shrink:0">🚨</span>
+    <span style="font-size:var(--text-2xl);flex-shrink:0">🚨</span>
     <span>
       {% if lang == 'bn' %}<strong>জরুরি সতর্কতা:</strong> তীব্র বুকে ব্যথা, শ্বাসকষ্ট বা হঠাৎ অসাড়তা দেখা দিলে অ্যাপয়েন্টমেন্টের জন্য অপেক্ষা করবেন না। <strong>অবিলম্বে নিকটস্থ জরুরি বিভাগে যান।</strong>{% else %}<strong>Emergency Warning:</strong> If you are experiencing severe chest pain, difficulty breathing, sudden numbness, or other serious symptoms, do not wait for an appointment. <strong>Go to the nearest emergency department immediately.</strong>{% endif %}
     </span>
@@ -94,7 +94,7 @@
     {% include "directory/card.html" %}
     {% empty %}
     <div style="grid-column:1/-1;text-align:center;padding:2.5rem">
-      <p style="font-size:1.1rem">{% if lang == 'bn' %}“<strong>{{ term }}</strong>”-এর জন্য কোনো ডাক্তার পাওয়া যায়নি।{% else %}No published doctors found for "<strong>{{ term }}</strong>".{% endif %}</p>
+      <p style="font-size:var(--text-lg)">{% if lang == 'bn' %}“<strong>{{ term }}</strong>”-এর জন্য কোনো ডাক্তার পাওয়া যায়নি।{% else %}No published doctors found for "<strong>{{ term }}</strong>".{% endif %}</p>
       <p>{% if lang == 'bn' %}অন্য শব্দ দিয়ে খুঁজুন, অথবা <a href="/specialties/">বিশেষজ্ঞতা দেখুন</a>।{% else %}Try different terms, or <a href="/specialties/">browse by specialty</a>.{% endif %}</p>
     </div>
     {% endfor %}

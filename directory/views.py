@@ -28,6 +28,7 @@ from .models import (
     ProfileChange,
 )
 from .search import listing_cards, search, text_match
+from .homepage import hero_search_options, homepage_directory
 
 
 HOSPITAL_PHOTOS = {
@@ -52,11 +53,22 @@ HOSPITAL_PHOTOS = {
 def home(request):
     from .conditions import recommendations
     term = " ".join(request.GET.get("q", "").split())[:150]
-    symptoms, diseases, mapped = recommendations(term)
     is_doctor_directory = request.resolver_match.url_name == "doctors"
+    has_filters = any(value.strip() for key, value in request.GET.items() if key != "page")
+    options = [] if is_doctor_directory else hero_search_options()
+    hero_tags = [option for option in options if option["ids"]]
+    if not is_doctor_directory and not has_filters and not request.GET.get("page"):
+        return render(request, "directory/home.html", {**homepage_directory(), "hero_tags": hero_tags})
+    symptoms, diseases, mapped = recommendations(term)
+    selected = next((option for option in options if term.casefold() in
+                     (option["en"].casefold(), option["bn"])), None)
+    if selected is not None:
+        mapped = Specialty.objects.filter(pk__in=selected["ids"])
     doctor_name = request.GET.get("name", "") if is_doctor_directory else ""
     qs = search(request.GET, mapped=mapped, doctor_name=doctor_name)
-    has_filters = any(value.strip() for key, value in request.GET.items() if key != "page")
+    if selected is not None:
+        additional = Doctor.additional_specialties.through.objects.filter(specialty__in=mapped)
+        qs = qs.filter(Q(specialty__in=mapped) | Q(pk__in=additional.values("doctor_id")))
     sponsored_doctors = []
     suggested_doctors = []
     if is_doctor_directory and not has_filters:
@@ -83,9 +95,11 @@ def home(request):
             "is_doctor_directory": is_doctor_directory,
             "has_filters": has_filters,
             "show_home_results": has_filters or bool(request.GET.get("page")),
+            "hero_tags": hero_tags,
+            "missing_mapping": selected is not None and not selected["ids"],
             "sponsored_doctors": sponsored_doctors,
             "suggested_doctors": suggested_doctors,
-            "urgent": symptoms.filter(urgent=True).exists() or diseases.filter(urgent=True).exists(),
+            "urgent": (selected and selected["urgent"]) or symptoms.filter(urgent=True).exists() or diseases.filter(urgent=True).exists(),
             "suggested_departments": Department.objects.filter(specialties__in=mapped).distinct(),
             "suggested_specialties": mapped,
             "page": Paginator(qs, 9).get_page(request.GET.get("page")),

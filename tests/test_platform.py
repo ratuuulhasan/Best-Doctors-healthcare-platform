@@ -252,7 +252,7 @@ class PlatformTests(TestCase):
                 landing = self.client.get("/")
                 self.assertContains(landing, 'action="/#results"')
                 self.assertContains(landing, 'name="q"', count=1)
-                self.assertNotContains(landing, 'class="doctor-card"')
+                self.assertContains(landing, 'class="doctor-card"')
                 self.assertContains(self.client.get("/", {"q": " "}), 'class="home-hero-photo"')
                 for path in ("/doctors/", "/specialties/", "/hospitals/"):
                     self.assertContains(landing, f'href="{path}"')

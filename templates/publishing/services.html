@@ -34,7 +34,7 @@
         <li style="padding:.4rem 0;border-bottom:1px solid var(--border)">✅ {% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট ইতিহাস{% else %}Appointment history{% endif %}</li>
         <li style="padding:.4rem 0">✅ {% if lang == 'bn' %}বাতিলকরণ ও রিফান্ড ব্যবস্থাপনা{% else %}Cancellation and refund management{% endif %}</li>
       </ul>
-      <div style="background:var(--surface);border-radius:var(--r);padding:1rem;margin-bottom:1.2rem;font-size:.88rem">
+      <div style="background:var(--surface);border-radius:var(--r);padding:1rem;margin-bottom:1.2rem;font-size:var(--text-sm)">
         <strong>{% if lang == 'bn' %}কার্যপ্রবাহ:{% else %}Workflow:{% endif %}</strong><br>
         {% if lang == 'bn' %}
         ডাক্তার বেছে নিন → প্রোফাইল দেখুন → হাসপাতাল/চেম্বার নির্বাচন → তারিখ ও সময় বেছে নিন → ফি পরিশোধ করুন → অ্যাপয়েন্টমেন্ট নিশ্চিত হয়।
@@ -60,16 +60,16 @@
       </p>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:1.2rem">
-        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:.85rem">
+        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:var(--text-sm)">
           💬 {% if lang == 'bn' %}টেক্সট চ্যাট{% else %}Text Chat{% endif %}
         </div>
-        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:.85rem">
+        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:var(--text-sm)">
           📱 {% if lang == 'bn' %}হোয়াটসঅ্যাপ{% else %}WhatsApp{% endif %}
         </div>
-        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:.85rem">
+        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:var(--text-sm)">
           📞 {% if lang == 'bn' %}অডিও কল{% else %}Audio Call{% endif %}
         </div>
-        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:.85rem">
+        <div style="background:var(--surface);border-radius:var(--r);padding:.8rem;text-align:center;font-size:var(--text-sm)">
           🎥 {% if lang == 'bn' %}ভিডিও কল{% else %}Video Call{% endif %}
         </div>
       </div>
@@ -81,7 +81,7 @@
         <li style="padding:.4rem 0">✅ {% if lang == 'bn' %}রোগীর গোপনীয়তা সুরক্ষিত{% else %}Patient privacy protected{% endif %}</li>
       </ul>
 
-      <div style="background:var(--surface);border-radius:var(--r);padding:1rem;margin-bottom:1.2rem;font-size:.88rem">
+      <div style="background:var(--surface);border-radius:var(--r);padding:1rem;margin-bottom:1.2rem;font-size:var(--text-sm)">
         <strong>{% if lang == 'bn' %}কার্যপ্রবাহ:{% else %}Workflow:{% endif %}</strong><br>
         {% if lang == 'bn' %}
         ডাক্তার বেছে নিন → অনলাইন পরামর্শ নির্বাচন → ফি পরিশোধ করুন → চ্যাট/কল শুরু হয়।
@@ -102,30 +102,30 @@
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem">
       {% for step in steps %}
       <div style="text-align:center">
-        <div style="font-size:2rem;margin-bottom:.6rem">{{ step.icon }}</div>
-        <h3 style="font-size:1rem;margin-bottom:.4rem">{{ step.title }}</h3>
-        <p style="font-size:.88rem;color:var(--ink-soft)">{{ step.desc }}</p>
+        <div style="font-size:var(--text-4xl);margin-bottom:.6rem">{{ step.icon }}</div>
+        <h3 style="font-size:var(--text-base);margin-bottom:.4rem">{{ step.title }}</h3>
+        <p style="font-size:var(--text-sm);color:var(--ink-soft)">{{ step.desc }}</p>
       </div>
       {% empty %}
       <div style="text-align:center">
-        <div style="font-size:2rem;margin-bottom:.6rem">🔍</div>
-        <h3 style="font-size:1rem">{% if lang == 'bn' %}ডাক্তার খুঁজুন{% else %}Find a Doctor{% endif %}</h3>
-        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == 'bn' %}নাম, রোগ বা বিশেষত্ব দিয়ে খুঁজুন{% else %}Search by name, disease, or specialty{% endif %}</p>
+        <div style="font-size:var(--text-4xl);margin-bottom:.6rem">🔍</div>
+        <h3 style="font-size:var(--text-base)">{% if lang == 'bn' %}ডাক্তার খুঁজুন{% else %}Find a Doctor{% endif %}</h3>
+        <p style="font-size:var(--text-sm);color:var(--ink-soft)">{% if lang == 'bn' %}নাম, রোগ বা বিশেষত্ব দিয়ে খুঁজুন{% else %}Search by name, disease, or specialty{% endif %}</p>
       </div>
       <div style="text-align:center">
-        <div style="font-size:2rem;margin-bottom:.6rem">📅</div>
-        <h3 style="font-size:1rem">{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট বুক করুন{% else %}Book Appointment{% endif %}</h3>
-        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == 'bn' %}পছন্দের সময় ও চেম্বার নির্বাচন করুন{% else %}Choose your preferred time and chamber{% endif %}</p>
+        <div style="font-size:var(--text-4xl);margin-bottom:.6rem">📅</div>
+        <h3 style="font-size:var(--text-base)">{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট বুক করুন{% else %}Book Appointment{% endif %}</h3>
+        <p style="font-size:var(--text-sm);color:var(--ink-soft)">{% if lang == 'bn' %}পছন্দের সময় ও চেম্বার নির্বাচন করুন{% else %}Choose your preferred time and chamber{% endif %}</p>
       </div>
       <div style="text-align:center">
-        <div style="font-size:2rem;margin-bottom:.6rem">💳</div>
-        <h3 style="font-size:1rem">{% if lang == 'bn' %}পেমেন্ট করুন{% else %}Pay Securely{% endif %}</h3>
-        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == 'bn' %}bKash, Nagad বা কার্ডে নিরাপদ পেমেন্ট{% else %}Secure payment via bKash, Nagad, or card{% endif %}</p>
+        <div style="font-size:var(--text-4xl);margin-bottom:.6rem">💳</div>
+        <h3 style="font-size:var(--text-base)">{% if lang == 'bn' %}পেমেন্ট করুন{% else %}Pay Securely{% endif %}</h3>
+        <p style="font-size:var(--text-sm);color:var(--ink-soft)">{% if lang == 'bn' %}bKash, Nagad বা কার্ডে নিরাপদ পেমেন্ট{% else %}Secure payment via bKash, Nagad, or card{% endif %}</p>
       </div>
       <div style="text-align:center">
-        <div style="font-size:2rem;margin-bottom:.6rem">✅</div>
-        <h3 style="font-size:1rem">{% if lang == 'bn' %}পরামর্শ নিন{% else %}Get Care{% endif %}</h3>
-        <p style="font-size:.88rem;color:var(--ink-soft)">{% if lang == 'bn' %}চেম্বারে যান অথবা অনলাইনে পরামর্শ নিন{% else %}Visit the chamber or consult online{% endif %}</p>
+        <div style="font-size:var(--text-4xl);margin-bottom:.6rem">✅</div>
+        <h3 style="font-size:var(--text-base)">{% if lang == 'bn' %}পরামর্শ নিন{% else %}Get Care{% endif %}</h3>
+        <p style="font-size:var(--text-sm);color:var(--ink-soft)">{% if lang == 'bn' %}চেম্বারে যান অথবা অনলাইনে পরামর্শ নিন{% else %}Visit the chamber or consult online{% endif %}</p>
       </div>
       {% endfor %}
     </div>

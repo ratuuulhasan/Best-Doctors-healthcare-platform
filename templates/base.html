@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="{% static 'site.css' %}">
 <script src="{% static 'site.js' %}" defer></script>
 {% block head %}{% endblock %}
+<link rel="stylesheet" href="{% static 'typography.css' %}">
 </head>
 <body{% if patient_tier == "premium" %} class="theme-premium"{% endif %}>
 <a href="#main" class="skip">{% if lang == 'bn' %}মূল পাতায় যান{% else %}Skip to content{% endif %}</a>
@@ -42,7 +43,7 @@
       <a href="/doctors/" {% if request.path == '/doctors/' %}class="active"{% endif %}>{{ ui.doctors }}</a>
       <a href="/hospitals/" {% if '/hospitals/' in request.path %}class="active"{% endif %}>{{ ui.hospitals }}</a>
       <a href="/specialties/" {% if '/specialties/' in request.path or '/diseases/' in request.path %}class="active"{% endif %}>{{ ui.specialists }}</a>
-      <a href="/services/" {% if '/services/' in request.path %}class="active"{% endif %}>{{ ui.services }}</a>
+      <a href="/services/" {% if '/services/' in request.path %}class="active"{% endif %}>{{ ui.services_link }}</a>
       {% for link in header_menus %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
 
       <!-- Language Switcher -->
@@ -98,7 +99,7 @@
       <a href="/diseases/">{{ ui.symptom_search }}</a>
       <a href="/specialties/">{{ ui.specialists }}</a>
       <a href="/hospitals/">{{ ui.hospitals }}</a>
-      <a href="/services/">{{ ui.services }}</a>
+      <a href="/services/">{{ ui.services_link }}</a>
       <a href="/plans/">{% if lang == 'bn' %}রোগীর সদস্যতা{% else %}Patient Membership{% endif %}</a>
       <a href="/contact/">{{ ui.contact }}</a>
       {% for link in footer_menus %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
@@ -111,10 +112,10 @@
       </form>
     </section>
   </div>
-  {% if site_settings.preview_notice %}<p class="wrap" style="margin-top:1rem;font-size:.82rem;opacity:.6">{{ site_settings.preview_notice }}</p>{% endif %}
+  {% if site_settings.preview_notice %}<p class="wrap" style="margin-top:1rem;font-size:var(--text-xs);opacity:.6">{{ site_settings.preview_notice }}</p>{% endif %}
   <div class="wrap footer-bottom">
     <span>© {% now "Y" %} BEST DOCTORS</span>
-    <span><a href="{% if user.is_authenticated and user.is_staff and user.role == 'admin' %}/dashboard/{% else %}/accounts/login/admin/{% endif %}" style="display:inline;font-size:.78rem;opacity:.75">{{ ui.admin_panel }}</a></span>
+    <span><a href="{% if user.is_authenticated and user.is_staff and user.role == 'admin' %}/dashboard/{% else %}/accounts/login/admin/{% endif %}" style="display:inline;font-size:var(--text-xs);opacity:.75">{{ ui.admin_panel }}</a></span>
   </div>
 </footer>
 

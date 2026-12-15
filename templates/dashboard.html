@@ -74,7 +74,7 @@
         {% else %}{{ doctor.status|ops_label:lang }}{% endif %}
       </span>
     </div>
-    <p style="font-size:.88rem;color:var(--ink-soft)">
+    <p style="font-size:var(--text-sm);color:var(--ink-soft)">
       {% if lang == 'bn' %}প্রোফাইল দেখা হয়েছে{% else %}profile views{% endif %} {{ doctor.views }}
       · {% if lang == 'bn' %}প্ল্যান{% else %}Plan{% endif %}:
       <strong>{% for sub in subscriptions %}{{ sub.plan.label|ops_label:lang }} ({% if lang == 'bn' %}মেয়াদ{% else %}until{% endif %} {{ sub.expires|date }}){% empty %}
@@ -139,7 +139,7 @@
     {% if patient_payments %}
     <h3 style="margin-top:1rem">{% if lang == 'bn' %}সাম্প্রতিক পেমেন্ট{% else %}Recent Payments{% endif %}</h3>
     {% for p in patient_payments %}
-    <div style="font-size:.88rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
+    <div style="font-size:var(--text-sm);padding:.4rem 0;border-bottom:1px solid var(--border)">
       {{ p.created|date }} · {{ p.plan }} · {{ p.provider }} · {{ p.reference }} · ৳{{ p.amount }} ·
       <span class="pill {% if p.status == 'settled' %}badge-verified{% elif p.status == 'pending' %}badge-pending{% else %}badge-free{% endif %}">{{ p.status|ops_label:lang }}</span>
     </div>
@@ -155,7 +155,7 @@
     <div style="display:flex;align-items:flex-start;gap:.8rem;padding:.8rem 0;border-bottom:1px solid var(--border)">
       <div style="flex:1">
         <strong>{% if doctor.pk == a.chamber.doctor_id %}{{ a.name }}{% else %}{{ a.chamber.doctor }}{% endif %}</strong> · {{ a.chamber }} · #{{ a.pk }}
-        <p style="font-size:.85rem;margin:.2rem 0">{{ a.start }} · {{ a.consultation|appointment_label:lang }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>{% if a.priority %} · <span class="pill pill-gold">{% if lang == "bn" %}অগ্রাধিকার{% else %}Priority{% endif %}</span>{% endif %}</p>
+        <p style="font-size:var(--text-sm);margin:.2rem 0">{{ a.start }} · {{ a.consultation|appointment_label:lang }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>{% if a.priority %} · <span class="pill pill-gold">{% if lang == "bn" %}অগ্রাধিকার{% else %}Priority{% endif %}</span>{% endif %}</p>
         {% if a.payment and a.patient_id == user.pk %}<a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}
       </div>
       {% if a.status == 'pending' or a.status == 'confirmed' %}
@@ -175,12 +175,12 @@
     <h2>{{ "Appointment history"|appointment_label:lang }}</h2>
     {% for a in appointments %}
     <details style="margin-bottom:.5rem;border-bottom:1px solid var(--border);padding-bottom:.5rem">
-      <summary style="cursor:pointer;font-size:.9rem">
+      <summary style="cursor:pointer;font-size:var(--text-sm)">
         {{ a.start }} · <strong>{% if doctor.pk == a.chamber.doctor_id %}{{ a.name }}{% else %}{{ a.chamber.doctor }}{% endif %}</strong> · {{ a.chamber }} ·
         <span class="pill {% if a.status == 'completed' %}badge-verified{% elif a.status == 'cancelled' or a.status == 'rejected' %}badge-free{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>
         {% if a.fee != None %} · ৳{{ a.fee }}{% endif %}
       </summary>
-      <div style="margin-top:.4rem;font-size:.88rem">
+      <div style="margin-top:.4rem;font-size:var(--text-sm)">
         #{{ a.pk }} · {{ a.name }} · {{ a.phone }}{% if a.email %} · {{ a.email }}{% endif %}{% if a.age != None %} · {{ a.age }}{% endif %}{% if a.gender %} · {{ a.gender }}{% endif %} · {{ a.consultation|appointment_label:lang }} · {{ a.visit|appointment_label:lang }} · {{ a.chamber.name }}{% if a.chamber.clinic_name %} · {{ a.chamber.clinic_name }}{% elif a.chamber.hospital %} · {{ a.chamber.hospital }}{% endif %} · {{ a.start|date:"DATETIME_FORMAT" }} · ৳{{ a.fee }}
         {% if a.payment %}
           <p>{{ "Payment status"|appointment_label:lang }} · {{ a.payment.status|appointment_label:lang }}{% if a.patient_id == user.pk %} · <a href="{% url 'appointment-checkout' a.pk %}">{{ "Payment"|appointment_label:lang }}</a>{% endif %}</p>
@@ -235,7 +235,7 @@
   <div class="panel">
     <h2>{% if lang == 'bn' %}আমার রিভিউ{% else %}My Reviews{% endif %}</h2>
     {% for r in reviews %}
-    <div style="font-size:.9rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
+    <div style="font-size:var(--text-sm);padding:.4rem 0;border-bottom:1px solid var(--border)">
       ⭐ {{ r.rating }}/5 · {{ r.doctor }} · {{ r.body|truncatechars:120 }}
     </div>
     {% empty %}
@@ -247,7 +247,7 @@
   <div class="panel">
     <h2><a href="{% url 'notification-inbox' %}">{% if lang == "bn" %}বিজ্ঞপ্তি{% else %}Notifications{% endif %}</a></h2>
     {% for n in notifications %}
-    <div style="font-size:.88rem;padding:.4rem 0;border-bottom:1px solid var(--border)">
+    <div style="font-size:var(--text-sm);padding:.4rem 0;border-bottom:1px solid var(--border)">
       <small style="color:var(--ink-soft)">{{ n.created|timesince }} {% if lang == 'bn' %}আগে{% else %}ago{% endif %}</small><br>
       {% if lang == "bn" %}{{ n.message_bn|default:n.message }}{% else %}{{ n.message }}{% endif %}
     </div>

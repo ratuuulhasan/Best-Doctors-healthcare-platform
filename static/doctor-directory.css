@@ -6,7 +6,7 @@
 
 .doctor-directory-search h1 {
   margin: 0 0 .85rem;
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-size: var(--page-title);
 }
 
 .doctor-searchline {
@@ -83,7 +83,7 @@
 .doctor-filter-row select, .doctor-filter-row input, .doctor-more-filters select, .doctor-more-filters input[type="number"] {
   width: 100%;
   margin-top: .2rem;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .doctor-filter-row input[type="search"] {
@@ -130,7 +130,7 @@
 
 .doctor-directory-section h2 {
   margin-bottom: .8rem;
-  font-size: clamp(1.25rem, 2.4vw, 1.7rem);
+  font-size: var(--section-title);
 }
 
 .doctor-results-heading {
@@ -155,7 +155,7 @@
 
 .doctor-result-controls select {
   padding: .35rem .6rem;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .doctor-directory .cards:not(.list) .doctor-card-img {

@@ -8,7 +8,7 @@
       <div class="auth-brand">
         <div class="cross-icon">🏥</div>
         <h1>BEST <span>DOCTORS</span></h1>
-        <p style="color:rgba(255,255,255,.75);font-size:.88rem">{% if lang == 'bn' %}ডাক্তার ও চেম্বারের জন্য সম্পূর্ণ বিনামূল্যে{% else %}100% Free for Doctors &amp; Chambers{% endif %}</p>
+        <p style="color:rgba(255,255,255,.75);font-size:var(--text-sm)">{% if lang == 'bn' %}ডাক্তার ও চেম্বারের জন্য সম্পূর্ণ বিনামূল্যে{% else %}100% Free for Doctors &amp; Chambers{% endif %}</p>
       </div>
       <h2>{% if lang == 'bn' %}BEST DOCTORS-এর মাধ্যমে আপনার চিকিৎসাসেবা পৌঁছে দিন{% else %}Grow your practice with BEST DOCTORS.{% endif %}</h2>
       <p>{% if lang == 'bn' %}ডাক্তার অ্যাকাউন্ট তৈরি করে অ্যাডমিন যাচাইয়ের জন্য আপনার পেশাগত তথ্য জমা দিন। পর্যালোচনা শেষ না হওয়া পর্যন্ত প্রোফাইলটি অপেক্ষমাণ থাকবে।{% else %}Create your doctor account and submit your professional credentials for admin verification. Your profile remains pending until reviewed.{% endif %}</p>
@@ -100,7 +100,7 @@
         </div>
 
         <div class="form-group">
-          <label for="id_registration_id">{% if lang == 'bn' %}বিএমডিসি নিবন্ধন নম্বর{% else %}BMDC Registration Number{% endif %} <span style="font-weight:400;font-size:.82rem;opacity:.6">{% if lang == 'bn' %}(প্রযোজ্য ক্ষেত্রে){% else %}(where applicable){% endif %}</span></label>
+          <label for="id_registration_id">{% if lang == 'bn' %}বিএমডিসি নিবন্ধন নম্বর{% else %}BMDC Registration Number{% endif %} <span style="font-weight:400;font-size:var(--text-xs);opacity:.6">{% if lang == 'bn' %}(প্রযোজ্য ক্ষেত্রে){% else %}(where applicable){% endif %}</span></label>
           <input id="id_registration_id" type="text" name="registration_id"
             placeholder="e.g., A-12345"
             value="{{ form.registration_id.value|default:'' }}">

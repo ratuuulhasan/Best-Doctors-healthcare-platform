@@ -1,0 +1,75 @@
+﻿/* Type scale for the public site and the custom workspaces. */
+:root {
+  font-size: 100%;
+  --text-xs: .8125rem;
+  --text-sm: .875rem;
+  --text-md: .9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.625rem;
+  --text-4xl: 2rem;
+  --text-hero: clamp(1.625rem, 2.5vw, 2.25rem);
+  --page-title: clamp(1.5rem, 2.3vw, 1.875rem);
+  --section-title: clamp(1.375rem, 2vw, var(--text-3xl));
+  --profile-title: var(--text-2xl);
+  --card-title: var(--text-lg);
+  --doctor-name: var(--text-lg);
+  --stat-value: 1.75rem;
+  --brand-size: var(--text-2xl);
+  --nav-size: var(--text-base);
+  --button-size: var(--text-base);
+  --subheading: var(--text-xl);
+  --body-leading: 1.6;
+  --heading-leading: 1.3;
+  --site-font: "Segoe UI", system-ui, sans-serif;
+}
+:root:lang(bn) {
+  --site-font: "Nirmala UI", "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+  --body-leading: 1.7;
+  --heading-leading: 1.4;
+}
+html body {font-family: var(--site-font); line-height: var(--body-leading);}
+h1, h2, h3, h4, h5, h6 {line-height: var(--heading-leading); overflow-wrap: break-word;}
+h1 {font-size: var(--page-title);}
+h2 {font-size: var(--section-title);}
+h3 {font-size: var(--subheading);}
+h4 {font-size: var(--card-title);}
+h5, h6 {font-size: var(--text-base);}
+:lang(bn) :is(h1,h2,h3,h4,h5,h6,th,summary) {letter-spacing: normal;}
+small, .breadcrumb {font-size: var(--text-sm);}
+button, .btn, .button {line-height: 1.45;}
+.searchline input {min-inline-size: 0;}
+.section .line > *, .dash-header .line > * {max-inline-size: 100%;}
+.dash-header p {overflow-wrap: anywhere;}
+.btn-outline {font-size: var(--text-md);}
+.btn-sm {font-size: var(--text-sm);}
+.doctor-filter-row select, .doctor-more-filters select, .doctor-result-controls select,
+.doctor-filter-row input, .doctor-more-filters input[type="number"] {font-size: var(--text-base);}
+th, .admin-table th {font-size: var(--text-md);}
+.dr-specialty {font-size: var(--text-md);}
+.home-hero-copy > p {font-size: var(--text-lg);}
+.home-hero-copy .home-search button {font-size: var(--button-size);}
+.footer-bottom, .footer-bottom a {font-size: var(--text-xs);}
+.home-index-item {font-size: var(--nav-size);}
+.home-index-item small {font-size: var(--text-sm);line-height: 1.5;}
+.home-faq-grid summary, .home-faq-grid p {font-size: var(--text-base);}
+.facility-card p {font-size: var(--text-md);}
+.dr-meta, .dr-degrees {line-height: 1.5;}
+.doctor-card-body h3, .hospital-card-body h3, .facility-card h3 {font-weight: 600;line-height: 1.45;}
+@media (max-width: 600px) {
+  :root {
+    --card-title: var(--text-base);
+    --doctor-name: 1.0625rem;
+    --profile-title: 1.3125rem;
+    --stat-value: var(--text-2xl);
+    --brand-size: var(--text-xl);
+    --nav-size: var(--text-md);
+    --button-size: var(--text-md);
+    --subheading: var(--text-lg);
+  }
+  .facility-card p {font-size: var(--text-sm);}
+  th, .admin-table th, .dr-specialty {font-size: var(--text-sm);}
+  .home-hero-copy > p {font-size: var(--text-base);}
+}

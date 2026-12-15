@@ -51,10 +51,10 @@
       .chamber-select-card:has(input:checked) { border-color: var(--teal-dark); background: var(--teal-light); box-shadow: var(--shadow-md); }
       .chamber-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
       .chamber-card-head input { accent-color: var(--teal); width: 1.15rem; height: 1.15rem; flex-shrink: 0; margin-top: .2rem; }
-      .chamber-card-title { font-size: 1.05rem; color: var(--ink); display: block; }
-      .chamber-card-sub { font-size: .9rem; color: var(--teal-dark); font-weight: 600; margin-top: .2rem; }
-      .chamber-card-meta { display: grid; gap: .35rem; font-size: .88rem; color: var(--ink-soft); }
-      .chamber-card-fee { font-weight: 700; color: var(--ink); font-size: 1rem; border-top: 1px solid var(--border); padding-top: .5rem; margin-top: auto; }
+      .chamber-card-title { font-size: var(--text-base); color: var(--ink); display: block; }
+      .chamber-card-sub { font-size: var(--text-sm); color: var(--teal-dark); font-weight: 600; margin-top: .2rem; }
+      .chamber-card-meta { display: grid; gap: .35rem; font-size: var(--text-sm); color: var(--ink-soft); }
+      .chamber-card-fee { font-weight: 700; color: var(--ink); font-size: var(--text-base); border-top: 1px solid var(--border); padding-top: .5rem; margin-top: auto; }
       @media (max-width: 680px) { .chamber-select-grid { grid-template-columns: 1fr; } }
     </style>
     {% else %}
@@ -64,7 +64,7 @@
     <h2>{{ "Choose a date"|appointment_label:lang }} &amp; {% if lang == "bn" %}সময়{% else %}Time{% endif %}</h2>
     <p>{{ selected.name }} · {{ selected.address }}</p>
     {% if selected.schedules.all %}
-      <p style="font-size:.9rem;color:var(--ink-soft)">
+      <p style="font-size:var(--text-sm);color:var(--ink-soft)">
         <i class="bi bi-clock" aria-hidden="true"></i>
         {% for s in selected.schedules.all %}{{ s.get_weekday_display|default:s.weekday }} {{ s.opens|time:"H:i" }}–{{ s.closes|time:"H:i" }}{% if not forloop.last %} · {% endif %}{% endfor %}
       </p>
@@ -101,16 +101,16 @@
       </form>
       <style>
         .dt-picker-panel { max-width: 720px; margin-top: 1rem; padding: 1.35rem; }
-        .dt-section-label { font-weight: 700; font-size: .92rem; color: var(--ink); margin-bottom: .65rem; }
+        .dt-section-label { font-weight: 700; font-size: var(--text-md); color: var(--ink); margin-bottom: .65rem; }
         .dt-date-strip { display: flex; gap: .65rem; overflow-x: auto; padding-bottom: .4rem; }
         .dt-date-card { min-width: 96px; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .7rem .75rem; border: 2px solid var(--border); border-radius: .75rem; background: var(--white); cursor: pointer; transition: border-color .15s, background .15s; text-align: center; }
         .dt-date-card:hover { border-color: var(--teal); }
         .dt-date-card.active { border-color: var(--teal-dark); background: var(--teal-light); }
-        .dt-weekday { font-size: .78rem; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; }
-        .dt-daynum { font-size: .98rem; color: var(--ink); }
-        .dt-count { font-size: .75rem; color: var(--teal-dark); font-weight: 600; }
+        .dt-weekday { font-size: var(--text-xs); color: var(--ink-soft); font-weight: 600; text-transform: uppercase; }
+        .dt-daynum { font-size: var(--text-base); color: var(--ink); }
+        .dt-count { font-size: var(--text-xs); color: var(--teal-dark); font-weight: 600; }
         .dt-time-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: .55rem; }
-        .time-slot-btn { padding: .6rem .5rem; border: 2px solid var(--border); border-radius: .55rem; background: var(--white); cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--ink); transition: border-color .15s, background .15s; }
+        .time-slot-btn { padding: .6rem .5rem; border: 2px solid var(--border); border-radius: .55rem; background: var(--white); cursor: pointer; font-weight: 600; font-size: var(--text-sm); color: var(--ink); transition: border-color .15s, background .15s; }
         .time-slot-btn:hover { border-color: var(--teal); }
         .time-slot-btn.active { border-color: var(--teal-dark); background: var(--teal); color: var(--white); }
       </style>

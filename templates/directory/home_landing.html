@@ -9,13 +9,19 @@
       <form class="hero-search home-search" method="get" action="{% url 'home' %}#results" role="search">
         <i class="bi bi-search" aria-hidden="true"></i>
         <input type="search" name="q" maxlength="150" value="{{ request.GET.q }}" autocomplete="off" required
-          placeholder="{% if lang == 'bn' %}ডাক্তার, লক্ষণ বা হাসপাতাল{% else %}Doctor, symptom, or hospital{% endif %}"
+          placeholder="{% if lang == 'bn' %}যেমন মাথাব্যথা, জ্বর, ডায়াবেটিস, ডাক্তার বা হাসপাতাল...{% else %}Search by symptom, disease, doctor or hospital...{% endif %}"
           aria-label="{% if lang == 'bn' %}ডাক্তার, লক্ষণ বা হাসপাতাল খুঁজুন{% else %}Search for a doctor, symptom, or hospital{% endif %}">
         <button type="submit">{{ ui.search }}</button>
       </form>
-      <a class="home-symptom-link" href="{% url 'disease-search' %}">
-        {% if lang == 'bn' %}লক্ষণ দিয়ে খুঁজুন{% else %}Search by symptom{% endif %} <i class="bi bi-arrow-right" aria-hidden="true"></i>
-      </a>
+      {% if hero_tags %}
+        <nav class="hero-term-tags" aria-label="{% if lang == 'bn' %}লক্ষণ বা রোগ দিয়ে খুঁজুন{% else %}Search by symptom or disease{% endif %}">
+          {% for tag in hero_tags %}{% if lang == 'bn' %}
+            <a href="{% url 'home' %}?q={{ tag.bn|urlencode }}#results">{{ tag.bn }}</a>
+          {% else %}
+            <a href="{% url 'home' %}?q={{ tag.en|urlencode }}#results">{{ tag.en }}</a>
+          {% endif %}{% endfor %}
+        </nav>
+      {% endif %}
     </div>
     {% if not show_home_results %}
       <img class="home-hero-photo" src="{% static 'images/home-consultation.webp' %}"
@@ -55,11 +61,13 @@
     <div class="home-results-pagination">{% include "pagination.html" %}</div>
   {% else %}
     <p>{% if lang == 'bn' %}কোনো ডাক্তার পাওয়া যায়নি।{% else %}No matching doctors found.{% endif %}
-      <a href="{% url 'home' %}">{{ ui.reset }}</a>
+      {% if missing_mapping %}{% if lang == 'bn' %}এই শব্দটির জন্য বিশেষজ্ঞতা যুক্ত করা হয়নি।{% else %}No specialty is linked to this term yet.{% endif %}{% endif %}
+      <a href="{% url 'doctors' %}">{% if lang == 'bn' %}সব ডাক্তার দেখুন{% else %}Browse all doctors{% endif %}</a>
     </p>
   {% endif %}
 </section>
 {% else %}
+{% include "directory/home_sections.html" %}
 <section class="wrap home-section home-facilities" aria-labelledby="home-facilities-title">
   <h2 id="home-facilities-title" class="home-section-heading">{% if lang == 'bn' %}স্বাস্থ্যসেবা ও সুবিধাসমূহ{% else %}Healthcare Facilities &amp; Services{% endif %}</h2>
   <div class="cards home-facilities-grid">
@@ -116,9 +124,9 @@
 <style>
 .home-facilities-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
 .facility-card { display: flex; flex-direction: column; gap: .6rem; padding: 1.25rem; }
-.facility-icon { width: 2.5rem; height: 2.5rem; border-radius: .65rem; background: var(--teal-light); color: var(--teal-dark); display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; }
-.facility-card h3 { font-size: 1.02rem; margin: 0; }
-.facility-card p { font-size: .9rem; color: var(--ink-soft); margin: 0; flex: 1; }
+.facility-icon { width: 2.5rem; height: 2.5rem; border-radius: .65rem; background: var(--teal-light); color: var(--teal-dark); display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-xl); }
+.facility-card h3 { font-size: var(--text-base); margin: 0; }
+.facility-card p { font-size: var(--text-sm); color: var(--ink-soft); margin: 0; flex: 1; }
 .facility-card .btn { align-self: flex-start; margin-top: .25rem; }
 @media (max-width: 960px) { .home-facilities-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .home-facilities-grid { grid-template-columns: 1fr; } }

@@ -8,7 +8,7 @@
       <div class="auth-brand">
         <div class="cross-icon">✚</div>
         <h1>BEST <span>DOCTORS</span></h1>
-        <p style="color:rgba(255,255,255,.75);font-size:.88rem">{% if lang == 'bn' %}সঠিক চিকিৎসাসেবা খুঁজে পেতে রোগীদের সঙ্গে যুক্ত হোন{% else %}Find the care that is right for you{% endif %}</p>
+        <p style="color:rgba(255,255,255,.75);font-size:var(--text-sm)">{% if lang == 'bn' %}সঠিক চিকিৎসাসেবা খুঁজে পেতে রোগীদের সঙ্গে যুক্ত হোন{% else %}Find the care that is right for you{% endif %}</p>
       </div>
       <h2>{% if lang == 'bn' %}স্বাস্থ্যসেবা খুঁজুন সহজে{% else %}Your health, simplified.{% endif %}</h2>
       <p>{% if lang == 'bn' %}বিনামূল্যে রোগী অ্যাকাউন্ট তৈরি করে উপযুক্ত বিশেষজ্ঞ খুঁজুন।{% else %}Create your free patient account and search for the right specialist today.{% endif %}</p>
@@ -21,10 +21,10 @@
       </ul>
       <div style="margin-top:1.8rem;padding:1rem;background:rgba(255,255,255,.1);border-radius:12px;text-align:left">
         <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.7rem">
-          <span style="font-size:1.2rem">⭐</span>
+          <span style="font-size:var(--text-xl)">⭐</span>
           <strong style="color:#ffd166">{% if lang == 'bn' %}প্রিমিয়াম সুবিধা{% else %}Premium Benefits{% endif %}</strong>
         </div>
-        <ul style="font-size:.82rem;opacity:.85">
+        <ul style="font-size:var(--text-xs);opacity:.85">
           <li>{% if lang == 'bn' %}অগ্রাধিকারভিত্তিক অ্যাপয়েন্টমেন্ট অনুরোধ{% else %}Priority appointment requests{% endif %}</li>
           <li>{% if lang == 'bn' %}পরবর্তী উপলভ্য সময় দেখুন{% else %}Next available slot information{% endif %}</li>
           <li>{% if lang == 'bn' %}হোয়াটসঅ্যাপে সরাসরি যোগাযোগ{% else %}Direct WhatsApp contact{% endif %}</li>
@@ -95,7 +95,7 @@
         </div>
 
         <div class="form-group">
-          <label for="id_date_of_birth">{% if lang == 'bn' %}জন্মতারিখ{% else %}Date of Birth{% endif %} <span style="font-weight:400;font-size:.82rem;opacity:.6">{% if lang == 'bn' %}(ঐচ্ছিক){% else %}(optional){% endif %}</span></label>
+          <label for="id_date_of_birth">{% if lang == 'bn' %}জন্মতারিখ{% else %}Date of Birth{% endif %} <span style="font-weight:400;font-size:var(--text-xs);opacity:.6">{% if lang == 'bn' %}(ঐচ্ছিক){% else %}(optional){% endif %}</span></label>
           <input id="id_date_of_birth" type="date" name="date_of_birth"
             value="{{ form.date_of_birth.value|default:'' }}">
           {% if form.date_of_birth.errors %}<ul class="errorlist">{% for e in form.date_of_birth.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
@@ -128,7 +128,7 @@
 
         <div class="form-group" style="display:flex;align-items:flex-start;gap:.5rem">
           <input id="id_terms" type="checkbox" name="terms" required style="margin-top:.25rem">
-          <label for="id_terms" style="font-weight:400;font-size:.85rem;cursor:pointer">
+          <label for="id_terms" style="font-weight:400;font-size:var(--text-sm);cursor:pointer">
             {% if lang == 'bn' %}<a href="/about/" target="_blank">শর্তাবলিতে</a> সম্মতি দিচ্ছি এবং স্বাস্থ্যসেবার জন্য আমার তথ্য ব্যবহারে সম্মত আছি।{% else %}I agree to the <a href="/about/" target="_blank">Terms and Conditions</a> and consent to data processing for healthcare services.{% endif %}
           </label>
           {% if form.terms.errors %}<ul class="errorlist">{% for e in form.terms.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
