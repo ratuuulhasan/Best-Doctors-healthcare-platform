@@ -1,0 +1,4 @@
+<div class="sv-actions">
+  {% if mode != 'online' %}<a class="btn btn-primary" href="{% url 'doctors' %}"><i class="bi bi-search" aria-hidden="true"></i>{% if lang == 'bn' %}ডাক্তার খুঁজুন{% else %}Find a Doctor{% endif %}</a>{% endif %}
+  {% if mode != 'clinic' %}<a class="btn {% if mode == 'online' %}btn-primary{% else %}btn-outline{% endif %}" href="{% url 'doctors' %}?consultation=online"><i class="bi bi-person-video3" aria-hidden="true"></i>{% if lang == 'bn' %}অনলাইন পরামর্শ বুক করুন{% else %}Book Online Consultation{% endif %}</a>{% endif %}
+</div>

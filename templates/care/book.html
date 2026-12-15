@@ -209,6 +209,9 @@
         <dt>{{ "Age"|appointment_label:lang }}</dt><dd>{{ summary.age }}</dd>
         <dt>{{ "Gender"|appointment_label:lang }}</dt><dd>{{ summary.gender }}</dd>
       </dl>
+      {% if summary.consultation != 'In-Clinic Visit' and not user.is_authenticated %}
+      <a class="btn btn-primary" href="{% url 'login' %}?next={{ request.path|urlencode }}">{% if lang == 'bn' %}অনলাইন পরামর্শ বুক করতে লগইন করুন{% else %}Sign in to book an online consultation{% endif %}</a>
+      {% else %}
       <form method="post">{% csrf_token %}
         {% for field in form %}{{ field.as_hidden }}{% endfor %}
         <input type="hidden" name="quote" value="{{ quote }}">
@@ -222,17 +225,18 @@
                 <small>{% if lang == "bn" %}পরবর্তী ধাপে অনলাইনে ফি দিন।{% else %}Pay securely on the next step.{% endif %}</small>
               </span><b>৳{{ fee }}</b>
             </label>
-            <label>
+            {% if summary.consultation == 'In-Clinic Visit' %}<label>
               <input type="radio" name="payment_method" value="chamber" required>
               <span><strong>{% if lang == "bn" %}চেম্বারে পেমেন্ট{% else %}Pay at Chamber{% endif %}</strong>
                 <small>{% if lang == "bn" %}এখন বুক করুন, ভিজিটের সময় ফি দিন।{% else %}Book now and pay during your visit.{% endif %}</small>
               </span><b>৳{{ fee }}</b>
-            </label>
+            </label>{% endif %}
           </div>
         </fieldset>
         {% endif %}
         <button class="btn btn-primary" name="action" value="pay">{% if fee %}{% if lang == 'bn' %}বুকিং সম্পন্ন করুন{% else %}Book appointment{% endif %}{% else %}{{ "Confirm free appointment"|appointment_label:lang }}{% endif %}</button>
       </form>
+      {% endif %}
     </div>
   {% endif %}
   {% if step > 1 %}<p><a href="{% url 'book-appointment' doctor.slug %}">{{ "Change chamber or time"|appointment_label:lang }}</a></p>{% endif %}

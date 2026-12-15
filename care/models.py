@@ -5,6 +5,17 @@ from directory.models import Chamber, Doctor
 
 
 class Appointment(models.Model):
+    ONLINE_TYPES = ("Telehealth", "Online Video")
+
+    @property
+    def can_join_online(self):
+        if self.consultation not in self.ONLINE_TYPES or self.status not in ("confirmed", "completed"):
+            return False
+        payment = getattr(self, "payment", None)
+        if payment is None:
+            return self.fee == 0
+        return payment.payment_method == "online" and payment.status == "settled"
+
     patient = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
     chamber = models.ForeignKey(Chamber, on_delete=models.PROTECT)
     start = models.DateTimeField()

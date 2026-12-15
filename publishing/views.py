@@ -154,10 +154,12 @@ def content(request, kind, slug=None):
         )
     # For services landing page, use the dedicated template
     if kind == "services" and not request.GET.get("q"):
+        from .services import service_context
+        from .i18n import get_lang
         return render(
             request,
             "publishing/services.html",
-            {"kind": kind, "items": qs[:12]},
+            {"kind": kind, **service_context(get_lang(request), qs[:12])},
         )
     return render(
         request,

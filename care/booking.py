@@ -38,6 +38,8 @@ CHOICES_BN = {
     "New patient": "নতুন রোগী", "Follow up": "ফলোআপ", "Report show": "রিপোর্ট দেখানো",
 }
 ERRORS_BN = {
+    "Pay at Chamber is only available for in-person visits.": "শুধু সরাসরি সাক্ষাতের ক্ষেত্রে চেম্বারে ফি দেওয়া যায়।",
+    "Sign in before booking an online consultation.": "অনলাইন পরামর্শ বুক করার আগে লগইন করুন।",
     "Choose a future half-hour slot.": "ভবিষ্যতের একটি আধা ঘণ্টার সময় বেছে নিন।",
     "The full appointment must fit inside an open chamber session.": "চেম্বারের সময়সূচির মধ্যে একটি সময় বেছে নিন।",
     "The doctor is already booked during this time.": "এই সময়ে ডাক্তারের আরেকটি অ্যাপয়েন্টমেন্ট রয়েছে।",

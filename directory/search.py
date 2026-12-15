@@ -8,7 +8,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from billing.models import Subscription
-from care.models import Review
+from care.models import Appointment, Review
 from .models import Chamber, Doctor, Schedule, Specialty
 
 
@@ -135,10 +135,11 @@ def search(params, mapped=None, *, doctor_name=""):
             qs = qs.filter(score__gte=rating)
     if params.get("consultation"):
         kind = params["consultation"]
+        kinds = Appointment.ONLINE_TYPES if kind == "online" else (kind,)
         if connection.features.supports_json_field_contains:
-            qs = qs.filter(consultation_types__contains=[kind])
+            qs = qs.filter(reduce(or_, (Q(consultation_types__contains=[value]) for value in kinds)))
         else:
-            qs = qs.filter(pk__in=[pk for pk, types in qs.values_list("pk", "consultation_types") if kind in types])
+            qs = qs.filter(pk__in=[pk for pk, types in qs.values_list("pk", "consultation_types") if set(kinds).intersection(types)])
     default_order = (["-name_match"] if term else []) + ["-paid_featured", "-featured", F("score").desc(nulls_last=True), "name"]
     ordering = {
         "name": ["name"],

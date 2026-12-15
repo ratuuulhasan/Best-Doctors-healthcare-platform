@@ -101,6 +101,8 @@ def consultation_session(request, pk):
     if appointment.status not in ("confirmed", "completed"):
         messages.error(request, "Online consultation is available once the appointment is confirmed.")
         return redirect("dashboard")
+    if appointment.consultation in Appointment.ONLINE_TYPES and not appointment.can_join_online:
+        raise PermissionDenied
 
     method_map = {
         "Online Video": "video_call",

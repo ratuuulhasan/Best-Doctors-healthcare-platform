@@ -160,6 +160,7 @@
         <strong>{% if doctor.pk == a.chamber.doctor_id %}{{ a.name }}{% else %}{{ a.chamber.doctor }}{% endif %}</strong> · {{ a.chamber }} · #{{ a.pk }}
         <p style="font-size:var(--text-sm);margin:.2rem 0">{{ a.start }} · {{ a.consultation|appointment_label:lang }} · <span class="pill {% if a.status == 'confirmed' %}badge-verified{% else %}badge-pending{% endif %}">{{ a.status|appointment_label:lang }}</span>{% if a.priority %} · <span class="pill pill-gold">{% if lang == "bn" %}অগ্রাধিকার{% else %}Priority{% endif %}</span>{% endif %}</p>
         {% if a.payment and a.patient_id == user.pk %}৳{{ a.fee }} · {% include "care/dashboard_payment.html" %}{% endif %}
+        {% if a.can_join_online %}<a class="btn btn-outline btn-sm" href="{% url 'consultation-session' a.pk %}">{% if lang == 'bn' %}অনলাইন পরামর্শে যোগ দিন{% else %}Join online consultation{% endif %}</a>{% endif %}
       </div>
       {% if a.status == 'pending' or a.status == 'confirmed' %}
       <form method="post">{% csrf_token %}

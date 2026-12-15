@@ -110,6 +110,10 @@ def reserve(user, data, *, expected_fee=None, require_plan=True, guest_access_ke
     method = data.pop("payment_method", "online")
     if method not in dict(AppointmentPayment.OPTIONS):
         raise ValidationError("Invalid payment method.")
+    if method == "chamber" and data["consultation"] != "In-Clinic Visit":
+        raise ValidationError("Pay at Chamber is only available for in-person visits.")
+    if not user and data["consultation"] in Appointment.ONLINE_TYPES:
+        raise ValidationError("Sign in before booking an online consultation.")
     rights = features(user)
     if ((user is None and not guest_access_key) or
             (user is not None and user.role != "patient") or
