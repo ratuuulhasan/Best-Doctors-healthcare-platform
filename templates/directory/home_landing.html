@@ -4,7 +4,7 @@
     <div class="home-hero-copy">
       <h1>{{ ui.hero_title_1 }} <span>{{ ui.hero_title_2 }}</span></h1>
       {% if not show_home_results %}
-        <p>{% if lang == 'bn' %}বাংলাদেশজুড়ে ডাক্তার, বিশেষজ্ঞ ও হাসপাতাল খুঁজুন।{% else %}Find doctors, specialists, and hospitals across Bangladesh.{% endif %}</p>
+        <p>{% if lang == 'bn' %}লক্ষণ, ডাক্তার বা হাসপাতালের নাম লিখুন।{% else %}Enter a symptom, doctor’s name or hospital.{% endif %}</p>
       {% endif %}
       <form class="hero-search home-search" method="get" action="{% url 'home' %}#results" role="search">
         <i class="bi bi-search" aria-hidden="true"></i>
@@ -63,7 +63,7 @@
 {% else %}
 {% include "directory/home_sections.html" %}
 <section class="wrap home-section home-facilities" aria-labelledby="home-facilities-title">
-  <h2 id="home-facilities-title" class="home-section-heading">{% if lang == 'bn' %}স্বাস্থ্যসেবা ও সুবিধাসমূহ{% else %}Healthcare Facilities &amp; Services{% endif %}</h2>
+  <h2 id="home-facilities-title" class="home-section-heading">{% if lang == 'bn' %}কোন সেবা খুঁজছেন?{% else %}What care do you need?{% endif %}</h2>
   <div class="cards home-facilities-grid">
     <article class="panel facility-card">
       <div class="facility-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></div>

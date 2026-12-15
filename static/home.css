@@ -33,8 +33,7 @@
   max-width: none;
   margin: 0 0 1.25rem;
   color: var(--ink-mid);
-  font-size: clamp(1rem, 1.5vw, 1.15rem);
-  line-height: 1.55;
+  line-height: var(--body-leading);
 }
 
 .home-hero-photo {

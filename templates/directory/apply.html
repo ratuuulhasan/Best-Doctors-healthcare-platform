@@ -38,7 +38,7 @@
       </div>
 
       {% if not user.is_authenticated %}
-      <div class="alert alert-info" style="font-size:var(--text-sm)">
+      <div class="alert alert-info">
         {% if lang == 'bn' %}অ্যাকাউন্ট আছে? আগে <a href="/accounts/login/doctor/?next=/doctor-registration/">ডাক্তার হিসেবে লগইন</a> করুন, অথবা নিচে “আমার জন্য অ্যাকাউন্ট তৈরি করুন” নির্বাচন করুন।{% else %}Already have an account? Sign in as a doctor first, or select “Create an account for me” below.{% endif %}
       </div>
       {% endif %}

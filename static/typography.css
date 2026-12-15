@@ -22,6 +22,9 @@
   --button-size: var(--text-base);
   --subheading: var(--text-xl);
   --body-leading: 1.6;
+  --support-size: var(--text-sm);
+  --message-size: var(--text-md);
+  --card-leading: 1.45;
   --heading-leading: 1.3;
   --site-font: "Segoe UI", system-ui, sans-serif;
 }
@@ -31,14 +34,28 @@
   --heading-leading: 1.4;
 }
 html body {font-family: var(--site-font); line-height: var(--body-leading);}
-h1, h2, h3, h4, h5, h6 {line-height: var(--heading-leading); overflow-wrap: break-word;}
+h1, h2, h3, h4, h5, h6 {line-height: var(--heading-leading); overflow-wrap: anywhere;}
+h1, h2, h3 {text-wrap: balance;}
+h1, h2, h3, h4 {font-weight: 700;}
 h1 {font-size: var(--page-title);}
 h2 {font-size: var(--section-title);}
 h3 {font-size: var(--subheading);}
 h4 {font-size: var(--card-title);}
 h5, h6 {font-size: var(--text-base);}
 :lang(bn) :is(h1,h2,h3,h4,h5,h6,th,summary) {letter-spacing: normal;}
-small, .breadcrumb {font-size: var(--text-sm);}
+small, .breadcrumb, .helptext, .form-text {font-size: var(--support-size);}
+label, .helptext, .form-text, .errorlist, .notice, .alert, .emergency-alert, .preview-notice {
+  line-height: var(--body-leading);
+  overflow-wrap: anywhere;
+}
+.notice, .alert, .emergency-alert, .errorlist {font-size: var(--message-size);}
+.notice[role=alert], .alert[role=alert] {font-weight: 500;}
+.notice strong, .alert strong, .emergency-alert {font-weight: 600;}
+.preview-notice {margin-top: 1rem; font-size: var(--support-size); color: rgba(255,255,255,.85);}
+:lang(bn) :is(.admin-workspace h1, .admin-table th, .admin-sidebar summary, label, .alert, .notice) {
+  letter-spacing: normal;
+}
+:lang(bn) :is(.hero h1, .booking-methods small) {line-height: var(--heading-leading);}
 button, .btn, .button {line-height: 1.45;}
 .searchline input {min-inline-size: 0;}
 .section .line > *, .dash-header .line > * {max-inline-size: 100%;}
@@ -57,7 +74,7 @@ th, .admin-table th {font-size: var(--text-md);}
 .home-faq-grid summary, .home-faq-grid p {font-size: var(--text-base);}
 .facility-card p {font-size: var(--text-md);}
 .dr-meta, .dr-degrees {line-height: 1.5;}
-.doctor-card-body h3, .hospital-card-body h3, .facility-card h3 {font-weight: 600;line-height: 1.45;}
+.doctor-card-body h3, .hospital-card-body h3, .facility-card h3 {font-weight: 600;line-height: var(--card-leading);}
 @media (max-width: 600px) {
   :root {
     --card-title: var(--text-base);

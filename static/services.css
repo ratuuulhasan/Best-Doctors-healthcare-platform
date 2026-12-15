@@ -1,7 +1,7 @@
 .sv { background:#fff; color:var(--ink); overflow-wrap:anywhere; }
 .sv .wrap { width:min(1140px, 100% - 48px); margin-inline:auto; }
 .sv :is(h1,h2,h3,p,ul,ol) { margin:0; padding:0; }
-.sv :is(h1,h2,h3) { text-wrap:balance; color:var(--ink); }
+.sv :is(h1,h2,h3) { color:var(--ink); }
 .sv p { color:var(--ink-mid); }
 .sv :is(ul,ol) { list-style:none; }
 .sv i { color:var(--teal); font-size:1.15em; }
@@ -29,7 +29,7 @@
 .sv-pair,.sv-grid,.sv-steps { display:grid; gap:20px; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .sv-card,.sv-box,.sv-grid a,.sv-guide,.sv details { background:white; border:1px solid var(--border); border-radius:18px; }
 .sv-card { display:flex; flex-direction:column; align-items:flex-start; padding:clamp(20px,2.3vw,32px); box-shadow:0 6px 24px #093b3209; gap:12px; }
-.sv-options h2, .sv h3 { font-size:var(--card-title); font-weight:600; line-height:1.45; }
+.sv-options h2, .sv h3 { font-size:var(--card-title); font-weight:600; line-height:var(--card-leading); }
 .sv-card :is(p,li), .sv td { font-size:var(--text-md); }
 .sv .sv-icon { display:grid; place-items:center; width:52px; height:52px; background:var(--teal-light); border-radius:15px; font-size:26px; }
 .sv-card:nth-child(even) .sv-icon { background:var(--gold-light); color:#865a00; }

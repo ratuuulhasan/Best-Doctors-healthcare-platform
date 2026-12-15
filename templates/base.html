@@ -126,7 +126,7 @@
       </form>
     </section>
   </div>
-  {% if site_settings.preview_notice %}<p class="wrap" style="margin-top:1rem;font-size:var(--text-xs);opacity:.6">{{ site_settings.preview_notice }}</p>{% endif %}
+  {% if site_settings.preview_notice %}<p class="wrap preview-notice">{{ site_settings.preview_notice }}</p>{% endif %}
   <div class="wrap footer-bottom">
     <span>© {% now "Y" %} BEST DOCTORS</span>
     <span><a href="{% if user.is_authenticated and user.is_staff and user.role == 'admin' %}/dashboard/{% else %}/accounts/login/admin/{% endif %}" style="display:inline;font-size:var(--text-xs);opacity:.75">{{ ui.admin_panel }}</a></span>
