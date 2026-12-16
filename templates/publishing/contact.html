@@ -1,36 +1,47 @@
 {% extends "base.html" %}
 {% block title %}{{ ui.contact_heading }} · BEST DOCTORS{% endblock %}
+{% load static %}
+{% block head %}<link rel="stylesheet" href="{% static 'contact.css' %}">{% endblock %}
 {% block body %}
-<section class="dash-header">
-  <div class="wrap">
-    <h1>{{ ui.contact_heading }}</h1>
-    <p>{{ ui.contact_subtitle }}</p>
-  </div>
-</section>
-
-<div class="wrap section">
-  <div class="profile-grid">
-    <div class="panel">
-      <h2>{{ ui.send_message }}</h2>
-      <form method="post" novalidate>
-        {% csrf_token %}
-        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-        {% for field in form %}
-          {% if field.is_hidden %}{{ field }}{% else %}
-          <div class="form-group">
-            {{ field.label_tag }}
-            {{ field }}
-            {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
-          </div>
-          {% endif %}
-        {% endfor %}
-        <button type="submit" class="btn btn-primary">{{ ui.send_message }}</button>
-      </form>
-    </div>
-
+<div class="wrap contact-page">
+  <section class="contact-intro">
+    <p class="contact-label">{{ ui.contact_heading }}</p>
+    <h1>{% if lang == 'bn' %}কীভাবে <span>সাহায্য করতে পারি?</span>{% else %}How can we <span>help you?</span>{% endif %}</h1>
+    <p>{% if lang == 'bn' %}অ্যাপয়েন্টমেন্ট নিয়ে প্রশ্ন আছে? কোনো ডাক্তারের তথ্যে ভুল দেখেছেন? আমাদের লিখুন। উত্তর দেওয়ার জন্য আপনার ইমেইল ব্যবহার করব।{% else %}Have a booking question or need to correct a doctor’s listing? Send us the details and an email address where we can reach you.{% endif %}</p>
+    <nav aria-label="{% if lang == 'bn' %}দ্রুত সহায়তা{% else %}Quick help{% endif %}">
+      <a href="/faq/"><i class="bi bi-question-circle" aria-hidden="true"></i>{% if lang == 'bn' %}সাধারণ প্রশ্নের উত্তর{% else %}Frequently asked questions{% endif %}</a>
+      <a href="/doctors/"><i class="bi bi-search" aria-hidden="true"></i>{% if lang == 'bn' %}ডাক্তার ও চেম্বার খুঁজুন{% else %}Find a doctor or chamber{% endif %}</a>
+    </nav>
+  </section>
+  <section class="contact-form">
+    <h2><i class="bi bi-chat-square-text" aria-hidden="true"></i>{{ ui.send_message }}</h2>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.company_url }}
+      {% if form.non_field_errors or form.company_url.errors %}<div role="alert" class="alert alert-danger">{% if lang == 'bn' %}বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।{% else %}Unable to send your message. Please try again.{% endif %}</div>{% endif %}
+      {% for field in form.visible_fields %}
+        <div class="contact-{{ field.name }}">
+          {{ field.label_tag }}
+          {{ field }}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <datalist id="contact-topics">
+        {% if lang == 'bn' %}
+          <option value="অ্যাপয়েন্টমেন্ট"><option value="তথ্য সংশোধন"><option value="সদস্যতা ও পেমেন্ট"><option value="ডাক্তার নিবন্ধন">
+        {% else %}
+          <option value="Appointment"><option value="Listing correction"><option value="Membership and payments"><option value="Doctor registration">
+        {% endif %}
+      </datalist>
+      <div class="contact-submit">
+        <p id="privacy-hint"><i class="bi bi-shield-lock" aria-hidden="true"></i>{% if lang == 'bn' %}চিকিৎসার রিপোর্ট বা পাসওয়ার্ড দেবেন না।{% else %}Please leave out medical records and passwords.{% endif %}</p>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-send" aria-hidden="true"></i>{{ ui.send_message }}</button>
+      </div>
+    </form>
+  </section>
     {% if contact_info %}
-    <aside>
-      <div class="panel">
+    <aside class="contact-office">
+      <div>
         <h2>{% if lang == 'bn' %}অফিসের যোগাযোগের তথ্য{% else %}Official Contact Information{% endif %}</h2>
         <dl class="info-list">
           {% if contact_info.contact_person %}<dt>{% if lang == 'bn' %}যোগাযোগের ব্যক্তি{% else %}Contact Person{% endif %}</dt><dd>{{ contact_info.contact_person }}</dd>{% endif %}
@@ -39,13 +50,12 @@
           {% if contact_info.contact_address %}<dt>{% if lang == 'bn' %}অফিসের ঠিকানা{% else %}Office Address{% endif %}</dt><dd>{{ contact_info.contact_address|linebreaksbr }}</dd>{% endif %}
         </dl>
         {% if contact_info.contact_map_url %}
-        <a href="{{ contact_info.contact_map_url }}" class="btn btn-outline btn-block" style="margin-top:1rem" target="_blank" rel="noopener">
+        <a href="{{ contact_info.contact_map_url }}" class="btn btn-outline btn-block" target="_blank" rel="noopener">
           <i class="bi bi-geo-alt"></i> {% if lang == 'bn' %}গুগল ম্যাপ খুলুন{% else %}Open Google Maps{% endif %}
         </a>
         {% endif %}
       </div>
     </aside>
     {% endif %}
-  </div>
 </div>
 {% endblock %}

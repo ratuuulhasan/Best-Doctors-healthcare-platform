@@ -44,7 +44,26 @@ def set_language(request, code):
 def contact(request):
     from .models import Setting
 
-    form = ContactForm(request.POST or None)
+    from .i18n import get_lang
+
+    bn = get_lang(request) == "bn"
+    form = ContactForm(request.POST if request.method == "POST" else None, label_suffix="")
+    fields = {
+        "name": ("Your name", "আপনার নাম", {"autocomplete": "name"}),
+        "email": ("Email", "ইমেইল", {"autocomplete": "email"}),
+        "phone": ("Phone (optional)", "ফোন (ঐচ্ছিক)", {"autocomplete": "tel"}),
+        "subject": ("Subject", "বিষয়", {"list": "contact-topics",
+                    "placeholder": "বিষয় বেছে নিন বা লিখুন" if bn else "Choose or type a topic"}),
+        "message": ("Message", "বার্তা", {"rows": 4, "aria-describedby": "privacy-hint",
+                    "placeholder": "কী সাহায্য দরকার লিখুন" if bn else "Tell us what you need help with"}),
+    }
+    form.fields["phone"].widget.input_type = "tel"
+    for key, (en_label, bn_label, attrs) in fields.items():
+        field = form.fields[key]
+        field.label = bn_label if bn else en_label
+        field.widget.attrs.update(attrs)
+        if bn:
+            field.error_messages.update(required="এই ঘরটি পূরণ করুন।", invalid="সঠিক ইমেইল ঠিকানা লিখুন।")
     if form.is_valid():
         obj = form.save()
         mail_admins(
@@ -52,7 +71,7 @@ def contact(request):
             f"Review contact message #{obj.pk} in administration.",
             fail_silently=True,
         )
-        messages.success(request, "Your message has been received.")
+        messages.success(request, "আপনার বার্তা পেয়েছি।" if bn else "Your message has been received.")
         return redirect("contact")
     keys = (
         "contact_person",
