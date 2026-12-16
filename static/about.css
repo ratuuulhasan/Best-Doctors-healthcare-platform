@@ -1,0 +1,74 @@
+.about-page {
+  display:grid;
+  grid-template-columns:1fr 1.05fr;
+  align-items:center;
+  gap:clamp(24px,3vw,40px) clamp(32px,6vw,84px);
+  padding-block:clamp(32px,5vw,68px);
+  overflow-wrap:anywhere;
+}
+.about-page p {margin:0;color:var(--ink-mid);line-height:1.7}
+.about-page .about-label {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-weight:600;
+  font-size:var(--text-sm);
+  color:var(--teal-dark);
+}
+.about-label::before {content:"";width:32px;height:3px;background:var(--gold)}
+.about-intro h1 {margin:14px 0 16px;font-size:var(--text-hero);line-height:1.35}
+.about-intro h1 span {color:var(--teal-dark)}
+.about-actions {display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.about-actions .btn {padding-inline:16px}
+.about-guide {
+  padding:clamp(20px,3vw,38px);
+  background:white;
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  box-shadow:0 8px 28px #102e2906;
+}
+.about-guide h2 {font-size:var(--section-title);margin:0 0 22px}
+.about-guide ol {list-style:none;margin:0;padding:0}
+.about-guide li {position:relative;padding-left:60px}
+.about-guide li:not(:last-child) {padding-bottom:22px}
+.about-guide li:not(:last-child)::before {
+  content:"";
+  position:absolute;
+  left:21px;
+  top:44px;
+  bottom:0;
+  border-left:2px dotted var(--teal-mid);
+}
+.about-page :is(.about-guide,.about-help) i {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  background:var(--teal-light);
+  color:var(--teal-dark);
+  font-size:20px;
+}
+.about-guide li i {position:absolute;left:0;top:0}
+.about-guide h3 {margin:0 0 4px;font-size:var(--card-title);line-height:1.45}
+.about-guide p {font-size:var(--text-md)}
+.about-page a:not(.btn) {color:var(--teal-dark);text-decoration:underline;text-underline-offset:3px}
+.about-help {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  gap:0 16px;
+  align-items:center;
+  border-top:1px solid var(--border);
+  padding-top:24px;
+}
+.about-help a {display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:860px){
+  .about-page {grid-template-columns:minmax(0,1fr);max-width:680px}
+}
+@media(max-width:560px){
+  .about-actions {display:grid}
+  .about-help {grid-template-columns:auto 1fr}
+  .about-help a {grid-column:2}
+  .about-guide li {padding-left:54px}
+}

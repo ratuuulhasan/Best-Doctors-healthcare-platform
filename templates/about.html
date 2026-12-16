@@ -1,1 +1,42 @@
-{% extends "base.html" %}{% block title %}{% if lang == 'bn' %}আমাদের সম্পর্কে{% else %}About Us{% endif %} · BEST DOCTORS{% endblock %}{% block body %}<section class="wrap section"><h1>{% if lang == 'bn' %}BEST DOCTORS সম্পর্কে{% else %}About BEST DOCTORS{% endif %}</h1><p>{% if lang == 'bn' %}বাংলাদেশে বিশেষজ্ঞ চিকিৎসক ও চেম্বার খুঁজে পেতে BEST DOCTORS ব্যবহার করুন। প্রোফাইলে প্রকাশিত যোগ্যতা, ফি, ঠিকানা ও রোগীর পর্যালোচনা দেখতে পারবেন।{% else %}Use BEST DOCTORS to find specialist doctors and chambers in Bangladesh. Doctor profiles may include qualifications, fees, locations, and patient reviews.{% endif %}</p><p>{% if lang == 'bn' %}সক্রিয় রোগী প্ল্যানের সুবিধা অনুযায়ী অ্যাপয়েন্টমেন্টের অনুরোধ করা যায়। চিকিৎসক বা চেম্বার অনুরোধটি নিশ্চিত করেন।{% else %}Patients can request appointments based on their active plan. The doctor or chamber confirms the request.{% endif %}</p><a href="/doctors/">{% if lang == 'bn' %}চিকিৎসক খুঁজুন{% else %}Find a doctor{% endif %}</a> · <a href="/contact/">{{ ui.contact }}</a></section>{% endblock %}
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if lang == 'bn' %}আমাদের সম্পর্কে{% else %}About Us{% endif %} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'about.css' %}">{% endblock %}
+{% block body %}
+<div class="wrap about-page">
+  <section class="about-intro">
+    <p class="about-label">{% if lang == 'bn' %}BEST DOCTORS সম্পর্কে{% else %}About BEST DOCTORS{% endif %}</p>
+    <h1>{% if lang == 'bn' %}কোন ডাক্তার দেখাবেন,<br><span>কোথায় দেখাবেন?</span>{% else %}Find the right doctor,<br><span>closer to home.</span>{% endif %}</h1>
+    <p>{% if lang == 'bn' %}BEST DOCTORS বাংলাদেশের ডাক্তার ও হাসপাতাল খোঁজার একটি প্ল্যাটফর্ম। আপনার এলাকায় কোন বিশেষজ্ঞ কোথায় রোগী দেখেন, কখন বসেন আর কত ফি নেন, তা এক জায়গায় দেখে সিদ্ধান্ত নিতে পারেন।{% else %}BEST DOCTORS helps people in Bangladesh find doctors and hospitals. Compare specialists near you by chamber location, visiting hours and consultation fee before you book.{% endif %}</p>
+    <div class="about-actions">
+      <a href="/doctors/" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i>{% if lang == 'bn' %}ডাক্তার খুঁজুন{% else %}Find a doctor{% endif %}</a>
+      <a href="/hospitals/" class="btn btn-outline"><i class="bi bi-hospital" aria-hidden="true"></i>{% if lang == 'bn' %}হাসপাতাল খুঁজুন{% else %}Find a hospital{% endif %}</a>
+    </div>
+  </section>
+  <section class="about-guide">
+    <h2>{% if lang == 'bn' %}যেভাবে শুরু করবেন{% else %}How it works{% endif %}</h2>
+    <ol>
+      <li>
+        <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+        <h3>{% if lang == 'bn' %}বিশেষজ্ঞ বেছে নিন{% else %}Choose a specialty{% endif %}</h3>
+        <p>{% if lang == 'bn' %}কোন বিভাগে যাবেন বুঝতে পারছেন না? <a href="{% url 'disease-search' %}">রোগ বা লক্ষণ দিয়ে খুঁজুন</a>।{% else %}Unsure where to start? <a href="{% url 'disease-search' %}">Search by disease or symptom</a> to explore related specialties.{% endif %}</p>
+      </li>
+      <li>
+        <i class="bi bi-person-vcard" aria-hidden="true"></i>
+        <h3>{% if lang == 'bn' %}ডাক্তারের তথ্য দেখুন{% else %}Compare doctor profiles{% endif %}</h3>
+        <p>{% if lang == 'bn' %}প্রোফাইলে দেওয়া যোগ্যতা, চেম্বারের ঠিকানা, ফি ও রোগীদের মতামত মিলিয়ে দেখুন।{% else %}Check available qualifications, chamber addresses, fees and patient reviews.{% endif %}</p>
+      </li>
+      <li>
+        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+        <h3>{% if lang == 'bn' %}অ্যাপয়েন্টমেন্টের অনুরোধ করুন{% else %}Request an appointment{% endif %}</h3>
+        <p>{% if lang == 'bn' %}আপনার <a href="{% url 'patient-plans' %}">সদস্যতা প্ল্যান</a> অনুযায়ী সময় বেছে অনুরোধ পাঠান। যাওয়ার আগে ডাক্তার বা চেম্বারের নিশ্চিতকরণের অপেক্ষা করুন।{% else %}Choose a time and send a request under your <a href="{% url 'patient-plans' %}">membership plan</a>. Wait for the doctor or chamber to confirm before you visit.{% endif %}</p>
+      </li>
+    </ol>
+  </section>
+  <div class="about-help">
+    <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+    <p>{% if lang == 'bn' %}কোনো প্রশ্ন আছে বা তথ্যে ভুল দেখেছেন?{% else %}Have a question or spotted an error in a listing?{% endif %}</p>
+    <a href="{% url 'contact' %}">{{ ui.contact }}</a>
+  </div>
+</div>
+{% endblock %}
