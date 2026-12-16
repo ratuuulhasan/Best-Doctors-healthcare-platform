@@ -1,0 +1,41 @@
+.pm-page {padding-block:clamp(28px,4vw,56px);overflow-wrap:anywhere}
+.pm-intro,.pm-support {text-align:center;color:var(--ink-mid)}
+.pm-intro h1 {font-size:var(--profile-title);margin:0 0 8px}
+.pm-intro h1 span,.pm-price strong {color:var(--teal-dark)}
+.pm-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin:28px auto 0;max-width:1120px}
+.pm-card {display:flex;flex-direction:column;min-width:0;background:white;border:1px solid var(--border);border-radius:var(--card-radius);overflow:hidden;box-shadow:0 6px 22px #183d3608}
+.pm-summary,.pm-benefits {padding:clamp(20px,2.5vw,34px);min-width:0}
+.pm-summary {background:#e7f6f2}
+.pm-title {display:flex;align-items:center;gap:12px}
+.pm-title h2 {font-size:var(--text-xl);margin:0}
+.pm-title i {display:grid;place-items:center;background:white;color:var(--teal);border-radius:12px;width:44px;height:44px;flex:none;font-size:23px}
+.pm-summary .pill {margin-top:12px;background:white}
+.pm-price {display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:14px 0 0;color:var(--ink-mid);font-size:var(--text-sm)}
+.pm-price strong {font-size:2rem;line-height:1.4}
+.pm-caption,.pm-support,.pm-note {font-size:var(--text-sm);color:var(--ink-mid)}
+.pm-caption {margin:6px 0}
+.pm-summary .btn {margin:12px 4px 0 0}
+.pm-benefits {flex:1;align-self:stretch}
+.pm-benefits h3 {font-size:var(--text-base);margin:0 0 14px}
+.pm-benefits ul {list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pm-benefits li {display:flex;gap:11px;line-height:1.55;font-size:var(--text-sm)}
+.pm-benefits i {color:var(--teal);flex:none}
+.pm-support {margin:20px 0}
+.pm-support a {text-decoration:underline;text-underline-offset:3px}
+.pm-paid .pm-summary,.pm-note {background:#fff8e8}
+.pm-paid .pm-title i {color:#906008}
+.pm-note,.pm-payment {margin:0 20px 20px}
+.pm-note {padding:14px;border-radius:10px}
+.pm-payment {display:flex;gap:8px;flex-wrap:wrap}
+.pm-payment select {flex:1;min-width:120px}
+.pm-single {max-width:880px}
+@media(min-width:761px){
+  .pm-single .pm-card {display:grid;grid-template-columns:42% 58%;align-items:center}
+  .pm-single .pm-summary {align-self:stretch;align-content:center}
+  .pm-single .pm-benefits {align-content:center}
+}
+@media(max-width:540px){
+  .pm-grid {margin-top:20px}
+  .pm-page .form-row {display:grid;grid-template-columns:minmax(0,1fr)}
+  .pm-payment>* {width:100%}
+}
