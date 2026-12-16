@@ -516,7 +516,10 @@ def resend_activation(request):
             if user.role != "doctor" and "console" in settings.EMAIL_BACKEND:
                 _attach_dev_activation_hint(request, user)
             if user.role == "doctor" and request.user.pk == user.pk:
-                request.session["doctor_activation_sent"] = True
+                if user.onboarding_plan_id:
+                    messages.success(request, "যাচাইয়ের লিংক পাঠানো হয়েছে।" if get_lang(request) == "bn"
+                                     else "Verification link sent.")
+                    return redirect("doctor-profile-completion")
                 return redirect("doctor-onboarding")
         messages.info(
             request,

@@ -34,10 +34,7 @@ def doctor_menu(request):
     name = (doctor.name_bn if bn and doctor else '') or (doctor.name if doctor else user.get_full_name()) or user.username
     stage = 1
     verify = not doctor and (user.awaiting_activation or legacy_doctor_signup(user))
-    if verify:
-        stage = 2 if selected else 1
-        status = tr('Verify email', 'ইমেইল যাচাই করুন') if selected else tr('Choose plan', 'প্ল্যান নির্বাচন')
-    elif not doctor:
+    if not doctor:
         if selected:
             stage = 2
         status = tr('Profile incomplete', 'প্রোফাইল অসম্পূর্ণ') if selected else tr('Choose a plan', 'প্ল্যান বেছে নিন')
@@ -95,15 +92,14 @@ def workspace(request):
     steps = [(0, tr('Account created', 'অ্যাকাউন্ট তৈরি')), (1, tr('Choose plan', 'প্ল্যান নির্বাচন')),
              (2, tr('Profile & documents', 'প্রোফাইল ও নথি'))]
     if menu['verify']:
-        steps.insert(2, (2, tr('Verify email', 'ইমেইল যাচাই')))
-        steps[3:] = [(n + 1, title) for n, title in steps[3:]]
+        steps.append((3, tr('Verify email', 'ইমেইল যাচাই')))
     if menu['checkout']:
         steps.append((3, tr('Plan payment', 'প্ল্যানের পেমেন্ট')))
     steps.append((4, tr('Admin approval', 'অ্যাডমিনের অনুমোদন')))
     ctx = dict(steps=steps, doctor=doctor, notes=Notification.objects.filter(
         user=request.user).order_by('-created')[:4])
     plan = menu['selected']
-    if not doctor and plan and not menu['verify']:
+    if not doctor and plan:
         from directory.profile_completion import review_application
         from directory.profile_forms import STEPS
         draft = DoctorProfileCompletion.objects.filter(owner=request.user, doctor=None).first()

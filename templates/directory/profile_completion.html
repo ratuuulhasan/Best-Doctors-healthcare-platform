@@ -82,6 +82,12 @@
       </section>
     {% endfor %}
   {% endif %}
+  {% if not incomplete and email_required %}
+    <p role="status">{% if lang == "bn" %}আপনার তথ্য সংরক্ষিত আছে। আবেদন জমা দিতে ইমেইলের যাচাই লিংকটি খুলুন।{% else %}Your information is saved. Open the verification link in your email to submit your application.{% endif %}</p>
+    <a class="btn btn-primary" href="{% url 'resend-activation' %}">{% if lang == "bn" %}যাচাইয়ের ইমেইল আবার পাঠান{% else %}Resend verification email{% endif %}</a>
+  {% elif not incomplete and phone_required %}
+    <a class="btn btn-primary" href="{% url 'phone-verify' %}">{% if lang == "bn" %}আবেদন জমা দিতে ফোন নম্বর যাচাই করুন{% else %}Verify phone number to submit{% endif %}</a>
+  {% endif %}
   {% if not admin_review and not incomplete and form %}
     <form id="doctor-profile-form" method="post" enctype="multipart/form-data" class="panel">
       {% csrf_token %}

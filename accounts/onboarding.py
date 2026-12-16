@@ -13,7 +13,6 @@ from django.views.decorators.cache import never_cache
 
 from billing.templatetags.plan_money import plan_money
 from billing.models import Plan
-from care.channels import SMSClient
 from directory.models import Doctor
 from publishing.i18n import get_lang
 from .models import User
@@ -82,7 +81,7 @@ def plan_content(code, plan, language):
 
 @transaction.atomic
 def resume_plan(request, user):
-    """Continue the same doctor's saved choice only after all required checks."""
+    """Continue the same doctor's saved choice without blocking draft entry."""
     key = f"doctor_plan_{user.pk}"
     if not request.session.get(key):
         return onboarding_route(user)
@@ -94,17 +93,11 @@ def resume_plan(request, user):
         return "doctor-onboarding"
     owner.onboarding_plan = plan
     owner.save(update_fields=["onboarding_plan"])
-    if owner.awaiting_activation or legacy_doctor_signup(owner):
-        return "doctor-onboarding"
-    if SMSClient().is_configured() and not owner.phone_verified:
-        return "phone-verify"
     return "doctor-profile-completion"
 
 
 def onboarding_route(user):
-    if user.onboarding_plan_id and not user.awaiting_activation and not legacy_doctor_signup(user):
-        if SMSClient().is_configured() and not user.phone_verified:
-            return "phone-verify"
+    if user.onboarding_plan_id:
         return "doctor-profile-completion"
     return "doctor-onboarding"
 
@@ -219,8 +212,7 @@ def join_doctor(request):
                 notify_admins(**values)
                 from .views import send_activation
                 login(request, user, backend=settings.AUTHENTICATION_BACKENDS[0])
-                sent, _ = send_activation(user, language=language)
-                request.session["doctor_activation_sent"] = sent
+                send_activation(user, language=language)
                 return redirect("doctor-onboarding")
         return render(request, "registration/doctor_join.html", {"form": form})
 
@@ -233,9 +225,7 @@ def doctor_onboarding(request):
     if not needs_onboarding(request.user):
         return redirect("dashboard")
 
-    verification_required = request.user.awaiting_activation or legacy_doctor_signup(request.user)
     preference = f"doctor_plan_{request.user.pk}"
-    phone_required = SMSClient().is_configured() and not request.user.phone_verified
     plans = listing_plans()
     selected = request.session.get(preference, request.user.onboarding_plan_id)
     invalid_plan = False
@@ -264,12 +254,8 @@ def doctor_onboarding(request):
             "price": price, "checkout_total": checkout_total,
         })
     return render(request, "registration/doctor_onboarding.html", {
-        "verification_required": verification_required,
-        "activation_sent": request.session.pop("doctor_activation_sent", False),
-        "preference_saved": bool(selected and (verification_required or phone_required)),
         "cards": cards,
         "plans_available": bool(available),
         "selected": selected,
-        "phone_required": phone_required,
         "invalid_plan": invalid_plan,
     })

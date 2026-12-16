@@ -253,7 +253,7 @@ def complete_profile(request, step=None):
         plans = plans.select_for_update()
     plan = plans.filter(pk=owner.onboarding_plan_id).first()
     from accounts.onboarding import legacy_doctor_signup
-    if owner.awaiting_activation or legacy_doctor_signup(owner) or not plan or (SMSClient().is_configured() and not owner.phone_verified):
+    if not plan:
         return redirect("doctor-onboarding")
 
     draft = DoctorProfileCompletion.objects.filter(owner=owner).first() or DoctorProfileCompletion(owner=owner)
@@ -286,7 +286,10 @@ def complete_profile(request, step=None):
             if not incomplete:
                 context["candidate"] = profile_candidate(draft, plan, validated)
             consent = ReviewStep(request.POST if is_post else None, language=language)
-            if is_post and not incomplete and consent.is_valid():
+            email_required = owner.awaiting_activation or legacy_doctor_signup(owner)
+            phone_required = SMSClient().is_configured() and not owner.phone_verified
+            context.update(email_required=email_required, phone_required=phone_required)
+            if is_post and not incomplete and not email_required and not phone_required and consent.is_valid():
                 try:
                     with transaction.atomic():
                         response = submit_profile(draft, plan, validated)
@@ -303,7 +306,7 @@ def complete_profile(request, step=None):
                         ))
                     return response
             context.update(
-                form=consent,
+                form=None if email_required or phone_required else consent,
                 sections=sections,
                 incomplete=incomplete,
             )

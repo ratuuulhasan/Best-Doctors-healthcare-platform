@@ -48,11 +48,7 @@
       {% if doctor.review_note %}<div class="dw-feedback">{{ doctor.review_note|linebreaksbr }}</div>{% endif %}
       {% if not doctor %}
         <p>{% if lang == 'bn' %}প্ল্যান বেছে নিয়ে পেশাগত তথ্য ও প্রয়োজনীয় নথি জমা দিন। অনুমোদনের পর রোগীরা আপনার প্রোফাইল দেখতে পাবেন।{% else %}Choose a plan and submit your professional details and documents. Your profile will appear after approval.{% endif %}</p>
-        {% if dm.verify %}
-          {% if dm.selected %}<p>{% if lang == 'bn' %}আপনার পছন্দ {{ plan_info.title }}। প্রোফাইল পূরণ করতে ইমেইলে পাঠানো লিংকটি খুলুন।{% else %}You chose {{ plan_info.title }}. Open the verification link in your email to complete your profile.{% endif %}</p>{% endif %}
-          <a class="btn btn-primary" href="{% url 'doctor-onboarding' %}">{% if lang == 'bn' %}আপনার প্ল্যান বেছে নিন{% else %}Choose Your Plan{% endif %}</a>
-          <a href="{% url 'resend-activation' %}">{% if lang == 'bn' %}যাচাইয়ের ইমেইল আবার পাঠান{% else %}Resend verification email{% endif %}</a>
-        {% elif dm.selected %}
+        {% if dm.selected %}
           {% if progress %}
             <p>{% if lang == 'bn' %}প্রোফাইলের সম্পূর্ণ অংশ{% else %}Profile sections complete{% endif %} · {{ progress.done }}/{{ progress.total }}</p>
             <progress value="{{ progress.done }}" max="{{ progress.total }}" aria-label="{% if lang == 'bn' %}প্রোফাইলের অগ্রগতি{% else %}Profile progress{% endif %}"></progress>

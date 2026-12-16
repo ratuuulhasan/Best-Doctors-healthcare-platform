@@ -63,6 +63,16 @@ class NotificationWorkflowTests(TestCase):
                 "chamber_name": f"Chamber {number}", "chamber_address": f"Chamber Street {number}",
                 "clinic_phone": "01712345670"}
 
+    def test_unverified_draft_cannot_submit(self):
+        client, _ = self.create_profile("pro", "unverified", submit=False)
+        user = User.objects.get(email="unverified@example.invalid")
+        User.objects.filter(pk=user.pk).update(awaiting_activation=True, email_verified=False)
+        response = client.post(reverse("doctor-profile-step", args=["review"]), {"consent": "on"})
+        self.assertContains(response, reverse("resend-activation"))
+        self.assertRedirects(client.post(reverse("resend-activation"), {"email": user.email}),
+                             reverse("doctor-profile-completion"), fetch_redirect_response=False)
+        self.assertFalse(Doctor.objects.filter(owner=user).exists())
+
     def test_private_my_profile_and_preview(self):
         client, _ = self.create_profile("basic", "preview", submit=False)
         review = client.get(reverse("doctor-profile-step", args=["review"]))
@@ -155,13 +165,16 @@ class NotificationWorkflowTests(TestCase):
         client.get("/language/en/")
         self.assertContains(client.get(reverse("dashboard")), "Choose Your Plan")
         page = client.get(plan_url)
-        self.assertContains(page, "Verify your email address")
+        self.assertNotContains(page, "Verify your email address")
         self.assertContains(page, 'name="plan"', count=3)
         client.get("/language/bn/")
         for price in ("৳০", "৳১,০০০", "৳১,৫০০"):
             self.assertContains(client.get(plan_url), price)
         client.get("/language/en/")
-        self.assertRedirects(client.post(plan_url, {"plan": "pro"}), plan_url)
+        for code in ("basic", "standard", "pro"):
+            response = client.post(plan_url, {"plan": code}, follow=True)
+            self.assertRedirects(response, reverse("doctor-profile-step", args=["personal"]))
+            self.assertContains(response, 'name="name"')
         self.assertEqual(client.get(plan_url).context["selected"], Plan.objects.get(code="pro").pk)
         user.refresh_from_db()
         self.assertEqual(user.onboarding_plan.code, "pro")
