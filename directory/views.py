@@ -85,10 +85,6 @@ def home(request):
         + Count("additional_doctors", filter=extra, distinct=True)
     )
     hospitals = Hospital.objects.annotate(total=Count("doctor", filter=public))
-    tags = {}
-    for values in Doctor.public().values_list("tags", flat=True):
-        for tag in {t.strip() for t in values.split(",") if t.strip()}:
-            tags[tag] = tags.get(tag, 0) + 1
     return render(
         request,
         "directory/home.html",
@@ -110,7 +106,6 @@ def home(request):
             "divisions": Division.objects.all(),
             "districts": District.objects.select_related("division"),
             "upazilas": Upazila.objects.select_related("district"),
-            "tags": sorted(tags.items(), key=lambda t: -t[1])[:14],
             "designations": Doctor.public()
             .exclude(designation="")
             .order_by("designation")
@@ -130,7 +125,7 @@ def home(request):
 
 def detail(request, slug):
     doctor = get_object_or_404(
-        Doctor.public().select_related("department", "location__district__division").prefetch_related(
+        Doctor.public().select_related("department", "specialty", "hospital", "location__district__division").prefetch_related(
             Prefetch(
                 "chambers",
                 queryset=Chamber.objects.filter(active=True).select_related(
@@ -284,13 +279,10 @@ def browse(request, kind, slug=None):
         return hospital_directory(request)
 
     rows = model.objects.all()
-    suggestions = []
     if kind == "specialties":
-        suggestions = list(rows.values("slug", "name", "name_bn"))
-        slugs = {s["slug"] for s in suggestions}
+        slugs = set(rows.values_list("slug", flat=True))
         if set(MEDICINE_SLUGS) <= slugs:
             rows = rows.exclude(slug="medicine")
-            suggestions = [s for s in suggestions if s["slug"] != "medicine"]
         eligible = Doctor.public().order_by().values("pk")
         rows = rows.annotate(
             doctor_count=Count("doctor", filter=Q(doctor__in=eligible), distinct=True)
@@ -341,7 +333,6 @@ def browse(request, kind, slug=None):
         "directory/browse.html",
         {
             "items": rows.distinct(),
-            "specialty_suggestions": suggestions,
             "specialist_ads": specialist_ads,
             "kind": kind,
             "divisions": Division.objects.all(),

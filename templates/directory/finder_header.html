@@ -20,19 +20,11 @@
       <input type="search" name="q" value="{{ term }}"
         {% if disease_search %}id="condition-input" maxlength="150" autocomplete="off" aria-label="{{ ui.symptom_search }}"
         placeholder="{% if lang == 'bn' %}রোগ বা লক্ষণের নাম লিখুন...{% else %}Search by disease or symptom...{% endif %}"
-        {% else %}list="specialty-options" autocomplete="off" aria-label="{{ ui.specialization_search }}"
+        {% else %}autocomplete="off" aria-label="{{ ui.specialization_search }}"
         placeholder="{% if lang == 'bn' %}বিশেষজ্ঞতা বা বিভাগের নাম লিখুন...{% else %}Search specialties by name...{% endif %}"{% endif %}>
       <button type="submit">{{ ui.search }}</button>
     </form>
     </div>
-    {% if not disease_search %}
-      <datalist id="specialty-options">
-        {% for entry in specialty_suggestions %}
-          <option value="{{ entry.name }}"></option>
-          {% if entry.name_bn %}<option value="{{ entry.name_bn }}"></option>{% endif %}
-        {% endfor %}
-      </datalist>
-    {% endif %}
     {% if term %}<a class="finder-clear" href="{{ request.path }}"><i class="bi bi-x-circle" aria-hidden="true"></i> {% if lang == 'bn' %}অনুসন্ধান মুছুন{% else %}Clear search{% endif %}</a>{% endif %}
     {% if disease_search %}
       <div class="symptom-shortcuts">

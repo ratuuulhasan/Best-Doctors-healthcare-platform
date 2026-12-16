@@ -74,7 +74,6 @@
 .symptom-shortcuts .hero-term-tags a[aria-current] {
   background: var(--teal); color: white; border-color: var(--teal);
 }
-.specialist-finder:not(.specialty-search) .finder-search { padding-inline-start: 14px; }
 @media (max-width: 899px) {
   .symptom-shortcuts { max-width: 750px; }
   .symptom-shortcuts .hero-term-tags { display: flex; flex-wrap: wrap; }
@@ -148,8 +147,7 @@
 .specialty-search #finder-title { font-size: clamp(21px, 2vw, 24px); margin: 0; }
 .specialty-search .finder-tabs { width: min(100%, 420px); padding: 3px; margin: 10px auto 12px; }
 .specialty-search .finder-tabs a { min-height: 36px; font-size: 14px; gap: 6px; }
-.specialty-search .finder-search { max-width: 680px; padding: 3px; box-shadow: none; }
-.specialty-search .finder-search button { min-height: 40px; border-radius: 8px; }
+.specialty-search .finder-search { max-width: 680px; box-shadow: none; }
 .specialty-search .finder-clear { margin-top: 8px; }
 .specialty-directory { padding-top: 20px; }
 .specialty-directory > h2 { font-size: 20px; margin-bottom: 12px; }
@@ -185,8 +183,8 @@
     max-width: 1100px;
     margin: 16px auto 0;
   }
-  .finder-toolbar .finder-tabs,
-  .finder-toolbar .finder-search {
+  .finder-toolbar .finder-search { margin: 0; box-shadow: none; }
+  .finder-toolbar .finder-tabs {
     margin: 0;
     padding: 3px;
     min-height: 48px;
@@ -199,7 +197,6 @@
     gap: 6px;
     white-space: nowrap;
   }
-  .finder-toolbar .finder-search button { min-height: 40px; border-radius: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .finder-card, .finder-tabs a { transition: none; }

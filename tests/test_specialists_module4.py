@@ -28,6 +28,7 @@ class SpecialistSearchModule4Tests(TestCase):
         )
         resp = self.client.get("/specialties/")
         self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, "specialty-options")
         self.assertContains(resp, self.cardio.name_bn or self.cardio.name)
         self.assertContains(resp, self.ent.name_bn or self.ent.name)
         self.assertContains(resp, "Dr. Cardio Specialist")
