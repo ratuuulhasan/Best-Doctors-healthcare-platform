@@ -1,0 +1,31 @@
+.faq-page {max-width:860px;padding-block:clamp(28px,4vw,52px);overflow-wrap:anywhere}
+.faq-intro {text-align:center}
+.faq-label {display:flex;align-items:center;justify-content:center;gap:10px;color:var(--teal-dark);font-weight:600;font-size:var(--text-sm);margin:0 0 8px}
+.faq-label::before,.faq-label::after {content:"";height:2px;width:24px;background:var(--gold)}
+.faq-intro h1 {font-size:var(--page-title);margin:0 0 20px;line-height:1.4;text-wrap:balance}
+.faq-intro span,.faq-list details[open] summary {color:var(--teal-dark)}
+.faq-intro .searchline {max-width:640px;margin:auto}
+.faq-intro input {min-width:0}
+.faq-list {margin-block:30px 20px}
+.faq-heading,.faq-help {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.faq-heading {margin-bottom:14px}
+.faq-heading h2 {margin:0;font-size:var(--text-lg)}
+.faq-list details,.faq-list>.faq-answer {background:white;border:1px solid var(--border);border-radius:14px;margin-bottom:10px}
+.faq-list details[open] {border-color:var(--teal)}
+.faq-list summary {display:grid;grid-template-columns:38px minmax(0,1fr) 18px;align-items:center;gap:14px;padding:15px 20px;list-style:none;cursor:pointer;font-weight:600;line-height:1.55}
+.faq-list summary::-webkit-details-marker {display:none}
+.faq-list summary i:first-child {display:grid;place-items:center;height:38px;border-radius:11px;background:var(--teal-light);color:var(--teal-dark);font-size:18px}
+.faq-list summary i:last-child {color:var(--teal);font-size:14px}
+.faq-list details[open] summary i:last-child {transform:rotate(180deg)}
+.faq-list summary:hover {color:var(--teal-dark)}
+.faq-answer {padding:0 48px 20px 72px;color:var(--ink-mid);line-height:1.75}
+.faq-answer a {text-decoration:underline;text-underline-offset:3px;font-size:var(--text-sm)}
+.faq-list>.faq-answer {padding:24px}
+.faq-help {background:var(--teal-light);padding:16px 20px;border-radius:14px;color:var(--teal-dark)}
+.faq-help i {font-size:22px}
+.faq-help strong {margin-right:auto;font-weight:600}
+@media(max-width:560px){
+  .faq-list summary {padding:12px;gap:10px;font-size:var(--text-md)}
+  .faq-answer {padding:0 16px 16px}
+  .faq-help a {width:100%}
+}

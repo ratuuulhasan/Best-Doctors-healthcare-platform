@@ -151,7 +151,7 @@ def content(request, kind, slug=None):
         obj = get_object_or_404(qs, slug=slug)
         return render(
             request,
-            "publishing/content.html",
+            "publishing/faq.html" if kind == "faq" else "publishing/content.html",
             {
                 "item": obj,
                 "kind": kind,
@@ -163,6 +163,16 @@ def content(request, kind, slug=None):
                 "related": qs.filter(category=obj.category).exclude(pk=obj.pk)[:3],
             },
         )
+    if kind == "faq":
+        from .templatetags.faq_copy import translated_matches
+        query = request.GET.get("q", "").strip()
+        if query:
+            qs = qs.filter(Q(name__icontains=query) | Q(name_bn__icontains=query)
+                           | Q(body__icontains=query) | Q(tags__icontains=query)
+                           | Q(description__icontains=query) | translated_matches(query))
+        return render(request, "publishing/faq.html", {
+            "kind": kind, "query": query, "page": Paginator(qs, 12).get_page(request.GET.get("page")),
+        })
     if request.GET.get("q"):
         q = request.GET["q"]
         qs = qs.filter(

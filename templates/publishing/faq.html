@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static directory_tags faq_copy %}
+{% block title %}{% if item %}{{ item|directory_name:lang|faq_text:lang }}{% elif lang == "bn" %}সাধারণ জিজ্ঞাসা{% else %}Frequently asked questions{% endif %} · BEST DOCTORS{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'faq.css' %}">{% endblock %}
+{% block body %}
+<div class="wrap faq-page">
+  <section class="faq-intro">
+    <p class="faq-label">{% if lang == 'bn' %}সহায়তা কেন্দ্র{% else %}Help center{% endif %}</p>
+    <h1>{% if item %}{{ item|directory_name:lang|faq_text:lang }}{% elif lang == 'bn' %}আপনার প্রশ্নের <span>উত্তর খুঁজুন</span>{% else %}Find answers to <span>common questions</span>{% endif %}</h1>
+    <form action="/faq/" method="get" class="searchline" role="search">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="search" name="q" value="{{ query }}" aria-label="{% if lang == 'bn' %}প্রশ্ন ও উত্তর খুঁজুন{% else %}Search questions and answers{% endif %}" placeholder="{% if lang == 'bn' %}ডাক্তার, অ্যাপয়েন্টমেন্ট বা প্রোফাইল{% else %}Try doctor, appointment or profile{% endif %}">
+      <button type="submit" class="btn btn-primary">{{ ui.search }}</button>
+    </form>
+  </section>
+  <section class="faq-list">
+    {% if item %}
+      <div class="faq-answer">
+        {% if item.image %}<img class="cover" src="{{ item.image.url }}" alt="">{% endif %}
+        {{ item.body|faq_text:lang|linebreaks }}
+        {% if item.specialty_id %}<a href="/specialties/{{ item.specialty.slug }}/">{{ item.specialty|directory_name:lang }}</a>{% endif %}
+        {% for d in doctors %}{% include "directory/card.html" %}{% endfor %}
+        {% for a in related %}<p><a href="/faq/{{ a.slug }}/">{{ a|directory_name:lang|faq_text:lang }}</a></p>{% endfor %}
+        <a href="/faq/">{% if lang == 'bn' %}সব প্রশ্ন দেখুন{% else %}All questions{% endif %}</a>
+      </div>
+    {% else %}
+      <div class="faq-heading">
+        <h2>{% if query %}{% if lang == 'bn' %}অনুসন্ধানের ফল{% else %}Search results{% endif %}{% elif lang == 'bn' %}সাধারণ জিজ্ঞাসা{% else %}Frequently asked questions{% endif %}</h2>
+        {% if query %}<a href="/faq/">{% if lang == 'bn' %}সব দেখুন{% else %}Show all{% endif %}</a>{% endif %}
+      </div>
+      {% for a in page %}
+        <details name="faq" {% if query and forloop.first %}open{% endif %}>
+          <summary>
+            <i aria-hidden="true" class="bi {% if a.slug == 'booking-status' %}bi-calendar2-check{% elif a.slug == 'find-a-doctor' %}bi-geo-alt{% elif a.slug == 'update-a-listing' %}bi-person-badge{% else %}bi-question-circle{% endif %}"></i>
+            {{ a|directory_name:lang|faq_text:lang }}
+            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </summary>
+          <div class="faq-answer">
+            {{ a.body|faq_text:lang|linebreaks }}
+            <a href="/faq/{{ a.slug }}/">{% if lang == 'bn' %}আলাদা পেজে দেখুন{% else %}Open full answer{% endif %}</a>
+          </div>
+        </details>
+      {% empty %}
+        <p>{% if lang == 'bn' %}কোনো প্রশ্ন পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন অথবা আমাদের লিখুন।{% else %}No questions found. Try another keyword or send us a message.{% endif %}</p>
+      {% endfor %}
+      {% include "pagination.html" %}
+    {% endif %}
+  </section>
+  <aside class="faq-help">
+    <i class="bi bi-chat-square-text" aria-hidden="true"></i>
+    <strong>{% if lang == 'bn' %}উত্তর খুঁজে পাননি?{% else %}Still need help?{% endif %}</strong>
+    <a class="btn btn-outline btn-sm" href="{% url 'contact' %}">{{ ui.contact }}</a>
+  </aside>
+</div>
+{% endblock %}
