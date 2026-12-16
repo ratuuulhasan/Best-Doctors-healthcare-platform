@@ -1,0 +1,54 @@
+{% if notices %}
+<section class="bd-notices" aria-label="{% if lang == 'bn' %}নোটিশ{% else %}Notices{% endif %}">
+  <div aria-live="polite" aria-atomic="true">
+    {% for notice in notices %}{% include "publishing/notice.html" %}{% endfor %}
+  </div>
+  <div class="wrap bd-controls" hidden>
+    <button type="button" data-prev aria-label="{% if lang == 'bn' %}আগের নোটিশ{% else %}Previous notice{% endif %}">‹</button>
+    <span></span>
+    <button type="button" data-next aria-label="{% if lang == 'bn' %}পরের নোটিশ{% else %}Next notice{% endif %}">›</button>
+  </div>
+</section>
+{% endif %}
+<footer>
+  <div class="wrap bd-foot">
+    <section class="bd-brand">
+      <a href="/" aria-label="BEST DOCTORS">
+        <span class="logo-mark">
+          <svg width="28" height="28" aria-hidden="true" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="8" fill="#0a7d6c"/><rect x="14" y="6" width="8" height="24" rx="3" fill="white"/><rect x="6" y="14" width="24" height="8" rx="3" fill="white"/></svg>
+          <span class="logo-text">BEST <span>DOCTORS</span></span>
+        </span>
+      </a>
+      <p>{% if lang == "bn" %}বাংলাদেশজুড়ে ডাক্তার ও হাসপাতাল খুঁজুন। আপনার সুবিধামতো সময়ে অ্যাপয়েন্টমেন্ট নিন।{% else %}Find doctors and hospitals across Bangladesh and book a visit that fits your schedule.{% endif %}</p>
+      {% for icon, name, url in footer_socials %}<a class="bd-social" href="{{ url }}" aria-label="{{ name }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i></a>{% endfor %}
+    </section>
+    <details open>
+      <summary>{% if lang == "bn" %}চিকিৎসা খুঁজুন{% else %}Find care{% endif %}</summary>
+      <a href="/doctors/">{% if lang == "bn" %}ডাক্তার খুঁজুন{% else %}Find doctors{% endif %}</a>
+      <a href="/hospitals/">{% if lang == "bn" %}হাসপাতাল খুঁজুন{% else %}Find hospitals{% endif %}</a>
+      <a href="/specialties/">{{ ui.specialists }}</a>
+      <a href="/diseases/">{% if lang == "bn" %}রোগ বা লক্ষণ দিয়ে খুঁজুন{% else %}Disease or symptom search{% endif %}</a>
+      <a href="/services/">{% if lang == "bn" %}স্বাস্থ্যসেবা{% else %}Healthcare services{% endif %}</a>
+    </details>
+    <details open>
+      <summary>{% if lang == "bn" %}রোগী ও চিকিৎসক{% else %}Patients &amp; doctors{% endif %}</summary>
+      <a href="/plans/">{% if lang == "bn" %}রোগীর সদস্যতা{% else %}Patient membership{% endif %}</a>
+      {% if user.role != 'doctor' %}<a href="{% url 'doctor-join' %}">{% if lang == 'bn' %}ডাক্তার হিসেবে যোগ দিন{% else %}Join as a Doctor{% endif %}</a>{% endif %}
+      <a href="/blog/">{% if lang == "bn" %}স্বাস্থ্য ব্লগ{% else %}Health blog{% endif %}</a>
+      <a href="/about/">{% if lang == "bn" %}আমাদের সম্পর্কে{% else %}About us{% endif %}</a>
+    </details>
+    <details open>
+      <summary>{% if lang == "bn" %}সহায়তা ও নীতিমালা{% else %}Support &amp; policies{% endif %}</summary>
+      <a href="/contact/">{{ ui.contact }}</a>
+      <a href="/faq/">{% if lang == "bn" %}সাধারণ জিজ্ঞাসা{% else %}Frequently asked questions{% endif %}</a>
+      {% for path, label in footer_pages %}<a href="{{ path }}">{{ label }}</a>{% endfor %}
+      {% if site_settings.contact_phone %}<a href="tel:{{ site_settings.contact_phone }}">{{ site_settings.contact_phone }}</a>{% endif %}
+      {% if site_settings.contact_email %}<a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a>{% endif %}
+    </details>
+  </div>
+  <div class="wrap bd-end">
+    <span>© {% now "Y" %} BEST DOCTORS</span>
+    <span><i class="bi bi-heart-pulse" aria-hidden="true"></i> {% if lang == "bn" %}বাংলাদেশের জন্য তৈরি{% else %}Made for Bangladesh{% endif %}</span>
+    <a href="#top">{% if lang == "bn" %}উপরে যান{% else %}Back to top{% endif %} <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
+  </div>
+</footer>

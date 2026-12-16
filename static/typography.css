@@ -68,7 +68,6 @@ th, .admin-table th {font-size: var(--text-md);}
 .dr-specialty {font-size: var(--text-md);}
 .home-hero-copy > p {font-size: var(--text-lg);}
 .home-hero-copy .home-search button {font-size: var(--button-size);}
-.footer-bottom, .footer-bottom a {font-size: var(--text-xs);}
 .home-index-item {font-size: var(--nav-size);}
 .home-index-item small {font-size: var(--text-sm);line-height: 1.5;}
 .home-faq-grid summary, .home-faq-grid p {font-size: var(--text-base);}

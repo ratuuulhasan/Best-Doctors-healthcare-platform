@@ -1,0 +1,14 @@
+<div class="bd-notice bd-{{ notice.kind }}" lang="{{ lang }}" data-version="{{ notice.pk }}-{{ notice.updated_at|date:'U.u' }}">
+  <div class="wrap bd-row">
+    <strong class="bd-kind"><i class="bi bi-megaphone" aria-hidden="true"></i>
+      {% if lang == 'bn' %}{% if notice.kind == 'urgent' %}জরুরি{% elif notice.kind == 'success' %}সফল{% elif notice.kind == 'warning' %}সতর্কতা{% else %}বিজ্ঞপ্তি{% endif %}{% else %}{{ notice.get_kind_display }}{% endif %}
+    </strong>
+    <div class="bd-copy">
+      <strong>{% if lang == 'bn' %}{{ notice.title_bn }}{% else %}{{ notice.title }}{% endif %}</strong>
+      <div class="bd-message">{% if lang == 'bn' %}{{ notice.message_bn }}{% else %}{{ notice.message }}{% endif %}</div>
+      {% if not preview %}<button type="button" hidden data-expand aria-expanded="false" data-more="{% if lang == 'bn' %}বিস্তারিত দেখুন{% else %}Show more{% endif %}" data-less="{% if lang == 'bn' %}সংক্ষিপ্ত করুন{% else %}Show less{% endif %}"></button>{% endif %}
+      {% with link=notice.safe_link %}{% if link %}<a href="{{ link }}">{% if lang == 'bn' %}{{ notice.button_bn|default:"আরও পড়ুন" }}{% else %}{{ notice.button|default:"Read more" }}{% endif %}</a>{% endif %}{% endwith %}
+    </div>
+    {% if notice.dismissible and not preview %}<button type="button" hidden data-dismiss aria-label="{% if lang == 'bn' %}নোটিশ বন্ধ করুন{% else %}Dismiss notice{% endif %}">×</button>{% endif %}
+  </div>
+</div>

@@ -21,8 +21,10 @@
 <link rel="stylesheet" href="{% static 'doctor-workspace.css' %}">
 <script defer src="{% static 'doctor-workspace.js' %}"></script>
 {% endif %}
+<link rel="stylesheet" href="{% static 'footer.css' %}">
+<script defer src="{% static 'footer.js' %}"></script>
 </head>
-<body{% if patient_tier == "premium" %} class="theme-premium"{% endif %}>
+<body id="top"{% if patient_tier == "premium" %} class="theme-premium"{% endif %}>
 <a href="#main" class="skip">{% if lang == 'bn' %}মূল পাতায় যান{% else %}Skip to content{% endif %}</a>
 
 <!-- ===== HEADER ===== -->
@@ -113,41 +115,8 @@
 </main>
 
 <!-- ===== FOOTER ===== -->
-<footer>
-  <div class="wrap footer-grid">
-    <section class="footer-brand">
-      <div class="footer-logo-wrap">
-        <span class="logo-mark">
-          <svg style="width:28px;height:28px" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="8" fill="#0a7d6c"/><rect x="14" y="6" width="8" height="24" rx="3" fill="white"/><rect x="6" y="14" width="24" height="8" rx="3" fill="white"/></svg>
-          <span class="logo-text" style="color:white">BEST <span>DOCTORS</span></span>
-        </span>
-      </div>
-      <p>{{ ui.footer_tagline }}</p>
-    </section>
-    <section>
-      <h2>{{ ui.quick_links }}</h2>
-      <a href="/diseases/">{{ ui.symptom_search }}</a>
-      <a href="/specialties/">{{ ui.specialists }}</a>
-      <a href="/hospitals/">{{ ui.hospitals }}</a>
-      <a href="/services/">{{ ui.services_link }}</a>
-      <a href="/plans/">{% if lang == 'bn' %}রোগীর সদস্যতা{% else %}Patient Membership{% endif %}</a>
-      <a href="/contact/">{{ ui.contact }}</a>
-      {% for link in footer_menus %}<a href="{{ link.path }}">{{ link.label }}</a>{% endfor %}
-    </section>
-    <section>
-      <h2>{{ ui.newsletter }}</h2>
-      <form class="newsletter-form" action="/newsletter/" method="post">{% csrf_token %}
-        <input type="email" name="email" placeholder="{{ ui.email_placeholder }}" required aria-label="{% if lang == 'bn' %}নিউজলেটারের ইমেইল{% else %}Email for newsletter{% endif %}">
-        <button type="submit">{{ ui.subscribe }}</button>
-      </form>
-    </section>
-  </div>
-  {% if site_settings.preview_notice %}<p class="wrap preview-notice">{{ site_settings.preview_notice }}</p>{% endif %}
-  <div class="wrap footer-bottom">
-    <span>© {% now "Y" %} BEST DOCTORS</span>
-    <span><a href="{% if user.is_authenticated and user.is_staff and user.role == 'admin' %}/dashboard/{% else %}/accounts/login/admin/{% endif %}" style="display:inline;font-size:var(--text-xs);opacity:.75">{{ ui.admin_panel }}</a></span>
-  </div>
-</footer>
+{% include "publishing/footer.html" %}
+
 
 </body>
 </html>

@@ -1,7 +1,9 @@
 from urllib.parse import urlsplit
 
 from .i18n import TRANSLATIONS, get_lang
-from .models import NavigationLink, Setting
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from .models import NavigationLink, Setting, WebsiteNotice, Article
 
 MENU_LABELS_BN = {
     "Home": "হোম", "Doctors": "ডাক্তার", "Hospitals": "হাসপাতাল",
@@ -48,9 +50,6 @@ def site(request):
     menus = {"header": [], "footer": []}
     for item in NavigationLink.objects.filter(active=True):
         menus[item.placement].append(item)
-    # The compact header omits Blog. Keep its configured link accessible in the footer.
-    if not any(item.path.rstrip("/") == "/blog" for item in menus["footer"]):
-        menus["footer"].extend(item for item in menus["header"] if item.path == "/blog/")
     user = getattr(request, "user", None)
     active_membership = active_subscription(user) if user and user.is_authenticated else None
     patient_rights = features(user) if user and user.is_authenticated else set()
@@ -59,14 +58,17 @@ def site(request):
         if (user and user.is_authenticated and user.role == "patient" and active_membership)
         else "free"
     )
+    settings = dict(Setting.objects.values_list("key", "value"))
     return {
-        "site_settings": dict(Setting.objects.values_list("key", "value")),
+        "site_settings": settings,
+        "notices": WebsiteNotice.objects.filter(WebsiteNotice.states()["Active"]),
+        "footer_socials": social_links(settings),
+        "footer_pages": footer_pages(lang, menus["footer"]),
         "menus": menus,
         "header_menus": public_menu_links(
             [item for item in menus["header"] if item.path not in {"/", "/doctors/", "/hospitals/", "/specialties/", "/services/", "/blog/", "/contact/"}],
             lang,
         ),
-        "footer_menus": public_menu_links(menus["footer"], lang),
         "lang": lang,
         "dm": doctor_menu(request) if user else None,
         "ui": TRANSLATIONS[lang],
@@ -74,3 +76,42 @@ def site(request):
         "patient_rights": patient_rights,
         "patient_tier": patient_tier,
     }
+
+
+def social_links(settings):
+    for key, name in (("facebook", "Facebook"), ("instagram", "Instagram"), ("linkedin", "LinkedIn"),
+                      ("youtube", "YouTube")):
+        url = settings.get(f"social_{key}", "").strip()
+        if not url:
+            continue
+        try:
+            URLValidator(schemes=["https"])(url)
+        except ValidationError:
+            continue
+        if urlsplit(url).username is None:
+            yield key, name, url
+
+
+def footer_pages(lang, menu):
+    labels = {
+        "help-center": ("Help Center", "সহায়তা কেন্দ্র"),
+        "feedback": ("Feedback", "মতামত"),
+        "privacy-policy": ("Privacy Policy", "গোপনীয়তা নীতি"),
+        "terms-of-service": ("Terms of Service", "ব্যবহারের শর্তাবলি"),
+    }
+    aliases = {"privacy": "privacy-policy", "terms": "terms-of-service", "help": "help-center"}
+    paths = {item.path for item in menu}
+    pages = Article.objects.filter(published=True, kind="pages").values_list("slug", "name", "name_bn")
+    seen = set()
+    for slug, name, name_bn in pages.order_by("slug"):
+        key = aliases.get(slug, slug)
+        path = f"/pages/{slug}/"
+        if key in labels:
+            label = labels[key][lang == "bn"]
+        elif path in paths:
+            label = name_bn if lang == "bn" else name
+        else:
+            continue
+        if label and label not in seen:
+            seen.add(label)
+            yield path, label

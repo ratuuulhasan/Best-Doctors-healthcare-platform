@@ -415,19 +415,7 @@ body.theme-premium{--hero-from:#8B6914;--hero-to:#5a4409}
 /* =========================================================
    FOOTER
    ========================================================= */
-footer{background:#172c27;color:rgba(255,255,255,.8);padding:clamp(2rem,5vw,3.5rem) 0 1.5rem}
-.footer-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.2fr);gap:clamp(1.5rem,4vw,2.5rem)}
-footer h2{color:var(--white);font-size:var(--doctor-name);margin-bottom:1rem}
-footer a{color:rgba(255,255,255,.75);display:block;margin-bottom:.4rem;font-size:var(--text-sm);font-weight:500;text-decoration:none}
-footer a:hover{color:var(--white)}
-.footer-brand p{font-size:var(--text-sm);opacity:.7;margin-top:.6rem}
-.footer-logo-wrap .logo-text{color:var(--white)}
-.footer-bottom{border-top:1px solid rgba(255,255,255,.12);margin-top:2rem;padding-top:1.2rem;display:flex;align-items:center;justify-content:space-between;font-size:var(--text-xs);opacity:.6;flex-wrap:wrap;gap:.5rem}
-.newsletter-form{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
-.newsletter-form input{flex:1 1 9rem;min-width:0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:var(--white);border-radius:var(--r-sm);padding:.55rem .8rem;font:inherit;font-size:var(--text-base)}
-.newsletter-form input::placeholder{color:rgba(255,255,255,.5)}
-.newsletter-form button{background:var(--teal);color:var(--white);border:0;border-radius:var(--r-sm);padding:.55rem .9rem;font:inherit;font-size:var(--text-sm);font-weight:600;cursor:pointer;white-space:nowrap;transition:background var(--ease)}
-.newsletter-form button:hover{background:var(--teal-dark)}
+
 
 /* =========================================================
    MISC
@@ -462,11 +450,10 @@ dl.info-list dd{color:var(--ink)}
   .filters,.cards,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .profile-grid,.auth-layout{grid-template-columns:1fr}
   .auth-panel{display:none}
-  .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero-stats{gap:1.5rem}
 }
 @media(max-width:600px){
-  .filters,.cards,.tiles,.footer-grid,.dash-grid{grid-template-columns:1fr}
+  .filters,.cards,.tiles,.dash-grid{grid-template-columns:1fr}
   .cards.list .doctor-card{flex-direction:column}
   .cards.list .doctor-card-img{width:100%;aspect-ratio:16/9}
   .form-row{grid-template-columns:1fr}

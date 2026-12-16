@@ -158,7 +158,7 @@ class PlatformTests(TestCase):
         public_links = {
             "/", "/doctors/", "/hospitals/", "/specialties/", "/services/",
             "/blog/", "/contact/", "/diseases/", "/plans/", "/faq/",
-            "/accounts/join/doctor/", "/accounts/login/admin/",
+            "/accounts/join/doctor/", "/about/", "#top",
             "/language/bn/?next=/", "/language/en/?next=/",
         }
         for lang, join_label in (("en", "Join as a Doctor"), ("bn", "ডাক্তার হিসেবে যোগ দিন")):
@@ -170,14 +170,17 @@ class PlatformTests(TestCase):
             self.assertRegex(header, rf'(?s)class="btn btn-primary btn-sm doctor-cta">\s*<svg .*?</svg>\s*<span>{join_label}</span>\s*</a>')
             links = re.findall(r'<a href="([^"]+)"', header + footer)
             self.assertEqual(set(links), public_links)
-            self.assertEqual(links.count("/accounts/join/doctor/"), 1)
-            self.assertNotIn("/accounts/join/doctor/", footer)
+            self.assertEqual(links.count("/accounts/join/doctor/"), 2)
+            self.assertNotIn("/accounts/login/admin/", footer)
+            self.assertNotIn("newsletter", footer.lower())
             self.assertNotContains(response, "/accounts/register/patient/")
             self.assertNotContains(response, "Patient Login")
             self.assertNotContains(response, "Patient Registration")
             for path in sorted(public_links):
                 with self.subTest(lang=lang, path=path):
-                    if path.startswith("/language/"):
+                    if path == "#top":
+                        self.assertContains(response, 'id="top"')
+                    elif path.startswith("/language/"):
                         self.assertRedirects(self.client.get(path), "/")
                         self.assertRedirects(self.client.get(f"/language/{lang}/?next=/"), "/")
                     else:
@@ -194,7 +197,7 @@ class PlatformTests(TestCase):
             self.client.get(f"/language/{lang}/?next=/")
             response = self.client.get("/")
             self.assertContains(response, 'href="/notifications/"')
-            self.assertContains(response, 'href="/dashboard/"', count=2)
+            self.assertContains(response, 'href="/dashboard/"', count=1)
             for path in ("/notifications/", "/dashboard/"):
                 with self.subTest(lang=lang, path=path):
                     self.assertEqual(self.client.get(path, follow=True).status_code, 200)
