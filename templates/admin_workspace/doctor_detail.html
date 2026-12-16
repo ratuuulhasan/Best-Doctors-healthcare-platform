@@ -32,6 +32,7 @@
     {% include "admin_workspace/doctor_actions.html" %}
   </section>
 </div>
+{% if total_steps %}<p>{% if lang == "bn" %}প্রোফাইলের সম্পন্ন ধাপ{% else %}Profile steps completed{% endif %} · {{ completed_steps }} / {{ total_steps }}</p>{% endif %}
 {% if draft_sections %}
   <h2>{{ "Saved profile draft"|ops_label:lang }}</h2>
   <div class="admin-grid">

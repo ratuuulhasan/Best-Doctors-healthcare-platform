@@ -21,7 +21,7 @@ from billing.forms import PlanRequestForm
 from billing.models import Payment, Plan, PlanRequest, Subscription, WooDoctorOrder
 from care.models import Appointment
 from directory.models import Doctor, DoctorProfileCompletion
-from directory.profile_completion import step_form
+from directory.profile_completion import review_application
 from directory.profile_forms import STEPS
 from publishing.i18n import get_lang
 from publishing.templatetags.admin_copy import ops_label
@@ -223,14 +223,14 @@ def doctor_account(request, pk):
     if request.user.has_perm("directory.change_doctor"):
         draft = DoctorProfileCompletion.objects.filter(owner=account).first()
         if draft:
-            for key, labels in STEPS.items():
-                form = step_form(draft, key, lang, partial=True, check_saved=True)
-                form.full_clean()
-                rows = [(label, value) for label, value, upload in form.review_rows() if not upload]
+            _, incomplete, review = review_application(draft, lang, include_partial=True)
+            for title, fields, _ in review:
+                rows = [(label, value) for label, value, upload in fields or [] if not upload]
                 if rows:
-                    sections.append((labels[lang == "bn"], rows))
+                    sections.append((title, rows))
     return render(request, "admin_workspace/doctor_detail.html", {
         "account": account, "plan": account.onboarding_plan, "draft": draft, "draft_sections": sections,
+        "completed_steps": len(STEPS) - len(incomplete) if draft else 0, "total_steps": len(STEPS),
         "inactive": not account.is_active and not account.awaiting_activation,
         "groups": profile_rows(account, lang=lang),
         "doctor_activity": recent_doctor_activity(request.user, account=account),

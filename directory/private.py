@@ -38,9 +38,10 @@ def profile_upload(request, pk, field):
         stream = upload.open("rb")
     except FileNotFoundError:
         raise Http404
+    inline = field == "portrait" and request.GET.get("inline") == "1"
     response = FileResponse(
-        stream, as_attachment=True, filename=f"{field}.{'jpg' if field == 'portrait' else 'pdf'}",
-        content_type="application/octet-stream",
+        stream, as_attachment=not inline, filename=f"{field}.{'jpg' if field == 'portrait' else 'pdf'}",
+        content_type="image/jpeg" if inline else "application/octet-stream",
     )
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"

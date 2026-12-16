@@ -29,6 +29,11 @@
     {% elif step == "documents" %}
       <p>{% if lang == "bn" %}আপনার সনদ ও সহায়ক নথি শুধু আপনি ও অনুমোদিত পর্যালোচক দেখতে পারবেন।{% else %}Your certificates and supporting documents are visible to you and authorized reviewers.{% endif %}</p>
     {% elif step == "review" %}
+      {% if candidate %}
+        <h2>{% if lang == 'bn' %}প্রোফাইলের পূর্বরূপ{% else %}Profile preview{% endif %}</h2>
+        {% include 'directory/profile_identity.html' with doctor=candidate %}
+        <p>{{ candidate.designation }} · {{ candidate.about }}</p>
+      {% endif %}
       {% if plan.code == "basic" %}
         <p>{% if lang == "bn" %}বেসিক প্ল্যানে কোনো পেমেন্ট লাগবে না। প্রোফাইলটি পর্যালোচনার জন্য জমা দিন।{% else %}Basic requires no payment. Submit your application for review.{% endif %}</p>
       {% else %}
@@ -103,6 +108,7 @@
           {% if step == "practice" and can_save_and_add_chamber %}
             <button class="btn btn-outline" name="action" value="add" type="submit">{% if lang == "bn" %}সংরক্ষণ করে আরেকটি যোগ করুন{% else %}Save and add another{% endif %}</button>
           {% endif %}
+          {% if step != "personal" %}<button class="btn btn-outline" name="action" value="previous" formnovalidate>{% if lang == "bn" %}আগের ধাপ{% else %}Previous{% endif %}</button>{% endif %}
           <button class="btn btn-outline" name="action" value="save" type="submit" formnovalidate>{% if lang == "bn" %}পরে চালিয়ে যেতে সংরক্ষণ করুন{% else %}Save for later{% endif %}</button>
         </div>
       {% endif %}

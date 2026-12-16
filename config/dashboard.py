@@ -170,7 +170,8 @@ def moderate(request, pk, action):
         update_fields = ["review_note", "review_note_type", "review_note_updated"]
         if action == "reject":
             doctor.status = "rejected"
-            doctor.save(update_fields=["status", *update_fields])
+            doctor.verified = False
+            doctor.save(update_fields=["status", "verified", *update_fields])
             finish_review(doctor, request.user)
         else:
             doctor.save(update_fields=update_fields)
@@ -185,19 +186,20 @@ def moderate(request, pk, action):
                 ))
         record_admin_action(request.user, doctor, "doctor_" + action.replace("-", "_"))
         return redirect("admin-doctor-detail", pk=pk)
-    if action in ("approve", "reject"):
+    if action == "approve":
         doctor = get_object_or_404(
             Doctor.objects.select_for_update(), pk=pk, status="pending"
         )
         if action == "approve" and doctor.awaiting_woo_payment():
             messages.error(request, "WooCommerce payment must be verified before approval.")
             return redirect("dashboard")
-        doctor.status = "approved" if action == "approve" else "rejected"
-        if action == "approve":
-            doctor.verified = True
-            doctor.review_note = ""
-            doctor.review_note_type = ""
-            doctor.review_note_updated = None
+        if doctor.owner_id == request.user.pk:
+            raise PermissionDenied
+        doctor.status = "approved"
+        doctor.verified = False
+        doctor.review_note = ""
+        doctor.review_note_type = ""
+        doctor.review_note_updated = None
         doctor.save(update_fields=["status", "verified", "review_note", "review_note_type", "review_note_updated"])
         finish_review(doctor, request.user)
         record_admin_action(request.user, doctor, f"doctor_{action}")
@@ -206,8 +208,15 @@ def moderate(request, pk, action):
         if action == "deactivate":
             deactivate_doctor(doctor)
         elif action in ("verify", "unverify"):
+            if doctor.owner_id == request.user.pk:
+                raise PermissionDenied
             if action == "verify" and (doctor.status != "approved" or not doctor.active):
                 raise Http404
+            if doctor.verified == (action == "verify"):
+                return redirect("admin-doctor-detail", pk=pk)
+            if doctor.owner_id:
+                from care.notifications import notify
+                notify(doctor.owner, event="profile_" + action, reference=doctor.pk)
             doctor.verified = action == "verify"
             doctor.save(update_fields=["verified"])
         else:
@@ -232,9 +241,16 @@ def moderate(request, pk, action):
             from directory.views import EditForm
 
             doctor = Doctor.objects.select_for_update().get(pk=change.doctor_id)
+            if doctor.owner_id == request.user.pk:
+                raise PermissionDenied
             values = model_to_dict(doctor, fields=EditForm.Meta.fields)
             form = EditForm({**values, **change.changes}, instance=doctor)
             if form.is_valid():
+                if set(change.changes).intersection({"name", "name_bn", "specialty", "degrees", "qualifications", "sub_specialty"}):
+                    doctor.verified = False
+                if doctor.review_note_type == "correction":
+                    doctor.review_note_type = doctor.review_note = ""
+                    doctor.review_note_updated = None
                 form.save()
                 if change.photo:
                     from PIL import Image, ImageOps
@@ -257,6 +273,10 @@ def moderate(request, pk, action):
             storage, name = change.photo.storage, change.photo.name
             transaction.on_commit(lambda: storage.delete(name))
         record_admin_action(request.user, change.doctor, "profile_" + action.replace("-", "_"))
+        if change.doctor.owner_id:
+            from care.notifications import notify
+            notify(change.doctor.owner, event="profile_" + action.replace("-", "_"),
+                   reference=change.doctor_id, key=f"profile-decision:{change.pk}")
         change.delete()
     else:
         raise Http404
@@ -385,7 +405,7 @@ class AdminDoctorCreateForm(forms.Form):
             review_email=data["email"],
             status="approved",
             active=True,
-            verified=True,
+            verified=False,
         )
         if hospital:
             hospital.departments.add(data["specialty"])

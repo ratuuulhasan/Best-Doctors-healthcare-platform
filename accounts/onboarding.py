@@ -14,7 +14,7 @@ from django.views.decorators.cache import never_cache
 from billing.templatetags.plan_money import plan_money
 from billing.models import Plan
 from care.channels import SMSClient
-from directory.models import Doctor, DoctorProfileCompletion
+from directory.models import Doctor
 from publishing.i18n import get_lang
 from .models import User
 from .verification import normalize_phone
@@ -27,13 +27,13 @@ PLAN_COPY = {
         "icon": "bi-hospital",
     },
     "standard": {
-        "en": ("Standard", ("Own number", "Website", "SEO", "Tags", "Verified badge")),
-        "bn": ("স্ট্যান্ডার্ড", ("নিজস্ব ফোন নম্বর", "ওয়েবসাইট", "সার্চ ইঞ্জিন অপটিমাইজেশন", "ট্যাগ", "যাচাইকৃত ব্যাজ")),
+        "en": ("Standard", ("Own number", "Website", "SEO", "Tags")),
+        "bn": ("স্ট্যান্ডার্ড", ("নিজস্ব ফোন নম্বর", "ওয়েবসাইট", "সার্চ ইঞ্জিন অপটিমাইজেশন", "ট্যাগ")),
         "icon": "bi-patch-check",
     },
     "pro": {
-        "en": ("Pro", ("Top placement", "Email alerts", "WhatsApp alerts", "SMS alerts")),
-        "bn": ("প্রো", ("তালিকার শীর্ষে স্থান", "ইমেইল বিজ্ঞপ্তি", "হোয়াটসঅ্যাপ বিজ্ঞপ্তি", "এসএমএস বিজ্ঞপ্তি")),
+        "en": ("Pro", ("Top placement", "Pro membership badge")),
+        "bn": ("প্রো", ("তালিকার শীর্ষে স্থান", "প্রো সদস্যপদ ব্যাজ")),
         "icon": "bi-stars",
     },
 }
@@ -71,7 +71,7 @@ def listing_plans():
 def plan_content(code, plan, language):
     title, defaults = PLAN_COPY[code][language]
     configured = getattr(plan, f"benefits_{language}", "")
-    benefits = [line.strip() for line in configured.splitlines() if line.strip()]
+    benefits = [line.strip() for line in configured.splitlines() if line.strip() and not any(word in line.casefold() for word in ("verified", "যাচাইকৃত"))]
     if plan:
         if language == "en" or plan.label != PLAN_COPY[code]["en"][0]:
             title = plan.label
@@ -89,20 +89,22 @@ def resume_plan(request, user):
     owner = User.objects.select_for_update().get(pk=user.pk)
     if not needs_onboarding(owner):
         return "dashboard"
-    if owner.awaiting_activation or legacy_doctor_signup(owner):
-        return "doctor-onboarding"
-    if SMSClient().is_configured() and not owner.phone_verified:
-        return "phone-verify"
     plan = listing_plans().filter(pk=request.session.pop(key)).first()
     if not plan:
         return "doctor-onboarding"
     owner.onboarding_plan = plan
     owner.save(update_fields=["onboarding_plan"])
+    if owner.awaiting_activation or legacy_doctor_signup(owner):
+        return "doctor-onboarding"
+    if SMSClient().is_configured() and not owner.phone_verified:
+        return "phone-verify"
     return "doctor-profile-completion"
 
 
 def onboarding_route(user):
-    if user.onboarding_plan_id and DoctorProfileCompletion.objects.filter(owner=user).exists():
+    if user.onboarding_plan_id and not user.awaiting_activation and not legacy_doctor_signup(user):
+        if SMSClient().is_configured() and not user.phone_verified:
+            return "phone-verify"
         return "doctor-profile-completion"
     return "doctor-onboarding"
 
@@ -264,7 +266,7 @@ def doctor_onboarding(request):
     return render(request, "registration/doctor_onboarding.html", {
         "verification_required": verification_required,
         "activation_sent": request.session.pop("doctor_activation_sent", False),
-        "preference_saved": preference in request.session,
+        "preference_saved": bool(selected and (verification_required or phone_required)),
         "cards": cards,
         "plans_available": bool(available),
         "selected": selected,

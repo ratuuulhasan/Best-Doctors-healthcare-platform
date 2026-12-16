@@ -52,10 +52,15 @@ def step_form(draft, key, language, *, post=None, files=None, partial=False, che
         if not draft.doctor_id:
             initial.update(email=owner.email, phone=owner.phone)
     options = {"primary": primary} if key == "practice" else {}
-    return STEP_FORMS[key](
+    form = STEP_FORMS[key](
         stored if check_saved else post, files, initial=initial, language=language, partial=partial,
         use_required_attribute=False, existing_doctor=draft.doctor_id, **options,
     )
+    if (key == "professional" and not draft.doctor_id
+            and getattr(draft.owner.onboarding_plan, "code", "") not in ("standard", "pro")):
+        for field in ("public_phone", "website", "tags", "seo_title", "seo_description"):
+            form.fields.pop(field)
+    return form
 
 
 def save_step(draft, key, form, *, chamber_index=None):
@@ -122,11 +127,13 @@ def edit_chamber(request, draft, plan, language, context):
 
     form = step_form(
         draft, "practice", language, chamber=chambers[index] if index < len(chambers) else {},
-        primary=index == 0, post=request.POST if is_post else None, partial=action == "save",
+        primary=index == 0, post=request.POST if is_post else None, partial=action in ("save", "previous"),
     )
     if is_post and form.is_valid():
         draft.details.update(resume="practice" if action in ("save", "add") else "documents", resume_chamber=index)
         save_step(draft, "practice", form, chamber_index=index)
+        if action == "previous":
+            return redirect("doctor-profile-step", step="address")
         if action == "save":
             messages.success(request, form.text("Your progress has been saved.", "আপনার অগ্রগতি সংরক্ষণ করা হয়েছে।"))
             return redirect(practice_url(index))
@@ -139,7 +146,7 @@ def edit_chamber(request, draft, plan, language, context):
     return render(request, "directory/profile_completion.html", context)
 
 
-def review_application(draft, language, *, historical=False):
+def review_application(draft, language, *, historical=False, include_partial=False):
     index = 1 if language == "bn" else 0
     validated = {}
     incomplete = []
@@ -166,13 +173,12 @@ def review_application(draft, language, *, historical=False):
             else:
                 section_title = title[index]
                 url = reverse("doctor-profile-step", args=[key])
-            sections.append((section_title, list(form.review_rows()) if valid else None, url))
+            sections.append((section_title, list(form.review_rows()) if valid or include_partial else None, url))
         validated[key] = forms
     return validated, incomplete, sections
 
 
-def submit_profile(draft, plan, validated):
-    from care.notifications import payment_notice, profile_submitted
+def profile_candidate(draft, plan, validated):
     person, professional, address = (
         validated[key][0].cleaned_data for key in ("personal", "professional", "address")
     )
@@ -180,7 +186,7 @@ def submit_profile(draft, plan, validated):
     primary = chambers[0]
     slug = slugify(person["name"], allow_unicode=True)[:170] or "doctor"
     paid = plan.code != "basic"
-    doctor = Doctor.objects.create(
+    return Doctor(
         owner=draft.owner, name=person["name"], slug=f"{slug}-{uuid4().hex[:8]}",
         review_name=person["name"], review_email=person["email"],
         gender=person["gender"], registration_id=(professional["registration_id"] or professional["bmdc"]).upper(),
@@ -189,9 +195,24 @@ def submit_profile(draft, plan, validated):
         experience=professional["experience"], about=professional["about"],
         hospital=primary["hospital"], location=address["city"], languages=primary["languages"],
         min_fee=min(row["fee"] for row in chambers), max_fee=max(row["fee"] for row in chambers),
-        consultation_types=[TYPES[0]],
+        phone=professional.get("public_phone", ""), website=professional.get("website", ""),
+        tags=professional.get("tags", ""), seo_title=professional.get("seo_title", ""),
+        seo_description=professional.get("seo_description", ""),
+        name_bn=person["name_bn"], designation=professional["designation"],
+        sub_specialty=professional["sub_specialty"], services=professional["services"],
+        consultation_types=[TYPES[0], *professional["online"]],
         status="inactive" if paid else "pending", requested_plan=plan.code,
     )
+
+
+def submit_profile(draft, plan, validated):
+    from care.notifications import payment_notice, profile_submitted
+    doctor = profile_candidate(draft, plan, validated)
+    doctor.save(force_insert=True)
+    person = validated["personal"][0].cleaned_data
+    professional = validated["professional"][0].cleaned_data
+    chambers = [form.cleaned_data for form in validated["practice"]]
+    paid = plan.code != "basic"
     draft.doctor = doctor
     draft.bmdc_number = professional["bmdc"].upper() or None
     draft.details["personal"].update(email=person["email"], phone=person["phone"])
@@ -262,6 +283,8 @@ def complete_profile(request, step=None):
                 context["capacity_error"] = chamber_limit_error(language)
                 if "practice" not in incomplete:
                     incomplete.append("practice")
+            if not incomplete:
+                context["candidate"] = profile_candidate(draft, plan, validated)
             consent = ReviewStep(request.POST if is_post else None, language=language)
             if is_post and not incomplete and consent.is_valid():
                 try:
@@ -285,13 +308,16 @@ def complete_profile(request, step=None):
                 incomplete=incomplete,
             )
         else:
-            partial = is_post and request.POST.get("action") == "save"
+            previous = is_post and request.POST.get("action") == "previous" and step != "personal"
+            partial = previous or (is_post and request.POST.get("action") == "save")
             form = step_form(
                 draft, step, language, post=request.POST if is_post else None,
                 files=request.FILES if is_post else None, partial=partial,
             )
             if is_post and form.is_valid():
                 next_step = step if partial else list(steps)[context["step_number"]]
+                if previous:
+                    next_step = list(steps)[context["step_number"] - 2]
                 draft.details["resume"] = next_step
                 if next_step == "practice":
                     draft.details["resume_chamber"] = 0
@@ -321,3 +347,70 @@ def review_profile(request, pk):
             "draft": draft, "sections": sections, "admin_review": True,
             "title": "পর্যালোচনার জন্য জমা দেওয়া প্রোফাইল" if index else "Submitted doctor profile",
         })
+
+
+@login_required
+@never_cache
+def my_profile(request):
+    if request.user.role != "doctor":
+        raise PermissionDenied
+    doctor = Doctor.objects.filter(owner=request.user).first()
+    if not doctor:
+        return redirect("doctor-profile-completion")
+    return render(request, "directory/my_profile.html", {
+        "doctor": doctor, "draft": getattr(doctor, "profile_completion", None),
+        "published": Doctor.public().filter(pk=doctor.pk).exists(),
+        "chambers": doctor.chambers.filter(active=True),
+    })
+
+
+@login_required
+@never_cache
+@transaction.atomic
+def manage_profile(request):
+    from django.db.models import Q
+    from django.shortcuts import get_object_or_404
+    from care.notifications import notify_admins
+    from .models import ProfileChange
+    from .views import EditForm
+
+    doctor = get_object_or_404(
+        Doctor.objects.select_for_update().filter(
+            Q(pk__in=Doctor.public().values("pk")) | Q(status="pending", review_note_type="correction")
+        ), owner=request.user,
+    )
+    lang = get_lang(request)
+    with override(lang):
+        form = EditForm(request.POST or None, request.FILES or None, instance=doctor, language=lang)
+        if not doctor.enhanced:
+            for name in ("phone", "website", "tags"):
+                form.fields[name].disabled = True
+        if not form.is_valid():
+            groups = [
+                ("ব্যক্তিগত তথ্য", "Personal information", "new_photo name name_bn gender languages about phone whatsapp website"),
+                ("পেশাগত তথ্য", "Professional information", "specialty sub_specialty designation degrees qualifications career experience"),
+                ("চিকিৎসাসেবা", "Practice", "hospital location services tags consultation_types min_fee max_fee"),
+            ]
+            return render(request, "doctor/edit.html", {
+                "form": form,
+                "groups": [(bn if lang == "bn" else en, [form[k] for k in keys.split() if not form.fields[k].disabled])
+                           for bn, en, keys in groups],
+                "in_review": ProfileChange.objects.filter(doctor=doctor).exists(),
+            })
+        changed = set(form.changed_data).intersection(EditForm.Meta.fields)
+        immediate = changed.intersection({"about", "languages", "services"}) if doctor.status == "approved" else set()
+        if immediate:
+            doctor.save(update_fields=immediate)
+        changes = {}
+        for field in changed - immediate:
+            value = form.cleaned_data[field]
+            changes[field] = getattr(value, "pk", value)
+        photo = form.cleaned_data["new_photo"]
+        if changes or photo:
+            change = ProfileChange.objects.create(doctor=doctor, changes=changes, photo=photo)
+            notify_admins("profile_edit", reference=doctor.pk, key=f"profile-edit:{change.pk}")
+            messages.success(request, "পরিবর্তন পর্যালোচনার জন্য জমা হয়েছে।" if lang == "bn"
+                             else "Changes submitted for review.")
+        elif immediate:
+            messages.success(request, "প্রোফাইল সংরক্ষিত হয়েছে।" if lang == "bn" else "Profile saved.")
+    return redirect("dashboard")

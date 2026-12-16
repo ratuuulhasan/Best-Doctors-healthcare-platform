@@ -79,6 +79,23 @@ class DoctorWorkspaceTests(TestCase):
         self.visit.session.save()
         self.assertEqual(self.client.get(url).status_code, 403)
 
+    def test_pro_requires_current_settled_membership(self):
+        from billing.models import Plan, Subscription, Payment
+        now = timezone.now()
+        term = Subscription.objects.create(doctor=self.doctor, plan=Plan.objects.get(code="pro"),
+                                           starts=now - timedelta(days=1), expires=now + timedelta(days=1))
+        self.assertFalse(self.doctor.is_pro)
+        payment = Payment.objects.create(subscription=term, status="settled", amount=1500, reference="pro-membership")
+        self.assertTrue(self.doctor.is_pro)
+        payment.status = "refunded"
+        payment.save()
+        self.assertFalse(self.doctor.is_pro)
+        payment.status = "settled"
+        payment.save()
+        term.expires = now
+        term.save()
+        self.assertFalse(self.doctor.is_pro)
+
     def test_sqlite_subscription_at_microsecond_boundaries(self):
         from unittest.mock import patch
         from django.db import connection
@@ -134,7 +151,7 @@ class DoctorWorkspaceTests(TestCase):
         self.assertEqual(mail.outbox[-1].to, [user.email])
         self.client.post(reverse("doctor-onboarding"), {"plan": "basic"})
         user.refresh_from_db()
-        self.assertIsNone(user.onboarding_plan_id)
+        self.assertEqual(user.onboarding_plan.code, "basic")
 
     def test_overlapping_overnight_windows_and_booked_slot(self):
         Schedule.objects.create(chamber=self.chamber, weekday=6, opens=time(22), closes=time(2))
@@ -144,6 +161,16 @@ class DoctorWorkspaceTests(TestCase):
         self.chamber.schedules.all().delete()
         with self.assertRaisesMessage(ValidationError, "Reschedule"):
             check_schedule(self.doctor, self.chamber, "en")
+
+    def test_bio_publishes_but_credentials_require_review(self):
+        data = model_to_dict(self.doctor, fields=EditForm.Meta.fields)
+        data = {key: value for key, value in data.items() if value is not None}
+        data.update(about="Updated introduction", degrees="Changed degree")
+        self.client.post("/dashboard/profile/", data)
+        self.doctor.refresh_from_db()
+        self.assertEqual(self.doctor.about, data["about"])
+        self.assertNotEqual(self.doctor.degrees, data["degrees"])
+        self.assertEqual(ProfileChange.objects.get().changes["degrees"], data["degrees"])
 
     def test_profile_photo_stays_private_until_review(self):
         data = model_to_dict(self.doctor, fields=EditForm.Meta.fields)

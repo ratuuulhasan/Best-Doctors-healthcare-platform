@@ -123,7 +123,7 @@ class Module02AuthTests(TestCase):
         doctor.refresh_from_db()
         self.assertTrue(doc_user.is_active)
         self.assertEqual(doctor.status, "approved")
-        self.assertTrue(doctor.verified)
+        self.assertFalse(doctor.verified)
 
         # 7 & 16. Login using doctor username
         res_u = self.client.post(

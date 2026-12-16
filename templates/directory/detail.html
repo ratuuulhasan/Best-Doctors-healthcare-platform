@@ -1,42 +1,12 @@
 {% extends "base.html" %}
 {% load static directory_tags appointment_copy admin_copy %}
-{% block title %}{% firstof doctor.seo_title doctor %} · BEST DOCTORS{% endblock %}
-{% block description %}{% firstof doctor.seo_description doctor.degrees %}{% endblock %}
+{% block title %}{% if doctor.enhanced %}{% firstof doctor.seo_title doctor %}{% else %}{{ doctor }}{% endif %} · BEST DOCTORS{% endblock %}
+{% block description %}{% if doctor.enhanced %}{% firstof doctor.seo_description doctor.degrees %}{% else %}{{ doctor.degrees }}{% endif %}{% endblock %}
 {% block body %}
 {% structured_data doctor %}
 
 <!-- Profile hero banner -->
-<section class="profile-hero">
-  <div class="wrap">
-    <p style="font-size:var(--text-xs);opacity:.7;margin-bottom:.5rem">
-      <a href="/" style="color:rgba(255,255,255,.75)">{{ ui.home }}</a> /
-      <a href="/doctors/" style="color:rgba(255,255,255,.75)">{{ ui.doctors }}</a> /
-      <a href="/specialties/{{ doctor.specialty.slug }}/" style="color:rgba(255,255,255,.75)">{{ doctor.specialty|directory_name:lang }}</a>
-    </p>
-    <div class="identity">
-      {% if doctor.photo %}
-      <img data-portrait src="{{ doctor.photo.url }}" alt="{{ doctor|directory_name:lang }}">
-      {% elif doctor.reference_photo %}
-      <img data-portrait src="{% static doctor.reference_photo %}" alt="{{ doctor|directory_name:lang }}">
-      {% else %}
-      <div style="width:100px;height:100px;background:rgba(255,255,255,.15);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:3rem;flex-shrink:0">🩺</div>
-      {% endif %}
-      {% if doctor.photo or doctor.reference_photo %}<span class="doctor-card-placeholder" hidden>{{ doctor.name|first }}</span>{% endif %}
-      <div class="identity-info">
-        <h1 class="profile-title">{{ doctor|directory_name:lang }}</h1>
-        <p>{{ doctor.degrees }}</p>
-          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
-          <span class="pill pill-aqua">{{ doctor.specialty|directory_name:lang }}</span>
-          {% if doctor.verified and doctor.status == "approved" %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>{% endif %}
-          {% if rating %}<span class="pill pill-gold">⭐ {{ rating|floatformat:1 }} / 5 ({{ reviews|length }})</span>{% endif %}
-          {% if doctor.experience != None %}<span class="pill">{{ doctor.experience }} {% if lang == "bn" %}বছরের অভিজ্ঞতা{% else %}years of experience{% endif %}</span>{% endif %}
-          {% if doctor.views %}<span class="pill"><i class="bi bi-eye"></i> {{ doctor.views }} {% if lang == "bn" %}ভিউ{% else %}views{% endif %}</span>{% endif %}
-          {% if doctor.hospital %}<span class="pill"><i class="bi bi-hospital"></i> {{ doctor.hospital|directory_name:lang }}</span>{% endif %}
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+{% include 'directory/profile_identity.html' %}
 
 <div class="wrap section">
   <!-- Profile Information Summary Cards -->
@@ -89,7 +59,7 @@
         <div class="line" style="margin-bottom:.8rem">
           <h2 style="margin:0">{{ "About"|appointment_label:lang }}</h2>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-            {% if doctor.website %}<a href="{{ doctor.website }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener">{% if lang == "bn" %}ওয়েবসাইট{% else %}Website{% endif %}</a>{% endif %}
+            {% if doctor.enhanced and doctor.website %}<a href="{{ doctor.website }}" class="btn btn-outline btn-sm" target="_blank" rel="noopener">{% if lang == "bn" %}ওয়েবসাইট{% else %}Website{% endif %}</a>{% endif %}
             <form action="favorite/" method="post" style="display:inline">{% csrf_token %}
               <button class="btn btn-outline btn-sm">{% if saved %}❤ {% if lang == "bn" %}সংরক্ষিত{% else %}Saved{% endif %}{% else %}🤍 {% if lang == "bn" %}সংরক্ষণ করুন{% else %}Save{% endif %}{% endif %}</button>
             </form>
@@ -120,10 +90,10 @@
       {% endif %}
 
       <!-- Specializations & Services -->
-      {% if doctor.tags or doctor.services %}
+      {% if doctor.enhanced and doctor.tags or doctor.services %}
       <div class="panel">
         <h2>{{ "Specializations and services"|appointment_label:lang }}</h2>
-        {% if doctor.tags %}
+        {% if doctor.enhanced and doctor.tags %}
         <div class="tags" style="margin-bottom:.7rem">
           {% for tag in doctor.tags|split:"," %}<span class="pill">{{ tag|strip }}</span>{% endfor %}
         </div>
@@ -241,7 +211,7 @@
 
         <!-- Contact options -->
         <div style="margin-top:1rem;display:flex;flex-direction:column;gap:.5rem">
-          {% if doctor.phone %}<a href="tel:{{ doctor.phone }}" class="btn btn-outline btn-block"><i class="bi bi-telephone"></i> {% if lang == "bn" %}এখনই কল করুন{% else %}Call Now{% endif %}</a>{% endif %}
+          {% if doctor.enhanced and doctor.phone %}<a href="tel:{{ doctor.phone }}" class="btn btn-outline btn-block"><i class="bi bi-telephone"></i> {% if lang == "bn" %}এখনই কল করুন{% else %}Call Now{% endif %}</a>{% endif %}
           {% if doctor_chat %}<a href="{{ doctor_chat }}" class="btn btn-whatsapp btn-block" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
         </div>
       </div>

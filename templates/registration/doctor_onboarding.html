@@ -25,7 +25,7 @@
     {% endif %}
     </div>{% endif %}
     {% if cards %}
-      {% if preference_saved %}<p role="status" class="doctor-plan-saved">{% if lang == "bn" %}প্ল্যান বেছে নেওয়া হয়েছে। প্রোফাইল পূরণ করতে এই ব্রাউজারেই যাচাই শেষ করুন।{% else %}Plan saved. Finish verification in this browser to continue to your profile.{% endif %}</p>{% endif %}
+      {% if preference_saved %}<p role="status" class="doctor-plan-saved">{% if lang == "bn" %}প্ল্যান বেছে নেওয়া হয়েছে। প্রোফাইল পূরণ করতে যাচাই শেষ করুন।{% else %}Plan saved. Finish verification to continue to your profile.{% endif %}</p>{% endif %}
       <p class="doctor-plan-intro">{% if lang == "bn" %}প্ল্যান বেছে নিয়ে পর্যালোচনার জন্য আপনার পেশাগত প্রোফাইল পূরণ করুন।{% else %}Choose a plan, then complete your professional profile for review.{% endif %}</p>
       {% if invalid_plan %}<p class="alert alert-warn" role="alert">{% if lang == "bn" %}তালিকা থেকে একটি প্ল্যান বেছে নিন।{% else %}Choose one available plan.{% endif %}</p>{% endif %}
       <form method="post">
@@ -68,7 +68,7 @@
           {% endfor %}
         </fieldset>
         <div class="doctor-plan-actions">
-          <button type="submit" class="btn btn-primary"{% if not plans_available %} disabled{% endif %}>{% if verification_required or phone_required %}{% if lang == "bn" %}পছন্দ সংরক্ষণ করুন{% else %}Save plan choice{% endif %}{% elif lang == "bn" %}সম্পূর্ণ আবেদন ফর্মে যান{% else %}Continue to Full Application{% endif %}</button>
+          <button type="submit" class="btn btn-primary"{% if not plans_available %} disabled{% endif %}>{% if lang == "bn" %}প্ল্যান সংরক্ষণ করে এগিয়ে যান{% else %}Save Plan &amp; Continue{% endif %}</button>
           <p>{% if lang == "bn" %}পেইড প্ল্যানের চেকআউট আবেদন জমা দেওয়ার পর শুরু হয়।{% else %}Checkout for paid plans follows application submission.{% endif %}</p>
         </div>
       </form>

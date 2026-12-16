@@ -60,6 +60,8 @@ def doctor_menu(request):
             stage = 5
     home = reverse('dashboard')
     links = [(home, 'grid', tr('Dashboard', 'ড্যাশবোর্ড'))]
+    if doctor or selected:
+        links.append((reverse('doctor-my-profile'), 'person', tr('My Profile', 'আমার প্রোফাইল')))
     if ready:
         links.extend([
             (home+'#visits', 'calendar2-check', tr('Appointments', 'অ্যাপয়েন্টমেন্ট')),

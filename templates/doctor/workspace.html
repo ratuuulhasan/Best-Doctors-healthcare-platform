@@ -2,20 +2,37 @@
 {% load directory_tags appointment_copy %}
 {% block title %}{% if lang == 'bn' %}ডাক্তারের ড্যাশবোর্ড{% else %}Doctor Dashboard{% endif %} · BEST DOCTORS{% endblock %}
 {% block body %}
-<div class="wrap dw-layout">
-  <aside><details class="dw-sidebar" open>
-    <summary><i class="bi bi-layout-sidebar"></i> {% if lang == 'bn' %}ডাক্তারের মেনু{% else %}Doctor menu{% endif %}</summary>
-    {% include 'doctor/links.html' %}
-  </details></aside>
-  <div class="dw-main">
-    <div class="dw-welcome dw-box">
-      <div class="dw-identity">{% include 'doctor/avatar.html' %}
-        <div><small>{% if lang == 'bn' %}ডাক্তারের ড্যাশবোর্ড{% else %}Doctor Dashboard{% endif %}</small>
-        <h1>{% if lang == 'bn' %}স্বাগতম, {% else %}Welcome, {% endif %}{{ dm.name }}</h1>
-        {% if doctor %}{{ doctor.specialty|directory_name:lang }} · {{ doctor.views }} {% if lang == 'bn' %}বার প্রোফাইল দেখা হয়েছে{% else %}profile views{% endif %}{% endif %}</div>
+<section class="dash-header">
+  <div class="wrap">
+    <div class="line">
+      <div class="dw-identity">
+        {% include 'doctor/avatar.html' %}
+        <div>
+          <h1>{% if lang == 'bn' %}ডাক্তারের ড্যাশবোর্ড{% else %}Doctor Dashboard{% endif %}</h1>
+          <p>{{ dm.name }} · <span class="pill">{{ dm.status }}</span>
+            {% if doctor.is_pro %}<span class="pill pill-gold">Pro</span>{% endif %}
+            {% if doctor.verified %}<span class="pill badge-verified">{{ ui.verified }}</span>{% endif %}
+            · <a href="/accounts/profile/">{% if lang == 'bn' %}আমার অ্যাকাউন্ট{% else %}My Account{% endif %}</a>
+            · <a href="{% url 'password_change' %}">{% if lang == 'bn' %}পাসওয়ার্ড বদলান{% else %}Change Password{% endif %}</a>
+          </p>
+          {% if doctor %}<p>{{ doctor.specialty|directory_name:lang }} · {{ doctor.views }} {% if lang == 'bn' %}বার প্রোফাইল দেখা হয়েছে{% else %}profile views{% endif %}</p>{% endif %}
+        </div>
       </div>
-      <span class="dw-status{% if dm.ready %} ready{% endif %}">{{ dm.status }}</span>
+      <form action="/accounts/logout/" method="post">{% csrf_token %}
+        <button class="btn btn-light">{% if lang == 'bn' %}লগ আউট{% else %}Log out{% endif %}</button>
+      </form>
     </div>
+  </div>
+</section>
+<div class="wrap dw-layout">
+  <div class="dw-main">
+    {% if doctor %}<div class="dw-profile-actions">
+      <a href="{% url 'doctor-my-profile' %}" class="btn btn-outline">{% if lang == 'bn' %}আমার প্রোফাইল{% else %}My Profile{% endif %}</a>
+      {% if doctor.status == 'pending' and doctor.review_note_type == 'correction' %}
+        <a class="btn btn-primary" href="{% url 'doctor-edit-profile' %}">{% if lang == 'bn' %}তথ্য সংশোধন করুন{% else %}Submit corrections{% endif %}</a>
+      {% endif %}
+      <a href="#plan" class="btn btn-outline">{% if lang == 'bn' %}সাবস্ক্রিপশন ও প্ল্যান{% else %}Subscription &amp; plan{% endif %}</a>
+    </div>{% endif %}
     {% if not dm.ready %}
     <section class="dw-box">
       <h2>{% if lang == 'bn' %}আপনার প্রোফাইলের অগ্রগতি{% else %}Your listing progress{% endif %}</h2>

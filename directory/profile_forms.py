@@ -22,6 +22,16 @@ STEPS = {
 }
 
 LABELS = {
+    "public_phone": ("Public phone (optional)", "প্রকাশযোগ্য ফোন নম্বর (ঐচ্ছিক)"),
+    "website": ("Website (optional)", "ওয়েবসাইট (ঐচ্ছিক)"),
+    "tags": ("Search tags, comma separated", "সার্চ ট্যাগ (কমা দিয়ে আলাদা করুন)"),
+    "seo_title": ("Search result title", "সার্চ ফলাফলের শিরোনাম"),
+    "seo_description": ("Search description", "সার্চ ফলাফলের বিবরণ"),
+    "name_bn": ("Name in Bengali (optional)", "বাংলা নাম (ঐচ্ছিক)"),
+    "designation": ("Designation and workplace", "পদবি ও কর্মস্থল"),
+    "sub_specialty": ("Subspecialty", "উপবিশেষজ্ঞতা"),
+    "services": ("Areas of expertise", "বিশেষ দক্ষতা"),
+    "online": ("Online consultations", "অনলাইন পরামর্শ"),
     "name": ("Full name", "পুরো নাম"),
     "portrait": ("Profile photo", "প্রোফাইল ছবি"),
     "email": ("Email", "ইমেইল"),
@@ -103,6 +113,7 @@ class ProfileStep(forms.Form):
 
 
 class PersonalStep(ProfileStep):
+    name_bn = forms.CharField(max_length=200, required=False)
     name = forms.CharField(max_length=200)
     portrait = forms.ImageField(widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
     email = forms.EmailField(disabled=True)
@@ -151,6 +162,25 @@ def prepare_portrait(upload, text):
 
 
 class ProfessionalStep(ProfileStep):
+    designation = forms.CharField(max_length=300, required=False)
+    sub_specialty = forms.CharField(max_length=200, required=False)
+    services = forms.CharField(max_length=2000, widget=forms.Textarea, required=False)
+    public_phone = forms.CharField(max_length=32, required=False, validators=[phone_digits])
+    website = forms.URLField(required=False, assume_scheme="https")
+    tags = forms.CharField(max_length=300, required=False)
+    seo_title = forms.CharField(max_length=200, required=False)
+    seo_description = forms.CharField(max_length=300, required=False)
+    online = forms.MultipleChoiceField(widget=forms.CheckboxSelectMultiple, required=False)
+
+    def __init__(self, *args, **kwargs):
+        import os
+        from .forms import TYPES
+        super().__init__(*args, **kwargs)
+        choices = [(TYPES[1], self.text("Telehealth", "টেলিহেলথ"))]
+        if os.getenv("VIDEO_MEETING_BASE_URL"):
+            choices.append((TYPES[2], self.text("Video consultation", "ভিডিও পরামর্শ")))
+        self.fields["online"].choices = choices
+
     registration_id = forms.CharField(max_length=100, required=False)
     bmdc = forms.CharField(max_length=100, required=False)
     degrees = forms.CharField(max_length=300)

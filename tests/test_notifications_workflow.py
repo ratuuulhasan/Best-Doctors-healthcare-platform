@@ -63,6 +63,17 @@ class NotificationWorkflowTests(TestCase):
                 "chamber_name": f"Chamber {number}", "chamber_address": f"Chamber Street {number}",
                 "clinic_phone": "01712345670"}
 
+    def test_private_my_profile_and_preview(self):
+        client, _ = self.create_profile("basic", "preview", submit=False)
+        review = client.get(reverse("doctor-profile-step", args=["review"]))
+        self.assertContains(review, "profile-hero")
+        self.assertContains(review, "?inline=1")
+        client.post(reverse("doctor-profile-step", args=["review"]), {"consent": "on"})
+        page = client.get(reverse("doctor-my-profile"))
+        self.assertContains(page, "profile-hero")
+        self.assertIn("no-store", page["Cache-Control"])
+        self.assertEqual(Client().get(reverse("doctor-my-profile")).status_code, 302)
+
     def create_profile(self, code, label, *, chamber_count=1, submit=True):
         client = Client()
         email = f"{label}@example.invalid"
@@ -153,7 +164,7 @@ class NotificationWorkflowTests(TestCase):
         self.assertRedirects(client.post(plan_url, {"plan": "pro"}), plan_url)
         self.assertEqual(client.get(plan_url).context["selected"], Plan.objects.get(code="pro").pk)
         user.refresh_from_db()
-        self.assertIsNone(user.onboarding_plan_id)
+        self.assertEqual(user.onboarding_plan.code, "pro")
         self.assertFalse(Doctor.objects.filter(owner=user).exists())
         self.assertNotContains(Client().get("/doctors/", {"q": data["full_name"]}), user.email)
 
@@ -221,7 +232,7 @@ class NotificationWorkflowTests(TestCase):
                 self.assertContains(page, 'name="plan"', count=3)
                 for text in ("FREE", "৳1,000", "৳1,500", "1 chamber", "2 chambers",
                              "Unlimited chambers", "Standard listing", "Own number",
-                             "Verified badge", "Top placement", "Email alerts", "WhatsApp alerts", "SMS alerts"):
+                             "Top placement", "Pro membership badge"):
                     self.assertContains(page, text)
                 self.assertEqual(client.post(plan_url, {"plan": ["basic", "pro"]}).status_code, 200)
                 user.refresh_from_db()

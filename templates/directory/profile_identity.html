@@ -1,0 +1,35 @@
+{% load static directory_tags %}
+<section class="profile-hero">
+  <div class="wrap">
+    <p style="font-size:var(--text-xs);opacity:.7;margin-bottom:.5rem">
+      <a href="/" style="color:rgba(255,255,255,.75)">{{ ui.home }}</a> /
+      <a href="/doctors/" style="color:rgba(255,255,255,.75)">{{ ui.doctors }}</a> /
+      <a href="/specialties/{{ doctor.specialty.slug }}/" style="color:rgba(255,255,255,.75)">{{ doctor.specialty|directory_name:lang }}</a>
+    </p>
+    <div class="identity">
+      {% if draft.portrait and not doctor.photo %}
+      <img data-portrait src="{% url 'doctor-profile-upload' draft.pk 'portrait' %}?inline=1" alt="{{ doctor|directory_name:lang }}">
+      {% elif doctor.photo %}
+      <img data-portrait src="{{ doctor.photo.url }}" alt="{{ doctor|directory_name:lang }}">
+      {% elif doctor.reference_photo %}
+      <img data-portrait src="{% static doctor.reference_photo %}" alt="{{ doctor|directory_name:lang }}">
+      {% else %}
+      <div style="width:100px;height:100px;background:rgba(255,255,255,.15);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:3rem;flex-shrink:0">🩺</div>
+      {% endif %}
+      {% if doctor.photo or doctor.reference_photo %}<span class="doctor-card-placeholder" hidden>{{ doctor.name|first }}</span>{% endif %}
+      <div class="identity-info">
+        <h1 class="profile-title">{{ doctor|directory_name:lang }}</h1>
+        <p>{{ doctor.degrees }}</p>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem">
+          <span class="pill pill-aqua">{{ doctor.specialty|directory_name:lang }}</span>
+          {% if doctor.is_pro %}<span class="pill pill-gold">Pro</span>{% endif %}
+          {% if doctor.verified and doctor.status == "approved" %}<span class="pill badge-verified"><i class="bi bi-patch-check-fill"></i> {{ ui.verified }}</span>{% endif %}
+          {% if rating %}<span class="pill pill-gold">⭐ {{ rating|floatformat:1 }} / 5 ({{ reviews|length }})</span>{% endif %}
+          {% if doctor.experience != None %}<span class="pill">{{ doctor.experience }} {% if lang == "bn" %}বছরের অভিজ্ঞতা{% else %}years of experience{% endif %}</span>{% endif %}
+          {% if doctor.views %}<span class="pill"><i class="bi bi-eye"></i> {{ doctor.views }} {% if lang == "bn" %}ভিউ{% else %}views{% endif %}</span>{% endif %}
+          {% if doctor.hospital %}<span class="pill"><i class="bi bi-hospital"></i> {{ doctor.hospital|directory_name:lang }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

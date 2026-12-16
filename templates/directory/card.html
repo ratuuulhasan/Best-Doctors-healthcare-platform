@@ -9,6 +9,7 @@
     {% else %}
       <div class="doctor-card-placeholder" aria-hidden="true"><i class="bi bi-person-circle"></i></div>
     {% endif %}
+    {% if d.is_pro %}<span class="pill pill-gold">Pro</span>{% endif %}
     {% if d.verified %}
       <span class="verified-badge"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ ui.verified }}</span>
     {% endif %}

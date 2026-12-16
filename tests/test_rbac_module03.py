@@ -164,7 +164,8 @@ class Module03RBACTests(TestCase):
         self.assertEqual(csrf_client.post(approve_url).status_code, 403)
         self.assertEqual(self.client.get(approve_url).status_code, 405)
         for action, status, public, verified in (
-            ("approve", "approved", True, True), ("unverify", "approved", True, False),
+            ("approve", "approved", True, False), ("verify", "approved", True, True),
+            ("unverify", "approved", True, False),
             ("verify", "approved", True, True), ("suspend", "suspended", False, True),
             ("reactivate", "approved", True, True),
         ):

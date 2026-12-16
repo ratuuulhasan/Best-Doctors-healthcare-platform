@@ -71,7 +71,7 @@
           <a href="{% url 'admin-doctor-detail' o.request.doctor_id %}">{% if lang == "bn" %}বিস্তারিত{% else %}Details{% endif %}</a>
           {% if o.request.status == "pending" and perms.billing.change_planrequest and perms.directory.change_doctor %}
             <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.35rem">
-              {% if o.status == "settled" or o.status == "on-hold" %}
+              {% if o.status == "settled" %}
                 <form method="post" action="{% url 'admin-doctor-payment-verify' o.pk 'accept' %}">{% csrf_token %}<button class="btn btn-primary btn-sm" type="submit">{{ "Accept"|ops_label:lang }}</button></form>
               {% endif %}
               {% if o.status == "pending" or o.status == "on-hold" or o.status == "settled" %}

@@ -103,6 +103,13 @@ class Hospital(Named):
 
 
 class Doctor(Named):
+    @property
+    def is_pro(self):
+        if hasattr(self, "paid_featured"):
+            return self.paid_featured
+        from billing.models import Subscription
+        return bool(self.pk and Subscription.active().filter(doctor=self, plan__code="pro").exists())
+
     owner = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
     )
@@ -185,6 +192,19 @@ class Doctor(Named):
         ).select_related(
             "specialty", "hospital", "location"
         )
+
+    @classmethod
+    def enhanced_listings(cls):
+        from billing.models import Subscription
+        # Preserve editorial listings created outside subscription onboarding.
+        paid = Subscription.active().filter(doctor_id=models.OuterRef("pk"), plan__code__in=("standard", "pro"))
+        return cls.objects.filter(models.Q(owner__onboarding_plan__isnull=True) | models.Exists(paid))
+
+    @property
+    def enhanced(self):
+        if not hasattr(self, "_enhanced"):
+            self._enhanced = bool(self.pk and Doctor.enhanced_listings().filter(pk=self.pk).exists())
+        return self._enhanced
 
     def get_absolute_url(self):
         return reverse("doctor", args=[self.slug])

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{% if lang == "bn" %}আমার প্রোফাইল{% else %}My Profile{% endif %} · BEST DOCTORS{% endblock %}
+{% block body %}
+{% include "directory/profile_identity.html" %}
+<section class="wrap section dw-main">
+  <div class="dw-box">
+    <h2>{% if lang == "bn" %}আমার প্রোফাইল{% else %}My Profile{% endif %}</h2>
+    <p>{{ doctor.designation }} {{ doctor.sub_specialty }}</p>
+    {{ doctor.about|linebreaks }}
+    {{ doctor.qualifications|linebreaks }}
+    {{ doctor.services|linebreaks }}
+    <p>{{ doctor.languages }} · {{ doctor.consultation_types|join:", " }}</p>
+    {% for c in chambers %}<p><strong>{{ c.name }}</strong> · {{ c.address }} · ৳{{ c.fee }}</p>{% endfor %}
+    {% if published %}<a class="btn btn-primary" href="/dashboard/profile/">{% if lang == "bn" %}সম্পাদনা করুন{% else %}Edit profile{% endif %}</a>
+    {% else %}<p>{% if lang == "bn" %}প্রোফাইলটি এখনো প্রকাশিত হয়নি।{% else %}Your profile is not currently published.{% endif %}</p>{% endif %}
+    <a class="btn btn-outline" href="{% url 'dashboard' %}">{{ ui.dashboard }}</a>
+  </div>
+</section>
+{% endblock %}

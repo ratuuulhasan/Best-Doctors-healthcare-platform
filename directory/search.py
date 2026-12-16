@@ -55,7 +55,7 @@ def search(params, mapped=None, *, doctor_name=""):
         doctor_fields = (
             *name_fields, "specialty__name", "specialty__name_bn", "department__name",
             "department__name_bn", "specialty__department__name", "specialty__department__name_bn",
-            "tags", "services", "degrees", "designation", "hospital__name", "hospital__name_bn",
+            "services", "degrees", "designation", "hospital__name", "hospital__name_bn",
             "hospital__location__name", "hospital__location__name_bn",
             "hospital__location__district__name", "hospital__location__district__name_bn",
             "hospital__location__district__division__name", "hospital__location__district__division__name_bn",
@@ -78,6 +78,7 @@ def search(params, mapped=None, *, doctor_name=""):
         name_match = text_match(name_fields, term)
         qs = qs.alias(name_match=name_match).filter(
             text_match(doctor_fields, term) | Exists(chambers.filter(text_match(chamber_fields, term)))
+            | Q(tags__icontains=term, pk__in=Doctor.enhanced_listings().values("pk"))
             | Exists(extra_term) | related
         )
     name = " ".join(doctor_name.split())[:150]

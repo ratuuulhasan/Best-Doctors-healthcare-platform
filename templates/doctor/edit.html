@@ -5,7 +5,7 @@
 {% block body %}
 <div class="wrap section narrow">
   <h1>{% if lang == 'bn' %}প্রোফাইল সম্পাদনা{% else %}Edit professional profile{% endif %}</h1>
-  <p>{% if lang == 'bn' %}অনুমোদনের পর ছবি ও তথ্য প্রকাশিত হবে।{% else %}Updates are published after review.{% endif %}</p>
+  <p>{% if lang == 'bn' %}প্রকাশিত প্রোফাইলের পরিচিতি, ভাষা ও সেবার তথ্য সরাসরি বদলাতে পারবেন। অন্যান্য পরিবর্তন অনুমোদনের পর দেখা যাবে।{% else %}On published profiles, your bio, languages and services update immediately. Other changes require review.{% endif %}</p>
   {% if in_review %}<p class="notice">{% if lang == 'bn' %}আগের পরিবর্তন পর্যালোচনাধীন।{% else %}Previous changes are under review.{% endif %}</p>{% endif %}
   <form data-doctor-edit method="post" enctype="multipart/form-data">
     {% csrf_token %}{{ form.non_field_errors }}

@@ -14,7 +14,7 @@ from care import views as care
 from directory import views as directory
 from directory.chambers import chambers, leave
 from directory.private import document, profile_upload
-from directory.profile_completion import complete_profile, review_profile
+from directory.profile_completion import complete_profile, review_profile, my_profile, manage_profile
 from directory.models import Doctor, Specialty, Hospital
 from publishing import views as publishing
 from publishing.models import Article
@@ -174,6 +174,7 @@ urlpatterns = [
     path("accounts/register/doctor/", accounts.doctor_signup, name="doctor-signup"),
     path("accounts/join/doctor/", join_doctor, name="doctor-join"),
     path("dashboard/onboarding/", doctor_onboarding, name="doctor-onboarding"),
+    path("dashboard/my-profile/", my_profile, name="doctor-my-profile"),
     path("dashboard/complete-profile/", complete_profile, name="doctor-profile-completion"),
     path("dashboard/complete-profile/<slug:step>/", complete_profile, name="doctor-profile-step"),
     path("dashboard/profile-review/<int:pk>/", review_profile, name="doctor-profile-review"),
@@ -191,7 +192,7 @@ urlpatterns = [
     path("dashboard/create-admin/", accounts.create_admin, name="create-admin"),
     path("dashboard/doctors/add/", dashboard.add_doctor, name="admin-add-doctor"),
     path("dashboard/doctors/<int:pk>/delete/", dashboard.delete_doctor, name="admin-delete-doctor"),
-    path("dashboard/profile/", directory.edit),
+    path("dashboard/profile/", manage_profile, name="doctor-edit-profile"),
     path("dashboard/leave/", leave, name="leave"),
     path("dashboard/chambers/", chambers, name="chambers"),
     path("dashboard/chambers/<int:pk>/", chambers, name="edit-chamber"),

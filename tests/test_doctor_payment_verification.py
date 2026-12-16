@@ -58,7 +58,7 @@ class DoctorPaymentVerificationTests(TestCase):
         )
         return user, doctor, req, order
 
-    def test_admin_accept_approves_doctor_and_activates_subscription(self):
+    def test_payment_profile_approval_and_credentials_are_independent(self):
         user, doctor, req, order = self._create_paid_doctor("1")
         self.assertFalse(Doctor.public().filter(pk=doctor.pk).exists())
 
@@ -76,7 +76,17 @@ class DoctorPaymentVerificationTests(TestCase):
         doctor.refresh_from_db()
         req.refresh_from_db()
         user.refresh_from_db()
+        self.assertEqual(doctor.status, "pending")
+        self.assertFalse(doctor.verified)
+        self.assertFalse(Doctor.public().filter(pk=doctor.pk).exists())
+        self.assertFalse(Subscription.objects.filter(doctor=doctor).exists())
+        self.client.post(reverse("admin-doctor-moderate", args=[doctor.pk, "approve"]))
+        doctor.refresh_from_db()
+        req.refresh_from_db()
         self.assertEqual(doctor.status, "approved")
+        self.assertFalse(doctor.verified)
+        self.client.post(reverse("admin-doctor-moderate", args=[doctor.pk, "verify"]))
+        doctor.refresh_from_db()
         self.assertTrue(doctor.verified)
         self.assertTrue(doctor.active)
         self.assertTrue(user.is_active)
@@ -84,6 +94,17 @@ class DoctorPaymentVerificationTests(TestCase):
         self.assertTrue(Subscription.objects.filter(doctor=doctor, plan=self.standard_plan).exists())
         self.assertTrue(Payment.objects.filter(reference="TXN-1", status="settled").exists())
         self.assertTrue(Doctor.public().filter(pk=doctor.pk).exists())
+
+    def test_unsettled_or_mismatched_payment_cannot_activate_doctor(self):
+        _, doctor, req, order = self._create_paid_doctor("4")
+        self.client.force_login(self.admin)
+        for state, amount in [("on-hold", "1000.00"), ("settled", "1.00")]:
+            order.status, order.amount = state, Decimal(amount)
+            order.save()
+            self.client.post(reverse("admin-doctor-payment-verify", args=[order.pk, "accept"]))
+            doctor.refresh_from_db()
+            self.assertEqual(doctor.status, "inactive")
+            self.assertFalse(Subscription.objects.filter(doctor=doctor).exists())
 
     def test_admin_reject_preserves_registration_and_allows_resubmission(self):
         user, doctor, req, order = self._create_paid_doctor("2")

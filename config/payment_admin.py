@@ -17,7 +17,6 @@ from billing.reconciliation import reconcile
 from care.models import Appointment, AppointmentPayment, AppointmentPaymentHistory
 from care.notifications import payment_notice
 from directory.models import Doctor
-from directory.moderation import finish_review
 
 
 PAYMENT_COLUMNS = (
@@ -188,23 +187,19 @@ def verify_doctor_payment(request, pk, decision):
         messages.error(request, "This payment request has already been decided.")
         return redirect("admin-payments")
     if decision == "accept":
-        if order.status not in ("settled", "on-hold"):
-            messages.error(request, "Only settled or submitted transactions can be accepted.")
+        if (order.status != "settled" or not (order.transaction_id or "").strip()
+                or not order.amount or order.amount != plan_request.quoted_amount
+                or order.currency != plan_request.quoted_currency):
+            messages.error(request, "Waiting for a matching, settled gateway transaction.")
             return redirect("admin-payments")
-        if order.status == "on-hold":
-            order.status = "settled"
-            order.save(update_fields=["status"])
         if doctor.status in ("inactive", "pending"):
-            doctor.status = "approved"
-            doctor.verified = True
-            doctor.active = True
-            doctor.review_note = ""
-            doctor.review_note_type = ""
-            doctor.review_note_updated = None
-            doctor.save(update_fields=[
-                "status", "verified", "active", "review_note", "review_note_type", "review_note_updated",
-            ])
-            finish_review(doctor, request.user)
+            from care.notifications import profile_submitted
+            doctor.status = "pending"
+            doctor.save(update_fields=["status"])
+            profile_submitted(doctor)
+        elif doctor.status != "approved" or not doctor.active:
+            messages.error(request, "Review the doctor account before processing this payment.")
+            return redirect("admin-payments")
         else:
             try:
                 reconcile(plan_request.pk, request.user, {}, verified_woo=True)
@@ -212,7 +207,7 @@ def verify_doctor_payment(request, pk, decision):
                 messages.error(request, error.message)
                 return redirect("admin-payments")
         record_admin_action(request.user, order, "doctor_payment_accepted")
-        messages.success(request, f"Payment verified and doctor '{doctor.name}' approved.")
+        messages.success(request, "Payment verified. Profile approval and credential verification are separate.")
     elif decision == "reject":
         if order.status not in ("pending", "on-hold", "settled"):
             messages.error(request, "This transaction cannot be rejected in its current state.")
