@@ -158,7 +158,7 @@ class PlatformTests(TestCase):
         public_links = {
             "/", "/doctors/", "/hospitals/", "/specialties/", "/services/",
             "/blog/", "/contact/", "/diseases/", "/plans/", "/faq/",
-            "/accounts/join/doctor/", "/about/", "#top",
+            "/accounts/join/doctor/", "/about/", "#top", "/accounts/login/admin/",
             "/language/bn/?next=/", "/language/en/?next=/",
         }
         for lang, join_label in (("en", "Join as a Doctor"), ("bn", "ডাক্তার হিসেবে যোগ দিন")):
@@ -171,7 +171,8 @@ class PlatformTests(TestCase):
             links = re.findall(r'<a href="([^"]+)"', header + footer)
             self.assertEqual(set(links), public_links)
             self.assertEqual(links.count("/accounts/join/doctor/"), 2)
-            self.assertNotIn("/accounts/login/admin/", footer)
+            self.assertEqual(footer.count('href="/accounts/login/admin/"'), 1)
+            self.assertIn("অ্যাডমিন লগইন" if lang == "bn" else "Admin Login", footer)
             self.assertNotIn("newsletter", footer.lower())
             self.assertNotContains(response, "/accounts/register/patient/")
             self.assertNotContains(response, "Patient Login")
